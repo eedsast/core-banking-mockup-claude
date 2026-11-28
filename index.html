@@ -1760,6 +1760,14 @@
       <div class="card-tag">sms-notifications-service-boundaries</div>
     </div>
 
+    <div class="module-card" style="--card-accent:#FF7A00;--icon-bg:#FFF1E3;"
+         data-action="open-bancatola">
+      <div class="card-icon">🔶</div>
+      <div class="card-title">Bancatola</div>
+      <div class="card-desc">Standalone front end on the same product catalog &middot; Ember and Peach themes, full navigation, Account Product Definition and Open Accounts</div>
+      <div class="card-tag">bancatola-app-shell</div>
+    </div>
+
   </div>
 </div><!-- /#home-page -->
 
@@ -3021,6 +3029,13 @@
   </div>
 </div>
 
+<!-- Persistence adapter: localStorage / hosted / memory. Must load before
+     any module that stores state. See storage.js for the API. -->
+<script src="storage.js"></script>
+<!-- Optional committed seed, exported from the Products screen.
+     Ships empty; absence of a configuration is normal. -->
+<script src="data/seed-accounts.js"></script>
+
 <!-- ════════════ JAVASCRIPT ════════════ -->
 <script>
 // Track current active module
@@ -3193,6 +3208,27 @@ function renderContent(containerId, mod, section, title, subtitle) {
     el0.style.padding = '';  el0.style.overflow = '';  el0.style.height = '';  el0.style.display = '';  el0.style.flexDirection = '';  el0.style.minHeight = '';  // restore .main-content for regular sections
   }
   // ── LOANS MODULE DELEGATION ──────────────────────────────────────────────────
+  // ── SHARED DEFINITIONS DELEGATION (shared-definitions.js) ───────────────────
+  // fee_definitions and interest_rate_definitions are owned by Shared Services,
+  // so one screen serves every module's menu entry; the section only presets the
+  // scope filter. This block sits before the Loans one deliberately: 'feedef'
+  // and 'interestdef' are in _LOANS_SECTIONS too, and loans.js renders them as a
+  // static four-row mock. To hand those two back to loans.js, remove them here.
+  const _SHARED_DEF_SECTIONS = new Set([
+    'feedef','accfees','depfees',          // fee_definitions,  scope preset per module
+    'interestdef','accinterest','depinterest'  // interest_rate_definitions, no scope
+  ]);
+  if (_SHARED_DEF_SECTIONS.has(section)) {
+    if (typeof renderSharedDefsContent !== 'function') {
+      loadSharedDefsModule().then(() => renderContent(containerId, mod, section, title, subtitle));
+      const el = document.getElementById(containerId);
+      if (el) el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--text-muted,#6b7a8d);font-size:14px;">Loading shared definitions…</div>';
+      return;
+    }
+    renderSharedDefsContent(containerId, mod, section, title, subtitle);
+    return;
+  }
+
   const _LOANS_SECTIONS = new Set([
     'dashboard','loan-detail','loaninfo','eod-monitor','eod','job-scheduler','job-manual','recent-runs','job-catalogue',
     'loansim','loanprod','interestdef','accrual','collection',
@@ -4066,6 +4102,8 @@ function loadLoansModule() {
   // Stub module loaders — uncomment each when the corresponding JS file has real content:
   // window.loadCardsModule      = makeLoader('cards',      null, 'cards.js');
   window.loadAccountsModule   = makeLoader('accounts',   null, 'accounts.js');
+  window.loadSharedDefsModule = makeLoader('shareddefs', null, 'shared-definitions.js');
+  window.loadBancatolaModule  = makeLoader('bancatola',  null, 'bancatola.js');
   // window.loadLoanappModule    = makeLoader('loanapp',    null, 'loanapp.js');
   window.loadIfrs9Module      = makeLoader('ifrs9',      null, 'ifrs9.js');
   window.loadDecisionModule   = makeLoader('decision',   null, 'decision.js');
@@ -4189,6 +4227,14 @@ document.addEventListener('click', function(e) {
 
     case 'show-module':
       showModule(el.dataset.module);
+      break;
+
+    // Bancatola is its own app, not a module page: it takes over the viewport
+    // with its own chrome rather than rendering inside the suite shell.
+    case 'open-bancatola':
+      window.loadBancatolaModule()
+        .then(function() { window.openBancatola(); })
+        .catch(function(e) { console.error(e); alert('Could not load bancatola.js'); });
       break;
 
     case 'open-diagram':

@@ -662,7 +662,9 @@ const AP_ENUM = {
   frequency:           [['daily','Daily'],['weekly','Weekly'],['monthly','Monthly'],['quarterly','Quarterly'],['half_yearly','Half-yearly'],['annually','Annually'],['at_maturity','At maturity']],
   interest_timing:     [['end_of_period','End of period'],['beginning_of_period','Beginning of period']],
   accounting_method:   [['accrual','Accrual'],['cash','Cash']],
-  rounding_mode:       [['half_up','Half up'],['half_down','Half down'],['half_even','Half even (banker’s)'],['up','Up'],['down','Down']],
+  rounding_mode:       [['round_up','Round up — any remainder goes up'],['round_to_nearest','Round to nearest — half goes up']],
+  interest_balance_basis:[['daily_closing_balance','Daily closing balance'],['minimum_period_balance','Minimum balance in period']],
+  balance_segment:     [['credit','Credit balance'],['overdraft_within_limit','Overdraft within limit'],['overdraft_excess','Overdraft beyond limit']],
   non_working_day_adjustment:[['no_adjustment','No adjustment'],['next_working_day','Next working day'],['previous_working_day','Previous working day']],
   statement_frequency: [['none','None'],['daily','Daily'],['weekly','Weekly'],['monthly','Monthly'],['quarterly','Quarterly'],['half_yearly','Half-yearly'],['annually','Annually'],['on_demand','On demand']],
   renewal_type:        [['none','None'],['principal_only','Principal only'],['principal_and_interest','Principal and interest'],['manual','Manual instruction']],
@@ -709,9 +711,22 @@ const AP_REF = {
 
 // ── Product catalog (mock, session-persistent) ──────────────────────────────
 function apSeedProducts() {
+  /* A seed exported from this screen and committed to the repo wins over the
+     built-in demo products. See data/seed-accounts.js. */
+  try {
+    const committed = window.CB_SEED_ACCOUNTS;
+    if (committed && Array.isArray(committed.products) && committed.products.length) {
+      return JSON.parse(JSON.stringify(committed.products));
+    }
+  } catch (e) { /* malformed seed: fall through to the built-in demo set */ }
+  return apBuiltInProducts();
+}
+
+function apBuiltInProducts() {
   const ccy = (o) => Object.assign({
     creditType:'fixed', creditRate:'', creditRefId:'', creditMargin:'', hasChart:false, tierTreatment:'whole_balance', tiers:[],
-    debitType:'fixed', debitRate:'', debitRefId:'', debitMargin:'',
+    debitType:'fixed', debitRate:'', debitRefId:'',
+    excessType:'fixed', excessRate:'', excessRefId:'',
     minOpening:'', minBalance:'', maxBalance:'', defDeposit:'', maxOverdraft:'', minTerm:'', maxTerm:'', defTerm:'',
     validFrom:'2026-01-01', validTo:'', status:'active', fees:[]
   }, o);
@@ -719,13 +734,13 @@ function apSeedProducts() {
     categoryId:1, initialState:'pending', jointAllowed:true, validFrom:'2026-01-01', validTo:'', status:'active', description:'',
     customerTypes:['individual'],
     interestBearing:true, calcMethod:'act_365', calcFreq:'daily', accrualPostFreq:'daily', capFreq:'monthly', interestTiming:'end_of_period',
-    accountingMethod:'accrual', rounding:'half_up', nwdAdj:'no_adjustment', whtApplicable:false, taxDefId:'', dgsEligible:true,
-    acc:{ useMinPeriodBalance:false, overdraftAllowed:false, debitInterest:false, ibanRequired:true, statementFreq:'monthly', dormancyDays:'730', closureNoticeDays:'30' },
+    accountingMethod:'accrual', rounding:'round_to_nearest', nwdAdj:'no_adjustment', whtApplicable:false, taxDefId:'', dgsEligible:true,
+    acc:{ interestBalanceBasis:'daily_closing_balance', overdraftAllowed:false, debitInterest:false, ibanRequired:true, statementFreq:'monthly', dormancyDays:'730', closureNoticeDays:'30' },
     dep:{ minTerm:'', maxTerm:'', defTerm:'', renewalAllowed:false, renewalType:'none', partialWithdrawal:false, earlyWithdrawal:false, penaltyId:'' },
     audit:{ createdAt:'15.01.2026 09:12', createdBy:'m.horvat', updatedAt:'02.11.2026 14:40', updatedBy:'s.stanic' },
   }, o);
   const dep = (o) => Object.assign({ minTerm:'', maxTerm:'', defTerm:'', renewalAllowed:false, renewalType:'none', partialWithdrawal:false, earlyWithdrawal:false, penaltyId:'' }, o);
-  const acc = (o) => Object.assign({ useMinPeriodBalance:false, overdraftAllowed:false, debitInterest:false, ibanRequired:true, statementFreq:'monthly', dormancyDays:'730', closureNoticeDays:'30' }, o);
+  const acc = (o) => Object.assign({ interestBalanceBasis:'daily_closing_balance', overdraftAllowed:false, debitInterest:false, ibanRequired:true, statementFreq:'monthly', dormancyDays:'730', closureNoticeDays:'30' }, o);
   const tdTiers = (r) => {   // amount band × tenor band → rate
     const amt = [[0,25000],[25000,100000],[100000,null]];
     const ten = [[30,90],[91,180],[181,365],[366,730]];
@@ -736,19 +751,19 @@ function apSeedProducts() {
   return [
     base({ id:1, code:'CA-STD-001', name:'Standard Current Account', accountType:'current', categoryId:1, interestBearing:false, capFreq:'',
       acc:acc({ overdraftAllowed:true, debitInterest:true }),
-      currencies:[ ccy({ currency:'EUR', debitRate:'9.50', minOpening:'0.00', minBalance:'0.00', maxOverdraft:'5000.00', fees:[1,4,5,6] }) ] }),
+      currencies:[ ccy({ currency:'EUR', debitRate:'9.50', excessRate:'14.00', minOpening:'0.00', minBalance:'0.00', maxOverdraft:'5000.00', fees:[1,4,5,6] }) ] }),
     base({ id:2, code:'CA-PREM-001', name:'Premium Current Account', accountType:'current', categoryId:1,
       acc:acc({ overdraftAllowed:true, debitInterest:true, statementFreq:'on_demand' }),
-      currencies:[ ccy({ currency:'EUR', creditRate:'0.10', debitRate:'7.90', minOpening:'500.00', minBalance:'0.00', maxOverdraft:'15000.00', fees:[1,5] }),
+      currencies:[ ccy({ currency:'EUR', creditRate:'0.10', debitRate:'7.90', excessRate:'12.50', minOpening:'500.00', minBalance:'0.00', maxOverdraft:'15000.00', fees:[1,5] }),
                    ccy({ currency:'USD', creditRate:'0.05', minOpening:'500.00', minBalance:'0.00', fees:[2] }) ] }),
     base({ id:3, code:'CA-BIZ-001', name:'Business Current Account', accountType:'current', categoryId:2, status:'pending', customerTypes:['sme','corporate'],
       interestBearing:false, capFreq:'', dgsEligible:true,
       acc:acc({ overdraftAllowed:true, debitInterest:true, closureNoticeDays:'60' }),
-      currencies:[ ccy({ currency:'EUR', debitType:'variable', debitRefId:'1', debitMargin:'4.50', minOpening:'0.00', maxOverdraft:'50000.00', fees:[1,5,6] }),
+      currencies:[ ccy({ currency:'EUR', debitType:'variable', debitRefId:'1', excessRate:'14.00', minOpening:'0.00', maxOverdraft:'50000.00', fees:[1,5,6] }),
                    ccy({ currency:'USD', debitRate:'10.50', minOpening:'0.00', maxOverdraft:'20000.00', fees:[2], status:'pending' }),
                    ccy({ currency:'GBP', debitRate:'10.00', minOpening:'0.00', maxOverdraft:'15000.00', fees:[3], status:'pending' }) ] }),
     base({ id:4, code:'SA-STD-001', name:'Standard Savings Account', accountType:'savings', categoryId:3, whtApplicable:true, taxDefId:'1',
-      acc:acc({ useMinPeriodBalance:true, statementFreq:'quarterly' }), capFreq:'quarterly',
+      acc:acc({ interestBalanceBasis:'minimum_period_balance', statementFreq:'quarterly' }), capFreq:'quarterly',
       currencies:[ ccy({ currency:'EUR', hasChart:true, tierTreatment:'whole_balance', minOpening:'50.00', minBalance:'10.00', maxBalance:'500000.00', fees:[7],
         tiers:[ {order:1,from:'0',to:'10000',fromTerm:'',toTerm:'',rate:'1.00',margin:''},
                 {order:2,from:'10000',to:'50000',fromTerm:'',toTerm:'',rate:'1.50',margin:''},
@@ -770,7 +785,95 @@ function apSeedProducts() {
       currencies:[ ccy({ currency:'EUR', creditRate:'2.60', minOpening:'25000.00', defDeposit:'50000.00', status:'pending', fees:[8] }) ] }),
   ];
 }
-function apProducts() { if (!window._apProducts) window._apProducts = apSeedProducts(); return window._apProducts; }
+/* ── Persistence ─────────────────────────────────────────────────────────────
+   The catalog is held in CBStore under AP_KEY. Reads are synchronous, so
+   apProducts() still returns an array and every caller is unchanged.
+   Any code that MUTATES the returned array must call apPersist() after,
+   which is what the save and delete handlers now do.
+
+   Precedence on a cold start:
+     1. whatever the user last saved   (CBStore -> localStorage / hosted)
+     2. data/seed-accounts.js          (committed seed, if one was exported)
+     3. apSeedProducts()               (built-in demo products)
+
+   If storage.js is missing or storage is blocked, this degrades to the
+   previous in-memory behaviour rather than failing. */
+const AP_KEY = 'accounts.products';
+
+function apProducts() {
+  if (window.CBStore) {
+    const list = window.CBStore.get(AP_KEY, apSeedProducts);
+    if (!window._apMigrated) {
+      window._apMigrated = true;                    // once per page load
+      if (apMigrate(list)) window.CBStore.set(AP_KEY, list);
+    }
+    return list;
+  }
+  if (!window._apProducts) { window._apProducts = apSeedProducts(); apMigrate(window._apProducts); }
+  return window._apProducts;
+}
+
+/* Upgrade products saved under the earlier model. Returns true if anything
+   changed, so the caller can write the upgraded shape back once.
+
+     acc.useMinPeriodBalance  boolean  ->  acc.interestBalanceBasis  enum
+     rounding  five values             ->  round_up | round_to_nearest
+     currency.debitMargin               ->  removed (overdrafts carry no spread)
+     currency.excess*                   ->  added, empty
+
+   Kept deliberately tolerant: a product saved before any of this still opens. */
+function apMigrate(list) {
+  if (!Array.isArray(list)) return false;
+  const ROUND = { half_up:'round_to_nearest', half_even:'round_to_nearest',
+                  half_down:'round_to_nearest', down:'round_to_nearest', up:'round_up' };
+  let changed = false;
+
+  list.forEach(p => {
+    if (p.acc && Object.prototype.hasOwnProperty.call(p.acc, 'useMinPeriodBalance')) {
+      p.acc.interestBalanceBasis = p.acc.useMinPeriodBalance
+        ? 'minimum_period_balance' : 'daily_closing_balance';
+      delete p.acc.useMinPeriodBalance;
+      changed = true;
+    }
+    if (p.acc && p.acc.interestBalanceBasis === undefined) {
+      p.acc.interestBalanceBasis = apIsTD(p) ? '' : 'daily_closing_balance';
+      changed = true;
+    }
+    if (ROUND[p.rounding]) { p.rounding = ROUND[p.rounding]; changed = true; }
+
+    (p.currencies || []).forEach(c => {
+      if (Object.prototype.hasOwnProperty.call(c, 'debitMargin')) { delete c.debitMargin; changed = true; }
+      if (c.excessType  === undefined) { c.excessType  = 'fixed'; changed = true; }
+      if (c.excessRate  === undefined) { c.excessRate  = '';      changed = true; }
+      if (c.excessRefId === undefined) { c.excessRefId = '';      changed = true; }
+    });
+  });
+  return changed;
+}
+
+/* Save the catalog as it now stands. Returns false when nothing durable
+   happened, so the caller can tell the user their edit is session-only. */
+function apPersist() {
+  if (!window.CBStore) return false;
+  return window.CBStore.set(AP_KEY, apProducts());
+}
+
+/* Replace the catalog wholesale — used by import and reset. */
+function apReplaceAll(list) {
+  if (window.CBStore) { window.CBStore.set(AP_KEY, list); return true; }
+  window._apProducts = list;
+  return false;
+}
+
+/* A one-line note under the page title saying where edits are going, so
+   nobody is misled into thinking a file:// session is being saved. */
+function apStorageNote() {
+  if (!window.CBStore) return '';
+  const b = window.CBStore.backend();
+  if (b === 'hosted') return '<span class="ap-store ap-store-ok">Saved to the shared store</span>';
+  if (b === 'local')  return '<span class="ap-store ap-store-ok">Saved in this browser</span>';
+  return '<span class="ap-store ap-store-warn">Not being saved \u2014 serve the folder over http to keep changes</span>';
+}
 
 // ── Small helpers ───────────────────────────────────────────────────────────
 const apEsc  = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -778,14 +881,41 @@ const apAmt  = v => (v === '' || v == null) ? '—' : Number(v).toLocaleString('
 const apPct  = v => (v === '' || v == null) ? '—' : Number(v).toFixed(2) + '%';
 const apDate = v => { if (!v) return '—'; const p = String(v).split('-'); return p.length === 3 ? p[2] + '.' + p[1] + '.' + p[0] : v; };
 const apOpts = (en, cur, blank) => (blank ? `<option value="">${blank}</option>` : '') + (AP_ENUM[en] || []).map(([v,l]) => `<option value="${v}" ${String(cur)===v?'selected':''}>${l}</option>`).join('');
-const apRateName = id => { const r = AP_REF.rates.find(x => String(x.id) === String(id)); return r ? r.name : '—'; };
+/* Fees and reference rates are Shared Services data. When
+   shared-definitions.js is loaded the product form reads the live registry;
+   the AP_REF copies below are only a fallback for when it is not. */
+const apRates = () => (typeof window.sdRateList === 'function') ? window.sdRateList() : AP_REF.rates;
+const apFees  = () => (typeof window.sdFees === 'function')
+  ? window.sdFees().filter(f => f.scope === 'account' || f.scope === 'deposit')
+  : AP_REF.fees;
+const apRateName = id => { const r = apRates().find(x => String(x.id) === String(id)); return r ? r.name : '—'; };
 const apIsTD = p => p.accountType === 'term_deposit';
 
 function apInjectCss() {
   if (document.getElementById('ap-css')) return;
   const st = document.createElement('style'); st.id = 'ap-css';
   st.textContent = `
-  .ap-filter { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 14px; }
+  .ap-seg { font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#6c3fc5;
+            border-top:1px solid var(--border); padding-top:10px; margin-top:2px;
+            display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .ap-seg-e { font-family:ui-monospace,'SF Mono',Menlo,monospace; font-size:10.5px; font-weight:500;
+              letter-spacing:0; text-transform:none; color:var(--text-muted,#6b7280); }
+  .ap-toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 14px; }
+  .ap-filter { display:flex; gap:6px; flex-wrap:wrap; margin:0; }
+  .ap-seedbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-left:auto; }
+  .ap-seed-btn { border:1px solid var(--border); background:#fff; color:var(--text-main); border-radius:6px;
+                 padding:5px 11px; font-size:12px; font-weight:500; cursor:pointer; font-family:inherit; white-space:nowrap; }
+  .ap-seed-btn:hover { border-color:#6c3fc5; color:#6c3fc5; }
+  .ap-seed-btn.ap-seed-warn:hover { border-color:#c0392b; color:#c0392b; }
+  .ap-seed-btn.arm { background:#c0392b; border-color:#c0392b; color:#fff; }
+  .ap-store { font-size:11px; font-weight:600; padding:3px 9px; border-radius:20px; border:1px solid; white-space:nowrap; }
+  .ap-store-ok { color:#15803d; border-color:#86efac; background:#f0fdf4; }
+  .ap-store-warn { color:#c2410c; border-color:#fed7aa; background:#fff7ed; }
+  .ap-toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:9999;
+              background:#1f2937; color:#fff; font-size:13px; font-weight:500; padding:10px 18px;
+              border-radius:8px; box-shadow:0 6px 24px rgba(0,0,0,.28); max-width:calc(100vw - 40px); }
+  .ap-toast.bad { background:#c0392b; }
+  @media (max-width:860px) { .ap-seedbar { margin-left:0; } }
   .ap-filter button { border:1px solid var(--border); background:#fff; color:var(--text-main); border-radius:20px; padding:6px 14px; font-size:12.5px; font-weight:500; cursor:pointer; font-family:inherit; }
   .ap-filter button.on { background:#6c3fc5; border-color:#6c3fc5; color:#fff; }
   .ap-filter .ap-n { opacity:.7; margin-left:4px; font-variant-numeric:tabular-nums; }
@@ -899,8 +1029,18 @@ function accProdRenderList(containerId, mod, section) {
       </div>
       <button class="btn-create-fee" id="ap-new-btn">${_I_PLUS_14} Add Product</button>
     </div>
-    <div class="ap-filter">
-      ${tabs.map(([k,l]) => `<button data-ap-filter="${k}" class="${f===k?'on':''}">${l}<span class="ap-n">${count(k)}</span></button>`).join('')}
+    <div class="ap-toolbar">
+      <div class="ap-filter">
+        ${tabs.map(([k,l]) => `<button data-ap-filter="${k}" class="${f===k?'on':''}">${l}<span class="ap-n">${count(k)}</span></button>`).join('')}
+      </div>
+      <div class="ap-seedbar">
+        ${apStorageNote()}
+        <button class="ap-seed-btn" id="ap-export-seed" title="Download data/seed-accounts.js — commit it so this configuration becomes the starting point for everyone">Export seed</button>
+        <button class="ap-seed-btn" id="ap-export-json" title="Download the catalog as plain JSON, for handing to developers as specification">Export JSON</button>
+        <button class="ap-seed-btn" id="ap-import-seed" title="Load a previously exported seed or JSON file">Import</button>
+        <button class="ap-seed-btn ap-seed-warn" id="ap-reset-seed" title="Discard saved changes and return to the committed seed">Reset</button>
+        <input type="file" id="ap-import-file" accept=".js,.json,application/json,text/javascript" hidden>
+      </div>
     </div>
     ${renderTable(['ID','Code','Name','Account type','Currencies','Credit interest','Status','Actions'], rowsHtml, rows.length, {wrapStyle:'margin-top:0;'})}`;
 
@@ -912,9 +1052,130 @@ function accProdRenderList(containerId, mod, section) {
   el.querySelectorAll('[data-ap-del]').forEach(b => b.addEventListener('click', () => {
     if (!b.classList.contains('arm')) { b.classList.add('arm'); b.style.background='#c0392b'; b.style.color='#fff'; b.innerHTML = 'Confirm delete'; return; }
     const id = Number(b.dataset.apDel);
-    window._apProducts = apProducts().filter(p => p.id !== id);
+    apReplaceAll(apProducts().filter(p => p.id !== id));
     accProdRenderList(containerId, mod, section);
   }));
+
+  apWireSeedBar(el, containerId, mod, section);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SEED EXPORT / IMPORT
+//
+// Export seed  ->  data/seed-accounts.js, a committable file. Its body is plain
+//                  JSON wrapped in one assignment, because a file:// page cannot
+//                  fetch() a .json but can load a .js. Diffs on GitHub the same.
+// Export JSON  ->  the same data as pure .json, for developers to read as spec.
+// Import       ->  accepts either file and replaces the live catalog.
+// Reset        ->  forgets local edits and falls back to the committed seed.
+// ══════════════════════════════════════════════════════════════════════════════
+
+function apSeedPayload() {
+  return {
+    schemaVersion: 1,
+    module: 'accounts',
+    exportedAt: new Date().toISOString(),
+    note: 'Account & Deposit product catalog exported from the Core Banking mockup.',
+    products: JSON.parse(JSON.stringify(apProducts()))
+  };
+}
+
+function apSeedFileText() {
+  const body = JSON.stringify(apSeedPayload(), null, 2);
+  return [
+    '/* ═══════════════════════════════════════════════════════════════════════',
+    '   data/seed-accounts.js — committed seed for the Accounts & Deposits',
+    '   product catalog. Exported from the Products screen.',
+    '',
+    '   Commit this file and the app starts from this configuration, for you',
+    '   and for anyone who clones the repo. Delete it (or set the value to',
+    '   null) to fall back to the built-in demo products.',
+    '',
+    '   The body is plain JSON; it reviews and diffs on GitHub like a .json.',
+    '   It is a .js because a file:// page cannot fetch() a .json file.',
+    '   ═══════════════════════════════════════════════════════════════════════ */',
+    '',
+    'window.CB_SEED_ACCOUNTS = ' + body + ';',
+    ''
+  ].join('\n');
+}
+
+function apToast(msg, bad) {
+  const prev = document.getElementById('ap-toast'); if (prev) prev.remove();
+  const t = document.createElement('div');
+  t.id = 'ap-toast'; t.className = 'ap-toast' + (bad ? ' bad' : '');
+  t.textContent = msg; t.setAttribute('role', 'status');
+  document.body.appendChild(t);
+  setTimeout(() => { if (t.parentNode) t.remove(); }, bad ? 6000 : 3200);
+}
+
+function apWireSeedBar(el, containerId, mod, section) {
+  const q = id => el.querySelector(id);
+
+  const exSeed = q('#ap-export-seed');
+  if (exSeed) exSeed.addEventListener('click', () => {
+    const ok = window.CBStore && window.CBStore.download(
+      'seed-accounts.js', apSeedFileText(), 'text/javascript');
+    apToast(ok
+      ? 'Downloaded seed-accounts.js — save it over data/seed-accounts.js and commit'
+      : 'Download was blocked by the browser', !ok);
+  });
+
+  const exJson = q('#ap-export-json');
+  if (exJson) exJson.addEventListener('click', () => {
+    const ok = window.CBStore && window.CBStore.download(
+      'accounts-products.json', JSON.stringify(apSeedPayload(), null, 2), 'application/json');
+    apToast(ok ? 'Downloaded accounts-products.json' : 'Download was blocked by the browser', !ok);
+  });
+
+  const imp = q('#ap-import-seed');
+  const file = q('#ap-import-file');
+  if (imp && file) {
+    imp.addEventListener('click', () => file.click());
+    file.addEventListener('change', () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      window.CBStore.readFile(f).then(text => {
+        const list = apParseSeedText(text);
+        if (!list) { apToast('That file is not an Accounts seed export', true); return; }
+        apReplaceAll(list);
+        window._apFilter = 'all';
+        apToast('Imported ' + list.length + ' product' + (list.length === 1 ? '' : 's'));
+        accProdRenderList(containerId, mod, section);
+      }).catch(() => apToast('Could not read that file', true));
+      file.value = '';            // allow re-picking the same file
+    });
+  }
+
+  const rst = q('#ap-reset-seed');
+  if (rst) rst.addEventListener('click', () => {
+    if (!rst.classList.contains('arm')) {
+      rst.classList.add('arm'); rst.textContent = 'Confirm reset'; return;
+    }
+    if (window.CBStore) window.CBStore.reset(AP_KEY);
+    else window._apProducts = null;
+    window._apFilter = 'all';
+    apToast('Reset to the committed seed');
+    accProdRenderList(containerId, mod, section);
+  });
+}
+
+/* Accepts either export format: the .js wrapper or the pure .json. */
+function apParseSeedText(text) {
+  let payload = null;
+  try {
+    payload = JSON.parse(text);                       // pure .json
+  } catch (e) {
+    const m = String(text).match(/window\.CB_SEED_ACCOUNTS\s*=\s*([\s\S]*?);\s*$/);
+    if (m) { try { payload = JSON.parse(m[1]); } catch (e2) { payload = null; } }
+  }
+  if (!payload || typeof payload !== 'object') return null;
+  const list = Array.isArray(payload.products) ? payload.products
+             : (Array.isArray(payload) ? payload : null);
+  if (!list) return null;
+  // minimal shape check so a stray JSON file cannot wipe the catalog
+  if (list.length && !(list[0] && 'accountType' in list[0] && 'code' in list[0])) return null;
+  return list;
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -935,7 +1196,7 @@ function openAccProductForm(mod, backSection, data) {
     id:null, code:'', name:'', accountType: backSection === 'depprod' ? 'term_deposit' : 'current', categoryId: backSection === 'depprod' ? 4 : 1,
     status:'pending', validFrom:'', currencies:[], audit:{ createdAt:'', createdBy:'', updatedAt:'', updatedBy:'' },
     interestBearing:true, capFreq:'monthly',
-    acc:{ useMinPeriodBalance:false, overdraftAllowed:false, debitInterest:false, ibanRequired:true, statementFreq:'monthly', dormancyDays:'730', closureNoticeDays:'30' },
+    acc:{ interestBalanceBasis:'daily_closing_balance', overdraftAllowed:false, debitInterest:false, ibanRequired:true, statementFreq:'monthly', dormancyDays:'730', closureNoticeDays:'30' },
   })));
   if (!isEdit && P.accountType === 'term_deposit') { P.capFreq = 'at_maturity'; P.dep.minTerm='30'; P.dep.maxTerm='365'; P.dep.defTerm='90'; }
   let editIdx = null;      // currency row being edited (null = none, -1 = new)
@@ -1075,9 +1336,8 @@ function openAccProductForm(mod, backSection, data) {
         <span class="ap-sec-note">Current and savings only</span></div>
       <div class="fee-form-row">
         <div class="fee-form-field"><label class="fee-form-label">Balance used for interest</label>
-          <div class="fee-select-wrap"><select class="fee-form-select" data-acc="useMinPeriodBalance" data-bool="1">
-            <option value="0" ${P.acc.useMinPeriodBalance?'':'selected'}>Daily closing balance</option>
-            <option value="1" ${P.acc.useMinPeriodBalance?'selected':''}>Minimum balance in period</option>
+          <div class="fee-select-wrap"><select class="fee-form-select" data-acc="interestBalanceBasis">
+            ${apOpts('interest_balance_basis', P.acc.interestBalanceBasis)}
           </select></div></div>
         <div class="fee-form-field"><label class="fee-form-label">Statement frequency</label>
           <div class="fee-select-wrap"><select class="fee-form-select" data-acc="statementFreq">${apOpts('statement_frequency', P.acc.statementFreq)}</select></div></div>
@@ -1178,8 +1438,14 @@ function openAccProductForm(mod, backSection, data) {
   }
   function debitText(c) {
     if (apIsTD(P) || !P.acc.overdraftAllowed || !P.acc.debitInterest) return '<span class="ap-muted">—</span>';
-    if (c.debitType === 'variable') return `${apRateName(c.debitRefId)} + ${Number(c.debitMargin||0).toFixed(2)}%`;
-    return c.debitRate === '' ? '<span class="ap-muted">not set</span>' : 'Fixed ' + apPct(c.debitRate);
+    const within = c.debitType === 'variable'
+      ? apRateName(c.debitRefId)
+      : (c.debitRate === '' ? null : apPct(c.debitRate));
+    const excess = c.excessType === 'variable'
+      ? apRateName(c.excessRefId)
+      : (c.excessRate === '' || c.excessRate == null ? null : apPct(c.excessRate));
+    if (!within) return '<span class="ap-muted">not set</span>';
+    return within + (excess ? ` <span class="ap-muted">/ over limit</span> ${excess}` : '');
   }
   function renderChart(c) {
     const td = apIsTD(P);
@@ -1265,7 +1531,7 @@ function openAccProductForm(mod, backSection, data) {
           <div class="fee-select-wrap"><select class="fee-form-select" data-c="creditType" data-re="1">${apOpts('interest_rate_type', C.creditType)}</select></div></div>
         ${isVar ? `
         <div class="fee-form-field"><label class="fee-form-label">Reference rate</label>
-          <div class="fee-select-wrap"><select class="fee-form-select" data-c="creditRefId"><option value="">Select</option>${AP_REF.rates.map(r => `<option value="${r.id}" ${String(C.creditRefId)===String(r.id)?'selected':''}>${r.name}</option>`).join('')}</select></div></div>
+          <div class="fee-select-wrap"><select class="fee-form-select" data-c="creditRefId"><option value="">Select</option>${apRates().map(r => `<option value="${r.id}" ${String(C.creditRefId)===String(r.id)?'selected':''}>${r.name}</option>`).join('')}</select></div></div>
         <div class="fee-form-field ${C.hasChart?'ap-disabled':''}"><label class="fee-form-label">Margin (%)</label><input class="fee-form-input" type="number" step="0.001" data-c="creditMargin" value="${apEsc(C.creditMargin)}"/></div>`
         : `<div class="fee-form-field ${C.hasChart?'ap-disabled':''}"><label class="fee-form-label">Fixed rate (%)</label><input class="fee-form-input" type="number" step="0.001" data-c="creditRate" value="${apEsc(C.creditRate)}"/></div><div></div>`}
         <div class="fee-form-field"><label class="fee-form-label">Rate chart</label>
@@ -1289,13 +1555,23 @@ function openAccProductForm(mod, backSection, data) {
       <div class="ap-g4">
         <div class="fee-form-field"><label class="fee-form-label">Max overdraft limit</label><input class="fee-form-input" type="number" step="0.01" data-c="maxOverdraft" value="${apEsc(C.maxOverdraft)}"/></div>
         ${dbOn ? `
-        <div class="fee-form-field"><label class="fee-form-label">Debit rate type</label>
+        <div class="ap-seg" style="grid-column:1/-1">Within the agreed limit<span class="ap-seg-e">balance_segment = overdraft_within_limit</span></div>
+        <div class="fee-form-field"><label class="fee-form-label">Rate type</label>
           <div class="fee-select-wrap"><select class="fee-form-select" data-c="debitType" data-re="1">${apOpts('interest_rate_type', C.debitType)}</select></div></div>
         ${C.debitType === 'variable' ? `
           <div class="fee-form-field"><label class="fee-form-label">Reference rate</label>
-            <div class="fee-select-wrap"><select class="fee-form-select" data-c="debitRefId"><option value="">Select</option>${AP_REF.rates.map(r => `<option value="${r.id}" ${String(C.debitRefId)===String(r.id)?'selected':''}>${r.name}</option>`).join('')}</select></div></div>
-          <div class="fee-form-field"><label class="fee-form-label">Margin (%)</label><input class="fee-form-input" type="number" step="0.001" data-c="debitMargin" value="${apEsc(C.debitMargin)}"/></div>`
-        : `<div class="fee-form-field"><label class="fee-form-label">Fixed debit rate (%)</label><input class="fee-form-input" type="number" step="0.001" data-c="debitRate" value="${apEsc(C.debitRate)}"/></div><div></div>`}`
+            <div class="fee-select-wrap"><select class="fee-form-select" data-c="debitRefId"><option value="">Select</option>${apRates().map(r => `<option value="${r.id}" ${String(C.debitRefId)===String(r.id)?'selected':''}>${r.name}</option>`).join('')}</select></div></div>
+          <div class="ap-hint" style="grid-column:span 2;align-self:end">No margin — an overdraft is quoted as a rate, so the reference applies as published.</div>`
+        : `<div class="fee-form-field"><label class="fee-form-label">Fixed rate (%)</label><input class="fee-form-input" type="number" step="0.001" data-c="debitRate" value="${apEsc(C.debitRate)}"/></div><div></div><div></div>`}
+        <div class="ap-seg" style="grid-column:1/-1">Beyond the limit<span class="ap-seg-e">balance_segment = overdraft_excess</span></div>
+        <div class="fee-form-field"><label class="fee-form-label">Rate type</label>
+          <div class="fee-select-wrap"><select class="fee-form-select" data-c="excessType" data-re="1">${apOpts('interest_rate_type', C.excessType)}</select></div></div>
+        ${C.excessType === 'variable' ? `
+          <div class="fee-form-field"><label class="fee-form-label">Reference rate</label>
+            <div class="fee-select-wrap"><select class="fee-form-select" data-c="excessRefId"><option value="">Select</option>${apRates().map(r => `<option value="${r.id}" ${String(C.excessRefId)===String(r.id)?'selected':''}>${r.name}</option>`).join('')}</select></div></div>
+          <div class="ap-hint" style="grid-column:span 2;align-self:end">Usually capped by the jurisdiction's usury ceiling.</div>`
+        : `<div class="fee-form-field"><label class="fee-form-label">Fixed rate (%)</label><input class="fee-form-input" type="number" step="0.001" data-c="excessRate" value="${apEsc(C.excessRate)}"/></div><div></div><div></div>`}
+        <div class="ap-hint" style="grid-column:1/-1">A balance below the limit is split in two: the part down to the limit earns the within-limit rate, the remainder the excess rate — so one account produces two accrual rows on the same day.</div>`
         : '<div class="ap-hint" style="grid-column:span 3;align-self:end">Debit interest is switched off at product level — the overdraft is interest-free.</div>'}
       </div>`}` : ''}
 
@@ -1327,7 +1603,7 @@ function openAccProductForm(mod, backSection, data) {
     if (!P.currencies.length) return '<span class="ap-hint" style="margin:0">Add a currency first</span>';
     const scope = feeScope();
     const opts = P.currencies.map(c => {
-      const avail = AP_REF.fees.filter(f => f.ccy === c.currency && f.scope === scope && !c.fees.includes(f.id));
+      const avail = apFees().filter(f => f.ccy === c.currency && f.scope === scope && !c.fees.includes(f.id));
       return avail.length ? `<optgroup label="${c.currency}">${avail.map(f => `<option value="${c.currency}|${f.id}">${f.code} — ${f.name}</option>`).join('')}</optgroup>` : '';
     }).join('');
     if (!opts) return '<span class="ap-hint" style="margin:0">All matching fees are mapped</span>';
@@ -1337,7 +1613,7 @@ function openAccProductForm(mod, backSection, data) {
   function renderFeeTable() {
     const rows = [];
     P.currencies.forEach((c, ci) => c.fees.forEach(fid => {
-      const f = AP_REF.fees.find(x => x.id === fid); if (!f) return;
+      const f = apFees().find(x => x.id === fid); if (!f) return;
       rows.push(`<tr><td><span class="ap-ccy">${c.currency}</span></td><td class="ap-mono">${f.code}</td><td>${f.name}</td>
         <td>${f.trigger.replace(/_/g,' ')}</td><td>${f.method}</td><td class="r">${f.value}</td>
         <td style="text-align:right"><button class="ap-btn-s del" data-fee-del="${ci}|${fid}">🗑</button></td></tr>`);
@@ -1367,8 +1643,11 @@ function openAccProductForm(mod, backSection, data) {
       }
     }
     if (!td && P.acc.overdraftAllowed && P.acc.debitInterest) {
-      if (C.debitType === 'fixed' && C.debitRate === '') return 'Enter a debit rate for the overdraft.';
-      if (C.debitType === 'variable' && !C.debitRefId) return 'Variable debit rate needs a reference rate.';
+      if (C.debitType === 'fixed' && C.debitRate === '') return 'Enter a within-limit debit rate for the overdraft.';
+      if (C.debitType === 'variable' && !C.debitRefId) return 'A variable within-limit rate needs a reference rate.';
+      if (C.excessType === 'variable' && !C.excessRefId) return 'A variable over-limit rate needs a reference rate.';
+      if (C.excessType === 'fixed' && C.debitType === 'fixed' && C.excessRate !== '' && C.debitRate !== ''
+          && Number(C.excessRate) < Number(C.debitRate)) return 'The over-limit rate cannot be below the within-limit rate.';
     }
     if (C.maxBalance !== '' && C.minBalance !== '' && Number(C.maxBalance) < Number(C.minBalance)) return 'Maximum balance is below the minimum balance.';
     return '';
@@ -1400,7 +1679,7 @@ function openAccProductForm(mod, backSection, data) {
       P.accountType = r.value;
       if (r.value === 'term_deposit') { P.categoryId = 4; P.capFreq = P.interestBearing ? 'at_maturity' : ''; if (!P.dep.minTerm) { P.dep.minTerm='30'; P.dep.maxTerm='365'; P.dep.defTerm='90'; } }
       else { if (P.categoryId === 4) P.categoryId = r.value === 'savings' ? 3 : 1; if (P.capFreq === 'at_maturity') P.capFreq = 'monthly'; }
-      P.currencies.forEach(c => { c.fees = c.fees.filter(fid => { const f = AP_REF.fees.find(x => x.id === fid); return f && f.scope === feeScope(); }); });
+      P.currencies.forEach(c => { c.fees = c.fees.filter(fid => { const f = apFees().find(x => x.id === fid); return f && f.scope === feeScope(); }); });
       render();
     }));
 
@@ -1496,7 +1775,7 @@ function openAccProductForm(mod, backSection, data) {
       if (err) { box.textContent = err; box.scrollIntoView({ block:'nearest' }); if (!P.code) el.querySelector('#ap-code').style.borderColor='#ef4444'; if (!P.name) el.querySelector('#ap-name').style.borderColor='#ef4444'; return; }
       // enforce model rules on save
       if (!P.interestBearing) P.capFreq = '';
-      if (apIsTD(P)) { P.acc = { useMinPeriodBalance:false, overdraftAllowed:false, debitInterest:false, ibanRequired:false, statementFreq:'none', dormancyDays:'', closureNoticeDays:'' }; }
+      if (apIsTD(P)) { P.acc = { interestBalanceBasis:'', overdraftAllowed:false, debitInterest:false, ibanRequired:false, statementFreq:'none', dormancyDays:'', closureNoticeDays:'' }; }
       else { P.dep = { minTerm:'', maxTerm:'', defTerm:'', renewalAllowed:false, renewalType:'none', partialWithdrawal:false, earlyWithdrawal:false, penaltyId:'' }; }
       const now = new Date(); const pad = n => String(n).padStart(2,'0');
       const stamp = pad(now.getDate()) + '.' + pad(now.getMonth()+1) + '.' + now.getFullYear() + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
@@ -1509,6 +1788,7 @@ function openAccProductForm(mod, backSection, data) {
         P.audit = { createdAt:stamp, createdBy:'s.stanic', updatedAt:stamp, updatedBy:'s.stanic' };
         list.push(P);
       }
+      apPersist();                       // the list was mutated in place above
       window._apFilter = 'all';
       accProdRenderList(m.contentId, mod, backSection);
     });
