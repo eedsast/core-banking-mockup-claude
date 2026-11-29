@@ -32,16 +32,20 @@ const BT_ACC_KEY  = 'bancatola.accounts';
 const BT_PROD_KEY = 'accounts.products';          // shared with accounts.js
 const BT_PALETTE_LS = 'bancatola.palette';
 
-/* The six palettes of the source design, in its own order and wording. */
+/* The seven palettes of the design handoff, in its order and wording. A
+   palette carries a menu colour and a content colour, chosen independently;
+   the solid ones simply use the same value for both. */
 const BT_PALETTES = [
-  { id:'orange',       name:'Orange',                                   menu:'#C2410C', ctx:'#FDEBDC' },
-  { id:'blue',         name:'Blue',                                     menu:'#0B3160', ctx:'#DCEDFB' },
-  { id:'orange-blue',  name:'Orange menu with blue context',            menu:'#C2410C', ctx:'#DCEDFB' },
-  { id:'blue-orange',  name:'Blue menu with orange context',            menu:'#0B3160', ctx:'#FDEBDC' },
-  { id:'orange-grad',  name:'Orange menu with blue-to-orange context',  menu:'#C2410C', ctx:'linear-gradient(118deg,#DCEDFB,#FDEBDC)' },
-  { id:'blue-grad',    name:'Blue menu with orange-to-blue context',    menu:'#0B3160', ctx:'linear-gradient(118deg,#FDEBDC,#DCEDFB)' }
+  { id:'orange',                label:'Orange',                                  menu:'orange', content:'orange' },
+  { id:'blue',                  label:'Blue',                                    menu:'blue',   content:'blue' },
+  { id:'green',                 label:'Green',                                   menu:'green',  content:'green' },
+  { id:'orange-blue',           label:'Orange menu with blue context',           menu:'orange', content:'blue' },
+  { id:'blue-orange',           label:'Blue menu with orange context',           menu:'blue',   content:'orange' },
+  { id:'orange-blue-to-orange', label:'Orange menu with blue-to-orange context', menu:'orange', content:'blue-to-orange' },
+  { id:'blue-orange-to-blue',   label:'Blue menu with orange-to-blue context',   menu:'blue',   content:'orange-to-blue' }
 ];
-const btPaletteName = id => (BT_PALETTES.find(p => p.id === id) || BT_PALETTES[0]).name;
+const btPalette = id => BT_PALETTES.find(p => p.id === id) || BT_PALETTES[0];
+const btPaletteName = id => btPalette(id).label;
 
 /* A plain columned-building mark, drawn rather than imported. */
 const BT_MARK = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
@@ -61,7 +65,8 @@ const BT_MENU = [
     { id:'bt-cust-exp',     label:'Exposure & limits' } ] },
   { group: 'Accounts & Deposits', items: [
     { id:'bt-accounts',     label:'Open accounts', built:true },
-    { id:'bt-products',     label:'Accounts product definition', built:true } ] },
+    { id:'bt-products',     label:'Accounts Product definition', built:true },
+    { id:'bt-open2',        label:'Account opening', built:true } ] },
   { group: 'Payments', items: [
     { id:'bt-pay-send',     label:'Send Money' },
     { id:'bt-pay-request',  label:'Request Money' },
@@ -130,7 +135,8 @@ const BT_TITLES = {
   'bt-gs-org-form': ['Organization', 'Configure organization settings'],
   'bt-gs-ccy':      ['Currency definition', 'View and manage currencies'],
   'bt-gs-ccy-form': ['Currency definition', 'Configure currency details'],
-  'bt-ls-params':   ['Local Financial parameters', 'Configure local financial parameters']
+  'bt-ls-params':   ['Local Financial parameters', 'Configure local financial parameters'],
+  'bt-open2':       ['Account opening', 'Open an account against a product']
 };
 
 /* Menu entries served by the Loan Management module. Bancatola does not
@@ -299,80 +305,92 @@ function btIban(no) { return 'HR17236000' + String(no).padStart(11, '0'); }
 
 function btInjectCss() {
   if (document.getElementById('bt-css')) return;
-  // Inter, with a system stack behind it so the app still reads correctly
-  // when the machine is offline.
-  const f = document.createElement('link');
-  f.rel = 'stylesheet';
-  f.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
-  document.head.appendChild(f);
   const st = document.createElement('style');
   st.id = 'bt-css';
   st.textContent = `
 /* Bancatola — every token scoped to #bt-app so nothing leaks into the suite */
-/* ── palettes ─────────────────────────────────────────────────────────────
-   Six, named as in the source design: a menu colour and a context colour,
-   each either orange or blue, plus the two gradient contexts. --bt-canvas is
-   what the content sits on and may be a gradient; --bt-body stays a solid
-   colour because form controls and the borrowed loan screens use it as a
-   background-color, where a gradient is simply invalid. */
+/* ── design tokens ───────────────────────────────────────────────────────
+   Values taken verbatim from the Accounts & Deposits design handoff: oklch
+   throughout, seven palettes, a menu colour and a content colour chosen
+   independently, and a 110-degree wash across the content area. The --bt-*
+   names the rest of this file (and the bridge to loans.js) already uses are
+   mapped onto those tokens rather than replaced. */
 #bt-app{
-  --bt-orange:#C2410C; --bt-orange-deep:#9A3412; --bt-orange-lift:#E2590F;
-  --bt-blue:#1D4ED8;   --bt-blue-deep:#0B3160;   --bt-blue-lift:#2563EB;
-  --bt-peach:#FDEBDC;  --bt-sky:#DCEDFB;
+  --radius:0.5rem; --radius-md:calc(var(--radius) - 2px);
 
-  --bt-ink:#0F172A; --bt-ink-2:rgba(15,23,42,.80); --bt-subtle:rgba(15,23,42,.55);
-  --bt-rule:rgba(15,23,42,.11); --bt-rule-2:rgba(15,23,42,.06);
-  --bt-card:#FFFFFF; --bt-top:#FFFFFF; --bt-chrome-2:#F8FAFC;
-  --bt-ok:#15803D; --bt-warn:#B45309; --bt-bad:#B91C1C;
-  --bt-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --bt-orange:oklch(0.53 0.18 42); --bt-blue:oklch(0.49 0.23 260);
+  --opening-orange:oklch(0.53 0.18 42);
+  --opening-blue:oklch(0.49 0.23 260);
+  --opening-green:oklch(0.52 0.17 150);
+  --opening-orange-wash:oklch(0.955 0.04 60);
+  --opening-blue-wash:oklch(0.95 0.035 250);
+  --opening-green-wash:oklch(0.95 0.04 150);
+  --opening-surface:oklch(1 0 0);
+  --opening-ink:oklch(0.24 0.025 255);
+  --opening-muted-ink:oklch(0.46 0.025 255);
+
+  /* menu palette — default Orange */
+  --sidebar:oklch(0.52 0.16 45);
+  --sidebar-accent:oklch(0.6 0.17 45);
+  --sidebar-border:oklch(0.71 0.13 45);
+  --sidebar-foreground:oklch(0.99 0 0);
+
+  /* content palette — default Orange */
+  --opening-start:var(--opening-orange-wash);
+  --opening-end:var(--opening-orange-wash);
+  --opening-primary:var(--opening-orange);
+
+  --primary:var(--opening-primary);
+  --primary-foreground:var(--opening-surface);
+  --border:color-mix(in oklab, var(--primary) 22%, var(--opening-surface));
+
+  /* the names used throughout this file */
+  --bt-chrome:var(--sidebar); --bt-side-ink:var(--sidebar-foreground);
+  --bt-side-group:color-mix(in oklab, var(--sidebar-foreground) 62%, transparent);
+  --bt-side-active:var(--sidebar-accent); --bt-side-rule:var(--sidebar-border);
+  --bt-canvas:linear-gradient(110deg, var(--opening-start), var(--opening-end));
+  --bt-body:var(--opening-end); --bt-card:var(--opening-surface);
+  --bt-top:var(--opening-surface); --bt-chrome-2:var(--opening-start);
+  --bt-ink:var(--opening-ink); --bt-ink-2:var(--opening-ink);
+  --bt-subtle:var(--opening-muted-ink);
+  --bt-rule:var(--border); --bt-rule-2:color-mix(in oklab, var(--primary) 11%, var(--opening-surface));
+  --bt-accent:var(--primary); --bt-accent-ink:var(--primary);
+  --bt-on-accent:var(--primary-foreground);
+  --bt-accent-soft:color-mix(in oklab, var(--primary) 13%, var(--opening-surface));
+  --bt-primary:var(--primary); --bt-primary-ink:var(--primary-foreground);
+  --bt-ok:oklch(0.52 0.15 150); --bt-warn:oklch(0.56 0.14 70); --bt-bad:oklch(0.52 0.19 25);
+  --bt-shadow:0 1px 2px color-mix(in oklab, var(--opening-ink) 5%, transparent);
   --bt-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
-  --bt-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --bt-sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   color-scheme:light;
+}
 
-  /* defaults = Orange */
-  --bt-chrome:var(--bt-orange); --bt-side-ink:rgba(255,255,255,.82);
-  --bt-side-group:rgba(255,255,255,.55); --bt-side-active:rgba(255,255,255,.16);
-  --bt-body:var(--bt-peach); --bt-canvas:var(--bt-peach);
-  --bt-accent:var(--bt-orange); --bt-accent-ink:var(--bt-orange);
-  --bt-on-accent:#FFFFFF; --bt-accent-soft:rgba(194,65,12,.11);
-  --bt-primary:var(--bt-orange); --bt-primary-ink:#FFFFFF;
+/* menu palettes */
+#bt-app[data-opening-menu="blue"]{
+  --sidebar:oklch(0.35 0.14 260); --sidebar-accent:oklch(0.44 0.15 260);
+  --sidebar-border:oklch(0.56 0.12 260);
 }
-#bt-app[data-bt-palette="blue"]{
-  --bt-chrome:var(--bt-blue-deep);
-  --bt-body:var(--bt-sky); --bt-canvas:var(--bt-sky);
-  --bt-accent:var(--bt-blue); --bt-accent-ink:var(--bt-blue);
-  --bt-accent-soft:rgba(29,78,216,.10);
-  --bt-primary:var(--bt-blue); --bt-primary-ink:#FFFFFF;
+#bt-app[data-opening-menu="green"]{
+  --sidebar:oklch(0.43 0.13 150); --sidebar-accent:oklch(0.51 0.15 150);
+  --sidebar-border:oklch(0.61 0.12 150);
 }
-#bt-app[data-bt-palette="orange-blue"]{
-  --bt-chrome:var(--bt-orange);
-  --bt-body:var(--bt-sky); --bt-canvas:var(--bt-sky);
-  --bt-accent:var(--bt-blue); --bt-accent-ink:var(--bt-blue);
-  --bt-accent-soft:rgba(29,78,216,.10);
-  --bt-primary:var(--bt-blue); --bt-primary-ink:#FFFFFF;
+
+/* content palettes — a solid palette simply starts and ends on one wash */
+#bt-app[data-opening-content="blue"]{
+  --opening-start:var(--opening-blue-wash); --opening-end:var(--opening-blue-wash);
+  --opening-primary:var(--opening-blue);
 }
-#bt-app[data-bt-palette="blue-orange"]{
-  --bt-chrome:var(--bt-blue-deep);
-  --bt-body:var(--bt-peach); --bt-canvas:var(--bt-peach);
-  --bt-accent:var(--bt-orange); --bt-accent-ink:var(--bt-orange);
-  --bt-accent-soft:rgba(194,65,12,.11);
-  --bt-primary:var(--bt-orange); --bt-primary-ink:#FFFFFF;
+#bt-app[data-opening-content="green"]{
+  --opening-start:var(--opening-green-wash); --opening-end:var(--opening-green-wash);
+  --opening-primary:var(--opening-green);
 }
-#bt-app[data-bt-palette="orange-grad"]{
-  --bt-chrome:var(--bt-orange);
-  --bt-body:var(--bt-sky);
-  --bt-canvas:linear-gradient(118deg,var(--bt-sky) 0%,#EFF2F8 45%,var(--bt-peach) 100%);
-  --bt-accent:var(--bt-orange); --bt-accent-ink:var(--bt-orange);
-  --bt-accent-soft:rgba(194,65,12,.11);
-  --bt-primary:var(--bt-orange); --bt-primary-ink:#FFFFFF;
+#bt-app[data-opening-content="blue-to-orange"]{
+  --opening-start:var(--opening-blue-wash); --opening-end:var(--opening-orange-wash);
+  --opening-primary:var(--opening-orange);
 }
-#bt-app[data-bt-palette="blue-grad"]{
-  --bt-chrome:var(--bt-blue-deep);
-  --bt-body:var(--bt-peach);
-  --bt-canvas:linear-gradient(118deg,var(--bt-peach) 0%,#F3F1F6 45%,var(--bt-sky) 100%);
-  --bt-accent:var(--bt-blue); --bt-accent-ink:var(--bt-blue);
-  --bt-accent-soft:rgba(29,78,216,.10);
-  --bt-primary:var(--bt-blue); --bt-primary-ink:#FFFFFF;
+#bt-app[data-opening-content="orange-to-blue"]{
+  --opening-start:var(--opening-orange-wash); --opening-end:var(--opening-blue-wash);
+  --opening-primary:var(--opening-blue);
 }
 
 #bt-app{position:fixed;inset:0;z-index:4000;display:flex;background:var(--bt-body);
@@ -381,12 +399,12 @@ function btInjectCss() {
 #bt-app *{box-sizing:border-box}
 
 /* sidebar */
-.bt-side{width:232px;flex:none;background:var(--bt-chrome);display:flex;flex-direction:column;
+.bt-side{width:256px;flex:none;background:var(--bt-chrome);display:flex;flex-direction:column;
   border-right:1px solid var(--bt-rule);overflow:hidden;transition:width .16s ease}
 
 /* collapsed: a rail that keeps the mark and the way back, nothing else */
 @media (min-width:821px){
-  #bt-app.bt-rail .bt-side{width:54px}
+  #bt-app.bt-rail .bt-side{width:56px}
   #bt-app.bt-rail .bt-brand{padding:18px 8px 16px;justify-content:center}
   #bt-app.bt-rail .bt-brand-t{display:none}
   #bt-app.bt-rail .bt-nav{display:none}
@@ -399,27 +417,29 @@ function btInjectCss() {
 .bt-rail-btn:hover{border-color:var(--bt-accent);color:var(--bt-accent-ink)}
 #bt-sidebar{flex:1;min-height:0;display:flex;flex-direction:column}
 .bt-brand{display:flex;align-items:center;gap:11px;padding:18px 16px 16px}
-.bt-logo{width:38px;height:38px;border-radius:10px;flex:none;display:grid;place-items:center;
-  background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:17px;
-  letter-spacing:-.04em;position:relative}
-.bt-logo::after{content:'';position:absolute;inset:-3px;border:1px dashed rgba(255,255,255,.28);border-radius:13px}
+.bt-logo{width:40px;height:40px;border-radius:var(--radius);flex:none;display:grid;place-items:center;
+  background:var(--sidebar-accent);border:1px solid var(--sidebar-border);
+  color:var(--sidebar-foreground);position:relative}
+
 .bt-brand-t{min-width:0}
 .bt-brand-t b{display:block;font-size:16px;font-weight:700;letter-spacing:-.018em;color:#fff;line-height:1.15}
 .bt-brand-t span{display:block;font-size:10px;color:var(--bt-side-group);letter-spacing:.04em;margin-top:1px}
-.bt-nav{flex:1;min-height:0;overflow-y:scroll;padding-bottom:10px;
+.bt-nav{flex:1;min-height:0;overflow-y:scroll;padding:0 0 10px;margin-left:16px;
+  border-left:1px solid var(--sidebar-border);
   scrollbar-width:thin;scrollbar-color:var(--bt-rule) transparent}
 .bt-nav::-webkit-scrollbar{width:11px}
 .bt-nav::-webkit-scrollbar-track{background:var(--bt-rule-2);border-radius:6px;margin:6px 3px}
 .bt-nav::-webkit-scrollbar-thumb{background:var(--bt-rule);border-radius:6px;
   border:3px solid transparent;background-clip:content-box;min-height:40px}
 .bt-nav::-webkit-scrollbar-thumb:hover{background:var(--bt-accent);background-clip:content-box}
-.bt-grp{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.11em;
-  color:var(--bt-side-group);padding:12px 16px 4px}
-.bt-mi{display:flex;align-items:center;gap:9px;padding:6px 16px;font-size:13px;cursor:pointer;
-  color:var(--bt-side-ink);border-left:2px solid transparent;user-select:none}
-.bt-mi:hover{background:var(--bt-rule-2)}
+.bt-grp{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--bt-side-group);padding:13px 12px 5px;margin:0 10px}
+.bt-mi{display:flex;align-items:center;gap:8px;padding:8px 12px;margin:0 10px;font-size:14px;
+  cursor:pointer;color:var(--sidebar-foreground);border-radius:var(--radius-md);
+  user-select:none;min-height:38px}
+.bt-mi:hover{background:var(--sidebar-accent)}
 .bt-mi .bt-dot{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.4;flex:none}
-.bt-mi.on{background:var(--bt-side-active);border-left-color:#fff;font-weight:600;color:#fff}
+.bt-mi.on{background:var(--sidebar-accent);font-weight:600;color:var(--sidebar-foreground)}
 .bt-mi.on .bt-dot{background:#fff;opacity:1}
 .bt-mi .bt-soon{margin-left:auto;font-size:8.5px;font-weight:700;letter-spacing:.06em;
   text-transform:uppercase;opacity:.4}
@@ -429,35 +449,39 @@ function btInjectCss() {
 
 /* main */
 .bt-main{flex:1;display:flex;flex-direction:column;min-width:0}
-.bt-top{height:56px;flex:none;display:flex;align-items:center;gap:11px;padding:0 20px;
-  background:var(--bt-top);border-bottom:1px solid var(--bt-rule)}
+.bt-top{height:56px;flex:none;display:flex;align-items:center;gap:11px;padding:0 16px;
+  background:var(--opening-surface);border-bottom:1px solid var(--border)}
 .bt-crumb{font-size:12.5px;color:var(--bt-subtle)}
 .bt-crumb b{color:var(--bt-ink);font-weight:600}
 .bt-sp{margin-left:auto;display:flex;align-items:center;gap:9px}
 .bt-pill{font-size:9.5px;font-weight:700;letter-spacing:.06em;padding:3px 9px;border-radius:20px;
   background:var(--bt-accent-soft);color:var(--bt-accent-ink)}
-.bt-btn{font-family:inherit;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:7px;
-  cursor:pointer;border:1px solid var(--bt-rule);background:transparent;color:var(--bt-ink-2);white-space:nowrap}
+.bt-btn{font-family:inherit;font-size:13px;font-weight:500;padding:0 14px;height:36px;
+  border-radius:var(--radius-md);cursor:pointer;border:1px solid var(--border);
+  background:var(--opening-surface);color:var(--bt-ink);white-space:nowrap;
+  display:inline-flex;align-items:center;gap:7px}
 .bt-btn:hover{border-color:var(--bt-accent);color:var(--bt-accent-ink)}
 .bt-btn.pri{background:var(--bt-primary);border-color:var(--bt-primary);color:var(--bt-primary-ink);font-weight:600}
 .bt-btn.pri:hover{filter:brightness(1.07);color:var(--bt-on-accent)}
 .bt-btn.danger{color:var(--bt-bad);border-color:var(--bt-bad)}
-.bt-btn.sm{font-size:11.5px;padding:4px 10px;border-radius:6px}
+.bt-btn.sm{font-size:12px;padding:0 10px;height:28px;border-radius:5px}
 .bt-btn:disabled{opacity:.45;cursor:not-allowed}
 
 
 
 
-.bt-scroll{flex:1;overflow-y:auto;padding:26px 28px 70px;background:var(--bt-canvas)}
-.bt-wrap{max-width:1240px;margin:0 auto}
+.bt-scroll{flex:1;overflow-y:auto;background-image:var(--bt-canvas);
+  padding:32px max(24px,env(safe-area-inset-right,0px)) 72px max(24px,env(safe-area-inset-left,0px))}
+.bt-wrap{max-width:1152px;margin:0 auto}
 .bt-h{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
-.bt-h h1{margin:0;font-size:29px;font-weight:700;letter-spacing:-.028em;line-height:1.12}
+.bt-h h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
 .bt-h p{margin:4px 0 0;font-size:12.5px;color:var(--bt-subtle);max-width:64ch}
 .bt-h .bt-sp{margin-left:auto}
 
 /* kpi strip — always the dark tile treatment, in both themes */
 .bt-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:18px}
-.bt-kpi{background:var(--bt-chrome);border:1px solid rgba(255,255,255,.10);border-radius:11px;padding:14px 16px}
+.bt-kpi{background:var(--sidebar);border:1px solid var(--sidebar-border);
+  border-radius:var(--radius);padding:14px 16px}
 .bt-kpi .l{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.66)}
 .bt-kpi .v{font-size:23px;font-weight:700;letter-spacing:-.025em;margin-top:3px;color:#FFFFFF;
   font-variant-numeric:tabular-nums}
@@ -465,7 +489,7 @@ function btInjectCss() {
 .bt-kpi .s{font-size:10.5px;color:rgba(255,255,255,.55);margin-top:2px}
 
 /* cards + tables */
-.bt-card{background:var(--bt-card);border:1px solid var(--bt-rule);border-radius:12px;
+.bt-card{background:var(--bt-card);border:1px solid var(--border);border-radius:var(--radius);
   box-shadow:var(--bt-shadow);overflow:hidden}
 .bt-card+.bt-card{margin-top:14px}
 .bt-ch{padding:13px 16px;border-bottom:1px solid var(--bt-rule-2);display:flex;align-items:center;
@@ -505,15 +529,17 @@ td.bt-a{text-align:right;white-space:nowrap}
 .bt-seg.overdraft_excess{background:rgba(248,113,113,.15);color:var(--bt-bad)}
 
 /* forms */
-.bt-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px 15px}
-.bt-f{display:flex;flex-direction:column;gap:5px;min-width:0}
+.bt-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
+.bt-f{display:flex;flex-direction:column;gap:6px;min-width:0}
 .bt-f.wide{grid-column:1/-1}
-.bt-f label{font-size:12.5px;font-weight:600;color:var(--bt-ink-2)}
+.bt-f label{font-size:12px;font-weight:600;color:var(--bt-ink)}
 .bt-f .hint{font-size:10.5px;color:var(--bt-subtle);line-height:1.4}
-#bt-app input,#bt-app select{font-family:inherit;font-size:13px;color:var(--bt-ink);
-  background:#fff;border:1px solid var(--bt-rule);border-radius:8px;padding:9px 11px;width:100%}
-#bt-app input:focus,#bt-app select:focus{outline:none;border-color:var(--bt-accent);
-  box-shadow:0 0 0 3px var(--bt-accent-soft)}
+#bt-app input,#bt-app select{font-family:inherit;font-size:14px;color:var(--bt-ink);height:36px;
+  background:var(--opening-surface);border:1px solid var(--border);border-radius:var(--radius-md);
+  padding:0 10px;width:100%}
+#bt-app textarea{background:var(--opening-surface)}
+#bt-app input:focus,#bt-app select:focus{outline:none;border-color:var(--primary);
+  box-shadow:0 0 0 2px color-mix(in oklab, var(--primary) 20%, transparent)}
 #bt-app input[type=number]{font-family:var(--bt-mono)}
 .bt-err:not(:empty){color:var(--bt-bad);font-size:12px;font-weight:500;padding:0 16px 13px}
 
@@ -586,8 +612,45 @@ td.bt-a{text-align:right;white-space:nowrap}
 #bt-loan-wait{padding:40px;text-align:center;color:var(--bt-subtle);font-size:13px}
 
 /* eyebrow above a page title, as in the source design */
-.bt-eyebrow{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
-  color:var(--bt-accent-ink);margin-bottom:5px}
+.bt-eyebrow{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--primary);margin-bottom:8px}
+
+/* the two-part swatch from the handoff */
+.bt-sw{--sw-menu:var(--opening-orange);--sw-start:var(--opening-orange);--sw-end:var(--sw-start);
+  display:grid;grid-template-columns:10px 22px;width:32px;height:24px;flex-shrink:0;
+  overflow:hidden;border:1px solid var(--border);border-radius:4px}
+.bt-sw[data-menu="blue"]{--sw-menu:var(--opening-blue)}
+.bt-sw[data-menu="green"]{--sw-menu:var(--opening-green)}
+.bt-sw[data-content="blue"],
+.bt-sw[data-content="blue-to-orange"]{--sw-start:var(--opening-blue)}
+.bt-sw[data-content="green"]{--sw-start:var(--opening-green);--sw-end:var(--opening-green)}
+.bt-sw[data-content="blue-to-orange"]{--sw-end:var(--opening-orange)}
+.bt-sw[data-content="orange-to-blue"]{--sw-end:var(--opening-blue)}
+.bt-sw>:first-child{background:var(--sw-menu)}
+.bt-sw>:last-child{background:linear-gradient(110deg,var(--sw-start),var(--sw-end))}
+
+/* account opening */
+.bt-open-grid{display:grid;gap:40px;margin-top:32px}
+@media (min-width:1024px){ .bt-open-grid{grid-template-columns:minmax(0,1fr) 240px} }
+.bt-open-form{min-width:0;display:flex;flex-direction:column;gap:32px}
+.bt-sect h2{margin:0 0 14px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:9px;
+  color:var(--bt-ink);padding-bottom:12px;border-bottom:1px solid var(--border)}
+.bt-sect h2 svg{color:var(--primary)}
+.bt-open-grid2{display:grid;gap:20px}
+@media (min-width:640px){ .bt-open-grid2{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.bt-aside{min-width:0;border-top:1px solid var(--border);padding-top:24px}
+@media (min-width:1024px){
+  .bt-aside{border-top:0;border-left:1px solid var(--border);padding:0 0 0 24px}
+}
+.bt-aside h3{margin:0 0 12px;font-size:13px;font-weight:600}
+.bt-aside dl{margin:0;display:flex;flex-direction:column;gap:11px}
+.bt-aside dt{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;
+  color:var(--bt-subtle)}
+.bt-aside dd{margin:2px 0 0;font-size:13px}
+.bt-open-acts{display:flex;align-items:center;gap:12px;margin-top:8px}
+.bt-open-acts .right{margin-left:auto}
+.bt-badge{display:inline-block;border:1px solid var(--border);background:var(--opening-surface);
+  border-radius:var(--radius-md);padding:5px 11px;font-size:12px;color:var(--bt-subtle)}
 
 /* palette picker */
 .bt-pal-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;
@@ -764,7 +827,7 @@ function btOpen() {
       : BT_MENU.filter(g => g.group).map(g => g.group));
   } catch (e) { BT.collapsed = new Set(); }
   try { BT.rail = localStorage.getItem(BT_RAIL_LS) === '1'; } catch (e) { BT.rail = false; }
-  app.setAttribute('data-bt-palette', BT.palette);
+  btApplyPalette();
   app.addEventListener('click', btClick);
   app.addEventListener('change', btChange);
   app.addEventListener('input', btInputLive);
@@ -836,10 +899,21 @@ function btClose() {
 function btSetPalette(id) {
   BT.palette = id;
   BT.palMenu = false;
-  const app = document.getElementById('bt-app');
-  if (app) app.setAttribute('data-bt-palette', id);
+  btApplyPalette();
   try { localStorage.setItem(BT_PALETTE_LS, id); } catch (e) { /* blocked */ }
   if (BT.authed) btRender(); else btRenderLogin();
+}
+
+/* Both attributes go on the app root, which is also what the review dialog
+   and the palette menu inherit from — they live inside it, so unlike the
+   React original there is no portal to re-tag. */
+function btApplyPalette() {
+  const app = document.getElementById('bt-app');
+  if (!app) return;
+  const p = btPalette(BT.palette);
+  app.setAttribute('data-opening-menu', p.menu);
+  app.setAttribute('data-opening-content', p.content);
+  app.setAttribute('data-bt-palette', p.id);
 }
 
 function btPaletteMenu() {
@@ -849,9 +923,9 @@ function btPaletteMenu() {
       '<button class="bt-pal-row' + (BT.palette === p.id ? ' on' : '') +
         '" data-bt-pal="' + p.id + '">' +
         '<span class="bt-pal-dot"></span>' +
-        '<span class="bt-pal-sw" style="background:' + p.ctx +
-          ';box-shadow:inset 9px 0 0 ' + p.menu + '"></span>' +
-        '<span>' + btEsc(p.name) + '</span>' +
+        '<span class="bt-sw" data-menu="' + p.menu + '" data-content="' + p.content +
+          '" aria-hidden="true"><span></span><span></span></span>' +
+        '<span>' + btEsc(p.label) + '</span>' +
       '</button>').join('') + '</div>';
 }
 
@@ -1017,7 +1091,8 @@ function btRender() {
   if (head && !head.querySelector('.bt-eyebrow') && head.querySelector('h1')) {
     const eb = document.createElement('div');
     eb.className = 'bt-eyebrow';
-    eb.textContent = 'BANCATOLA' + (BT.group ? ' \u00B7 ' + BT.group.toUpperCase() : '');
+    eb.textContent = (BT.group ? BT.group.toUpperCase() : 'BANCATOLA') +
+      (BT.section === 'bt-open2' ? ' \u00B7 OPERATIONS' : '');
     head.insertBefore(eb, head.firstChild);
   }
 
@@ -1302,12 +1377,18 @@ function btValidateAccount(d) {
 
 function btClick(e) {
   if (BT.palMenu && !e.target.closest('.bt-pal-wrap')) { BT.palMenu = false; btRender(); }
-  const el = e.target.closest('[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
+  const el = e.target.closest('[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
   if (!el) return;
 
   if (el.hasAttribute('data-bt-orgext')) {
     BT.orgFilter.byExt = el.checked; btRender(); return;
   }
+  if (el.hasAttribute('data-bt-of2joint')) {
+    BT.opening2.joint = el.checked;
+    if (!el.checked) BT.opening2.jointName = '';
+    btRender(); return;
+  }
+
   const ccySel = el.getAttribute('data-bt-ccysel');
   if (ccySel) {
     const id = Number(ccySel), d = BT.orgDraft;
@@ -1484,6 +1565,10 @@ function btClick(e) {
   if (act === 'auth-google-cancel') { BT.login.chooser = false; btRenderLogin(); return; }
   if (act === 'auth-signout')       { btSignOut(); return; }
 
+  if (act === 'open2-reset')  { BT.opening2 = btBlankOpening(); btRender();
+                                btToast('Draft cleared'); return; }
+  if (act === 'open2-open') { btOpenAccount(); return; }
+
   if (act === 'param-save-date')    { btSaveParam('batchDate', 'Batch date'); return; }
   if (act === 'param-save-zero')    { btSaveParam('allowZero', 'Setting'); return; }
 
@@ -1628,6 +1713,16 @@ const BT_FILTERS = {
   'data-bt-rf': function (k, v) { BT.runFilter = Object.assign({ q:'', status:'', from:'', to:'' }, BT.runFilter); BT.runFilter[k] = v; },
   'data-bt-lf': function (k, v) { BT.login = BT.login || { email:'', password:'', chooser:false, err:'' }; BT.login[k] = v; },
   'data-bt-pf': function (k, v) { BT.params[k] = v; },
+  'data-bt-of2':function (k, v) {
+    const d = BT.opening2; d[k] = v; d.err = '';
+    if (k === 'productId') { d.currency = ''; d.term = ''; d.overdraft = ''; d.joint = false; d.jointName = ''; }
+    if (k === 'currency' && v && !d.term) {
+      const pr = d.productId ? btProduct(d.productId) : null;
+      const cc = pr && (pr.currencies || []).find(x => x.currency === v);
+      if (pr && pr.accountType === 'term_deposit') d.term = (cc && cc.defTerm) || pr.dep.defTerm || '';
+    }
+    if (k === 'customerId' && v) { d.custRef = ''; d.custName = ''; }
+  },
   'data-bt-gf': function (k, v) { BT.orgFilter = BT.orgFilter || { q:'', byExt:false, status:'' }; BT.orgFilter[k] = v; },
   'data-bt-of': function (k, v) { BT.orgDraft[k] = v; },
   'data-bt-bf': function (k, v) { BT.branchDraft[k] = v; },
@@ -2723,8 +2818,8 @@ function btViewLogin() {
       '</div>' +
 
       '<div class="bt-login-mid"><div class="bt-login-col">' +
-        '<h1>Welcome back</h1>' +
-        '<p class="bt-login-sub">Sign in to Bancatola &middot; Accounts &amp; Deposits</p>' +
+        '<h1>Bancatola</h1>' +
+        '<p class="bt-login-sub">Sign in to Bancatola &middot; Bank-in-a-box solution</p>' +
 
         (st.err ? '<div class="bt-login-err">' + btEsc(st.err) + '</div>' : '') +
 
@@ -2827,6 +2922,279 @@ function btSaveParam(key, label) {
   btToast(label + ' saved');
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   Account opening — the screen the design handoff describes: two sections,
+   a product summary aside, Reset and Review application, and a review dialog
+   that states plainly that nothing was submitted.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const BT_ICON_USER = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+  'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+  '<path d="M15 19a6 6 0 0 0-12 0"/><circle cx="9" cy="8" r="4"/><path d="M17 8h5M19.5 5.5v5"/></svg>';
+const BT_ICON_FILE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+  'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+  '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>' +
+  '<path d="M9 13h6M9 17h4"/></svg>';
+
+function btBlankOpening() {
+  return { customerId:'', custRef:'', custName:'', custType:'Individual', branch:'',
+           productId:'', currency:'', openingDate:btToday(), accountName:'', initial:'',
+           overdraft:'', joint:false, jointName:'',
+           term:'', renewal:'none', payout:'at_maturity', err:'' };
+}
+
+/* Opening date plus the term, in days. */
+function btMaturity(openingDate, days) {
+  const n = Number(days);
+  if (!openingDate || !n) return '';
+  const d = new Date(openingDate + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/* What the account will accrue at, given the product, currency and amount. */
+function btOpeningRate(prod, cur, amount, term) {
+  if (!prod || !cur || !prod.interestBearing) return 'Not interest bearing';
+  if (!cur.hasChart) return cur.creditRate ? 'Fixed ' + btPct(cur.creditRate) : '—';
+  const amt = Number(amount || 0), t = Number(term || 0);
+  const band = (cur.tiers || []).find(x =>
+    amt >= Number(x.from || 0) && (x.to === '' || x.to == null || amt < Number(x.to)) &&
+    (!x.fromTerm || (t >= Number(x.fromTerm) && t <= Number(x.toTerm))));
+  if (!band) return 'Rate chart · ' + (cur.tiers || []).length + ' bands';
+  return btPct(band.rate) + ' · band ' + band.order;
+}
+
+function btViewOpening() {
+  const d = BT.opening2 || (BT.opening2 = btBlankOpening());
+  const prods   = btProducts().filter(p => p.status === 'active');
+  const prod    = d.productId ? btProduct(d.productId) : null;
+  const type    = prod ? prod.accountType : '';
+  const isTerm  = type === 'term_deposit';
+  const isSav   = type === 'savings';
+  const ccys    = prod ? (prod.currencies || []) : [];
+  const cur     = ccys.find(c => c.currency === d.currency) || null;
+  const odOk    = !!(prod && prod.acc && prod.acc.overdraftAllowed);
+  const custs   = btCustomers();
+  const picked  = d.customerId ? custs.find(c => String(c.id) === String(d.customerId)) : null;
+  const branches = ((btOrgs()[0] || {}).branches || []).map(b => b.name);
+  const maturity = isTerm ? btMaturity(d.openingDate, d.term) : '';
+
+  const fld = (label, inner, hint) =>
+    '<div class="bt-f"><label>' + btEsc(label) + '</label>' + inner +
+    (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
+  const txt = (key, ph, type2, ro) => '<input type="' + (type2 || 'text') + '" data-bt-of2="' + key +
+    '" value="' + btEsc(d[key]) + '"' + (ph ? ' placeholder="' + btEsc(ph) + '"' : '') +
+    (ro ? ' readonly style="background:var(--bt-chrome-2)"' : '') + '>';
+  const sel = (key, opts, blank, dis) => '<select data-bt-of2="' + key + '"' + (dis ? ' disabled' : '') + '>' +
+    (blank ? '<option value="">' + btEsc(blank) + '</option>' : '') +
+    opts.map(o => { const v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o;
+      return '<option value="' + btEsc(v) + '"' + (String(d[key]) === String(v) ? ' selected' : '') +
+             '>' + btEsc(l) + '</option>'; }).join('') + '</select>';
+  const ro = (label, value) => fld(label,
+    '<input type="text" value="' + btEsc(value || '—') + '" readonly ' +
+    'style="background:var(--bt-chrome-2);color:var(--bt-subtle)">');
+
+  let h = '<div class="bt-h"><div><h1>Account opening</h1></div></div>';
+
+  if (d.err) h += '<div class="bt-card" style="margin-bottom:16px"><div class="bt-err" ' +
+    'style="padding:13px 16px">' + btEsc(d.err) + '</div></div>';
+
+  h += '<div class="bt-open-grid"><form class="bt-open-form" onsubmit="return false">' +
+
+    /* ── customer ───────────────────────────────────────────────────── */
+    '<section class="bt-sect"><h2>' + BT_ICON_USER + 'Customer details</h2>' +
+      '<div class="bt-open-grid2">' +
+        fld('Customer', sel('customerId',
+              custs.map(c => [c.id, c.name + ' ' + c.surname + ' · ' + c.extId]),
+              'New customer'),
+            picked ? 'On file since ' + btEsc(picked.createdAt) + ', risk class ' + btEsc(picked.riskClass)
+                   : 'Leave as New customer to key the details in.') +
+        fld('Customer reference',
+            picked ? '<input type="text" value="' + btEsc(picked.extId) + '" readonly ' +
+                     'style="background:var(--bt-chrome-2);color:var(--bt-subtle)">'
+                   : txt('custRef', 'e.g. CUST-1001')) +
+        fld('Customer name',
+            picked ? '<input type="text" value="' + btEsc(picked.name + ' ' + picked.surname) +
+                     '" readonly style="background:var(--bt-chrome-2);color:var(--bt-subtle)">'
+                   : txt('custName', 'Ivana Marković')) +
+        fld('Customer type',
+            picked ? '<input type="text" value="' + btEsc(picked.custType) + '" readonly ' +
+                     'style="background:var(--bt-chrome-2);color:var(--bt-subtle)">'
+                   : sel('custType', ['Individual','Corporate','SME'])) +
+        fld('Branch', sel('branch', branches, 'Select a branch')) +
+      '</div></section>' +
+
+    /* ── account ────────────────────────────────────────────────────── */
+    '<section class="bt-sect"><h2>' + BT_ICON_FILE + 'Account details</h2>' +
+      '<div class="bt-open-grid2">' +
+        fld('Product', sel('productId', prods.map(p => [p.id, p.code + ' — ' + p.name]),
+            'Select a product')) +
+        fld('Currency', sel('currency', ccys.map(c => c.currency),
+            prod ? 'Select a currency' : 'Select a product first', !prod)) +
+        fld('Opening date', txt('openingDate', '', 'date')) +
+        fld('Account name (optional)', txt('accountName', 'Shown on statements')) +
+        fld(isTerm ? 'Deposit amount' : 'Initial deposit' + (cur && Number(cur.minOpening) ? '' : ' (optional)'),
+            txt('initial', '', 'number'),
+            cur && Number(cur.minOpening)
+              ? 'Minimum ' + btAmt(cur.minOpening, d.currency) + ' on this product.'
+              : (prod ? 'No minimum on this product.' : '')) +
+        (prod && prod.jointAllowed
+          ? fld('Joint account',
+              '<label style="display:flex;align-items:center;gap:8px;font-size:13px;height:36px">' +
+              '<input type="checkbox" data-bt-of2joint="1"' + (d.joint ? ' checked' : '') +
+              ' style="width:auto;height:auto"> Second holder</label>')
+          : '') +
+        (prod && prod.jointAllowed && d.joint
+          ? fld('Second holder name', txt('jointName', 'Full name')) : '') +
+      '</div></section>' +
+
+    /* ── whichever type-specific block applies ──────────────────────── */
+    (type === 'current' && odOk
+      ? '<section class="bt-sect"><h2>' + BT_ICON_FILE + 'Overdraft</h2>' +
+          '<div class="bt-open-grid2">' +
+            fld('Overdraft limit requested', txt('overdraft', '0.00', 'number'),
+                'Product ceiling ' + btAmt(cur && cur.maxOverdraft, d.currency) +
+                '. Granting one consults the customer’s exposure envelope.') +
+            ro('Within-limit debit rate', cur ? btPct(cur.debitRate) : '') +
+            ro('Excess rate', cur ? btPct(cur.excessRate) : '') +
+          '</div></section>'
+      : '') +
+
+    (isSav
+      ? '<section class="bt-sect"><h2>' + BT_ICON_FILE + 'Savings terms</h2>' +
+          '<div class="bt-open-grid2">' +
+            ro('Balance used for interest', prod.acc.interestBalanceBasis
+                 ? btHuman(prod.acc.interestBalanceBasis) : '') +
+            ro('Capitalisation', prod.capFreq ? btHuman(prod.capFreq) : '') +
+            ro('Withholding tax', prod.whtApplicable ? 'Applies' : 'No') +
+          '</div></section>'
+      : '') +
+
+    (isTerm
+      ? '<section class="bt-sect"><h2>' + BT_ICON_FILE + 'Term &amp; maturity</h2>' +
+          '<div class="bt-open-grid2">' +
+            fld('Term (days)', txt('term', 'e.g. 365', 'number'),
+                prod.dep.minTerm ? 'Between ' + prod.dep.minTerm + ' and ' + prod.dep.maxTerm + ' days.' : '') +
+            ro('Maturity date', maturity ? btDate(maturity) : '') +
+            fld('At maturity', sel('renewal', prod.dep.renewalAllowed
+                  ? [['none','Pay out principal and interest'],
+                     ['principal_only','Renew principal, pay out interest'],
+                     ['principal_interest','Renew principal and interest']]
+                  : [['none','Pay out principal and interest']], '', !prod.dep.renewalAllowed),
+                prod.dep.renewalAllowed ? '' : 'This product does not allow renewal.') +
+            fld('Interest payout', sel('payout',
+                  [['at_maturity','At maturity'],['periodic','Periodically to a current account']])) +
+            ro('Early withdrawal', prod.dep.earlyWithdrawal
+                 ? 'Allowed' + (prod.dep.penaltyId ? ', break cost applies' : '') : 'Not allowed') +
+          '</div></section>'
+      : '') +
+
+    '<div class="bt-open-acts">' +
+      '<button class="bt-btn" data-bt-act="open2-reset">Reset</button>' +
+      '<button class="bt-btn pri right" data-bt-act="open2-open">Open account</button>' +
+    '</div></form>' +
+
+    /* ── aside ──────────────────────────────────────────────────────── */
+    '<aside class="bt-aside" aria-label="Product summary"><h3>Selected product</h3>';
+
+  if (!prod) {
+    h += '<p style="margin:0;font-size:13px;color:var(--bt-subtle)">No product selected</p>';
+  } else {
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">' +
+      '<span class="bt-tag ' + btEsc(prod.accountType) + '">' + btEsc(btHuman(prod.accountType)) + '</span>' +
+      '<span class="bt-tag ' + btEsc(prod.status) + '">' + btEsc(btHuman(prod.status)) + '</span></div><dl>' +
+      '<div><dt>Code</dt><dd style="font-family:var(--bt-mono)">' + btEsc(prod.code) + '</dd></div>' +
+      '<div><dt>Currencies</dt><dd style="font-family:var(--bt-mono)">' +
+        btEsc(ccys.map(c => c.currency).join(' ') || '—') + '</dd></div>' +
+      '<div><dt>Rate that will apply</dt><dd>' +
+        btEsc(btOpeningRate(prod, cur, d.initial, d.term)) + '</dd></div>' +
+      '<div><dt>Day count</dt><dd>' + btEsc(btHuman(prod.calcMethod)) + '</dd></div>' +
+      '<div><dt>Rounding</dt><dd>' + btEsc(btHuman(prod.rounding)) + '</dd></div>' +
+      '<div><dt>IBAN</dt><dd>' + (prod.acc && prod.acc.ibanRequired ? 'Assigned on opening' : 'Not required') + '</dd></div>' +
+      '<div><dt>Opens in</dt><dd>' + btEsc(btHuman(prod.initialState)) + '</dd></div>' +
+      (isTerm && maturity ? '<div><dt>Matures</dt><dd>' + btEsc(btDate(maturity)) + '</dd></div>' : '') +
+      (odOk ? '<div><dt>Overdraft ceiling</dt><dd>' + btEsc(btAmt(cur && cur.maxOverdraft, d.currency)) +
+              '</dd></div>' : '') +
+      '</dl>';
+  }
+  return h + '</aside></div>';
+}
+
+/* ── opening ─────────────────────────────────────────────────────────────── */
+
+function btValidateOpening(d) {
+  const prod = d.productId ? btProduct(d.productId) : null;
+  const picked = d.customerId ? btCustomers().find(c => String(c.id) === String(d.customerId)) : null;
+  if (!picked && !String(d.custName).trim()) return 'Enter the customer name, or pick a customer on file.';
+  if (!d.branch)   return 'Select the branch the account belongs to.';
+  if (!prod)       return 'Select a product.';
+  if (!d.currency) return 'Select a currency.';
+  if (!d.openingDate) return 'Set the opening date.';
+  if (d.joint && !String(d.jointName).trim()) return 'Enter the second holder’s name.';
+
+  const cur = (prod.currencies || []).find(c => c.currency === d.currency);
+  const init = Number(d.initial || 0);
+  if (init < 0) return 'The deposit cannot be negative.';
+  if (cur && cur.minOpening !== '' && init < Number(cur.minOpening))
+    return 'This product needs a minimum opening amount of ' + btAmt(cur.minOpening, d.currency) + '.';
+
+  if (prod.accountType === 'term_deposit') {
+    const t = Number(d.term || 0);
+    if (!t) return 'Enter the term in days.';
+    if (prod.dep.minTerm && (t < Number(prod.dep.minTerm) || t > Number(prod.dep.maxTerm)))
+      return 'The term must be between ' + prod.dep.minTerm + ' and ' + prod.dep.maxTerm + ' days.';
+    if (!init) return 'A term deposit needs a deposit amount.';
+  }
+
+  const od = Number(d.overdraft || 0);
+  if (od > 0) {
+    if (!(prod.acc && prod.acc.overdraftAllowed)) return 'This product does not allow an overdraft.';
+    if (cur && cur.maxOverdraft !== '' && od > Number(cur.maxOverdraft))
+      return 'The overdraft limit exceeds the product ceiling of ' + btAmt(cur.maxOverdraft, d.currency) + '.';
+  }
+  return null;
+}
+
+function btOpenAccount() {
+  const d = BT.opening2;
+  const err = btValidateOpening(d);
+  if (err) { d.err = err; btRender();
+             const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0; return; }
+
+  const prod = btProduct(d.productId);
+  const picked = d.customerId ? btCustomers().find(c => String(c.id) === String(d.customerId)) : null;
+  const list = btAccounts();
+  const no = btNextAccountNo();
+  const isTerm = prod.accountType === 'term_deposit';
+
+  list.unshift({
+    id: list.reduce((m, a) => Math.max(m, Number(a.id) || 0), 0) + 1,
+    accountNumber: no,
+    iban: (prod.acc && prod.acc.ibanRequired) ? btIban(no) : '',
+    productId: d.productId,
+    currency: d.currency,
+    customerName: picked ? (picked.name + ' ' + picked.surname) : String(d.custName).trim(),
+    customerType: (picked ? picked.custType : d.custType).toLowerCase(),
+    accountName: String(d.accountName).trim(),
+    branch: d.branch,
+    status: prod.initialState === 'active' ? 'active' : 'pending',
+    openedDate: d.openingDate,
+    bookedBalance: Number(d.initial || 0),
+    overdraftLimit: Number(d.overdraft || 0),
+    jointHolder: d.joint ? String(d.jointName).trim() : '',
+    term: isTerm ? Number(d.term) : '',
+    maturityDate: isTerm ? btMaturity(d.openingDate, d.term) : '',
+    renewal: isTerm ? d.renewal : '',
+    payout: isTerm ? d.payout : '',
+    lastActivity: d.openingDate
+  });
+  btSave(BT_ACC_KEY, list);
+  BT.opening2 = btBlankOpening();
+  BT.section = 'bt-accounts';
+  btRender();
+  btToast('Account ' + no + ' opened');
+}
+
 /* ── view table ──────────────────────────────────────────────────────────── */
 
 const BT_VIEWS = {
@@ -2843,7 +3211,8 @@ const BT_VIEWS = {
   'bt-gs-org-form':  btViewOrgForm,
   'bt-gs-ccy':       btViewCcys,
   'bt-gs-ccy-form':  btViewCcyForm,
-  'bt-ls-params':    btViewParams
+  'bt-ls-params':    btViewParams,
+  'bt-open2':        btViewOpening
 };
 
 /* ── exports ─────────────────────────────────────────────────────────────── */
