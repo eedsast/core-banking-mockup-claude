@@ -59,7 +59,7 @@ const BT_RAIL_LS = 'bancatola.menu.rail';
 
 const BT_MENU = [
   { group: null, items: [
-    { id:'bt-dashboard',    label:'Dashboard' } ] },
+    { id:'bt-dashboard',    label:'Dashboard', built:true } ] },
   { group: 'Customers', items: [
     { id:'bt-cust-list',    label:'Customer Data', built:true },
     { id:'bt-cust-exp',     label:'Exposure & limits' } ] },
@@ -187,7 +187,9 @@ const BT_LOAN_SECTIONS = {
   'bt-de-logs':      ['decision','execution-logs',    'Execution Logs',    'Full log of all rule execution events'],
   'bt-de-analytics': ['decision','analytics',         'Analytics',         'Decision outcomes, approval rates and trend analysis'],
   'bt-de-users':     ['decision','dec-users',         'Users',             'Manage Decision Engine users and permissions'],
-  'bt-de-apikeys':   ['decision','api-keys',          'API Keys',          'Manage API keys and access permissions']
+  'bt-de-apikeys':   ['decision','api-keys',          'API Keys',          'Manage API keys and access permissions'],
+
+  'bt-dashboard':    ['accounts','acc-dashboard',    'Dashboard',         'Accounts and deposits at a glance']
 };
 
 /* Detail pages are not menu entries; they light up their parent. */
@@ -975,8 +977,16 @@ function btToast(msg, bad) {
    It goes home again the moment Bancatola renders something else. */
 const BT_MODULES = {
   loans:    { container:'content-loans',    fn:'renderLoansContent',    load:'loadLoansModule' },
-  decision: { container:'content-decision', fn:'renderDecisionContent', load:'loadDecisionModule' }
+  decision: { container:'content-decision', fn:'renderDecisionContent', load:'loadDecisionModule' },
+  accounts: { container:'content-accounts', fn:'renderAccountsContent', load:'loadAccountsModule' }
 };
+
+/* Adding a screen built under the Accounts & Deposits card takes one line in
+   BT_LOAN_SECTIONS below:
+       'bt-<menu-id>': ['accounts', '<section>', '<Title>', '<Subtitle>'],
+   plus the matching entry in BT_MENU. The section name is whatever
+   _ACCOUNTS_SECTIONS in index.html calls it; nothing else is needed, and the
+   screen arrives with Bancatola's chrome and current palette. */
 
 function btReleaseLoans() {
   const id = window._btAdoptedId;
