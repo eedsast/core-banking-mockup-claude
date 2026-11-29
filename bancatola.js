@@ -77,8 +77,7 @@ const BT_MENU = [
     { id:'bt-card-req',     label:'Card requests' } ] },
   { group: 'Loans', items: [
     { id:'bt-loan-info',    label:'Loan Information', built:true },
-    { id:'bt-loan-sim',     label:'Loan Simulation', built:true },
-    { id:'bt-decision',     label:'Decisioning' } ] },
+    { id:'bt-loan-sim',     label:'Loan Simulation', built:true } ] },
   { group: 'Loan product definition', items: [
     { id:'bt-loanprod',     label:'Loan Products', built:true },
     { id:'bt-loancat',      label:'Loan Categories', built:true },
@@ -146,7 +145,8 @@ const BT_TITLES = {
   'bt-gs-ccy':      ['Currency definition', 'View and manage currencies'],
   'bt-gs-ccy-form': ['Currency definition', 'Configure currency details'],
   'bt-ls-params':   ['Local Financial parameters', 'Configure local financial parameters'],
-  'bt-open2':       ['Account opening', 'Open an account against a product']
+  'bt-open2':       ['Account opening', 'Open an account against a product'],
+  'bt-prod-form':   ['Product definition', 'Create or change an account product']
 };
 
 /* Menu entries served by the Loan Management module. Bancatola does not
@@ -193,12 +193,14 @@ const BT_LOAN_SECTIONS = {
 /* Detail pages are not menu entries; they light up their parent. */
 const BT_PARENT = { 'bt-cust-detail':'bt-cust-list', 'bt-run-detail':'bt-jobs-recent',
                     'bt-gs-org-form':'bt-gs-org', 'bt-gs-ccy-form':'bt-gs-ccy',
-                    'bt-open2':'bt-accounts' };
+                    'bt-open2':'bt-accounts',
+                    'bt-prod-form':'bt-products' };
 
 /* ── state ───────────────────────────────────────────────────────────────── */
 
 const BT = { section:'bt-products', palette:'orange', palMenu:false,
-             filter:'all', collapsed:new Set(), rail:false,
+             filter:'all', prodSel:null, prodDraft:null, ccyIdx:null,
+             collapsed:new Set(), rail:false,
              authed:false, user:null, login:null };
 
 /* ── helpers ─────────────────────────────────────────────────────────────── */
@@ -884,8 +886,10 @@ function btInputLive(e) {
   if (!hit) return;
   let caret = null;
   try { caret = e.target.selectionStart; } catch (e2) { caret = null; }
-  BT.refocus = { sel:'[' + hit.attr + '="' + hit.key + '"]', pos:caret };
-  hit.apply(hit.key, e.target.value);
+  const dk = e.target.getAttribute('data-k');
+  BT.refocus = { sel:'[' + hit.attr + '="' + hit.key + '"]' +
+                      (dk ? '[data-k="' + dk + '"]' : ''), pos:caret };
+  hit.apply(hit.key, e.target.value, e.target);
   if (hit.attr === 'data-bt-lf') { btRenderLogin(); return; }
   btRender();
 }
@@ -1166,30 +1170,39 @@ function btViewProducts() {
   const n    = tp => all.filter(p => tp === 'all' || p.accountType === tp).length;
   const tabs = [['all','All'],['current','Current'],['savings','Savings'],['term_deposit','Term deposits']];
 
+  /* Whatever was last picked, as long as it is still in the filtered list. */
+  let sel = rows.find(p => String(p.id) === String(BT.prodSel)) || rows[0] || null;
+  BT.prodSel = sel ? sel.id : null;
+
   let h = '<div class="bt-h"><div><h1>Accounts Product Definition</h1>' +
-    '<p>One catalog for current, savings and term deposit products. ' +
-    '<b>Account type</b> is the discriminator — it decides which field group applies.</p></div></div>';
+    '<p>One catalog for current, savings and term deposit products. Pick a row to see its ' +
+    'parameters; <b>account type</b> decides which field group applies.</p></div>' +
+    '<div class="bt-sp"><button class="bt-btn pri" data-bt-act="prod-add">+ New product</button></div></div>';
 
   h += '<div class="bt-kpis">' +
-    btKpi('Products', all.length, n('current') + ' current · ' + n('savings') + ' savings · ' + n('term_deposit') + ' term') +
+    btKpi('Products', all.length, n('current') + ' current \u00b7 ' + n('savings') + ' savings \u00b7 ' +
+      n('term_deposit') + ' term') +
     btKpi('Active', all.filter(p => p.status === 'active').length, 'available to open on') +
     btKpi('Interest bearing', all.filter(p => p.interestBearing).length, 'accrue daily', true) +
-    btKpi('With rate chart', all.filter(p => (p.currencies || []).some(c => c.hasChart)).length, 'amount or tenor banded') +
+    btKpi('With rate chart', all.filter(p => (p.currencies || []).some(c => c.hasChart)).length,
+      'amount or tenor banded') +
     '</div>';
 
   h += '<div class="bt-card"><div class="bt-ch"><h2>Catalog</h2>' +
-    '<div class="bt-sp">' + tabs.map(([k,l]) =>
+    '<div class="bt-sp">' + tabs.map(([k, l]) =>
       '<button class="bt-btn sm' + (f === k ? ' pri' : '') + '" data-bt-filter="' + k + '">' +
       l + ' ' + n(k) + '</button>').join('') + '</div></div>';
 
   if (!rows.length) {
-    h += '<div class="bt-empty"><b>No products of this type</b><p>Change the filter above.</p></div></div>';
+    h += '<div class="bt-empty"><b>No products of this type</b>' +
+      '<p>Change the filter, or create one.</p>' +
+      '<button class="bt-btn pri" data-bt-act="prod-add">+ New product</button></div></div>';
     return h;
   }
 
   h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
     '<th>Code</th><th>Name</th><th>Type</th><th>Currencies</th><th>Credit interest</th>' +
-    '<th>Overdraft</th><th>Accounts</th><th>Status</th></tr></thead><tbody>';
+    '<th>Overdraft</th><th>Accounts</th><th>Status</th><th></th></tr></thead><tbody>';
 
   rows.forEach(p => {
     const c = (p.currencies || [])[0];
@@ -1197,64 +1210,69 @@ function btViewProducts() {
     let interest = '<span style="color:var(--bt-subtle)">not interest bearing</span>';
     if (p.interestBearing && c) {
       interest = c.hasChart
-        ? 'Rate chart <span style="color:var(--bt-subtle)">· ' + btEsc(btHuman(c.tierTreatment)) +
-          ' · ' + (c.tiers || []).length + ' bands</span>'
-        : (c.creditRate ? 'Fixed ' + btPct(c.creditRate) : '—');
+        ? 'Rate chart <span style="color:var(--bt-subtle)">\u00b7 ' + btEsc(btHuman(c.tierTreatment)) +
+          ' \u00b7 ' + (c.tiers || []).length + ' bands</span>'
+        : (c.creditRate ? 'Fixed ' + btPct(c.creditRate) : '\u2014');
     }
     const od = (p.acc && p.acc.overdraftAllowed && c)
       ? btAmt(c.maxOverdraft) + ' <span style="color:var(--bt-subtle)">@ ' + btPct(c.debitRate) +
         (c.excessRate ? ' / ' + btPct(c.excessRate) : '') + '</span>'
-      : '<span style="color:var(--bt-subtle)">—</span>';
+      : '<span style="color:var(--bt-subtle)">\u2014</span>';
+    const on = sel && String(sel.id) === String(p.id);
 
-    h += '<tr>' +
-      '<td class="bt-m">' + btEsc(p.code) + '</td>' +
+    h += '<tr data-bt-prodsel="' + p.id + '" style="cursor:pointer' +
+        (on ? ';background:var(--bt-accent-soft)' : '') + '">' +
+      '<td class="bt-m"' + (on ? ' style="font-weight:700;color:var(--bt-accent-ink)"' : '') + '>' +
+        btEsc(p.code) + '</td>' +
       '<td style="font-weight:500">' + btEsc(p.name) + '</td>' +
       '<td><span class="bt-tag ' + btEsc(p.accountType) + '">' + btEsc(btHuman(p.accountType)) + '</span></td>' +
-      '<td class="bt-m">' + btEsc((p.currencies || []).map(x => x.currency).join(' ') || '—') + '</td>' +
+      '<td class="bt-m">' + btEsc((p.currencies || []).map(x => x.currency).join(' ') || '\u2014') + '</td>' +
       '<td>' + interest + '</td>' +
       '<td>' + od + '</td>' +
       '<td class="bt-n">' + nAcc + '</td>' +
       '<td><span class="bt-tag ' + btEsc(p.status) + '">' + btEsc(btHuman(p.status)) + '</span></td>' +
+      '<td class="bt-a"><button class="bt-btn sm" data-bt-prodedit="' + p.id + '">Edit</button> ' +
+        '<button class="bt-btn sm danger" data-bt-proddel="' + p.id + '">Delete</button></td>' +
       '</tr>';
   });
   h += '</tbody></table></div></div>';
 
-  /* the field groups, read-only, for whichever product is first in the filter */
-  const p = rows[0];
+  /* ── the parameters of whichever row is selected ─────────────────── */
+  const p = sel;
   const isTD = p.accountType === 'term_deposit';
-  h += '<div class="bt-card"><div class="bt-ch"><h2>' + btEsc(p.name) + ' — parameters</h2>' +
-    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">products</span></div>' +
-    '<div class="bt-cb">';
+  h += '<div class="bt-card"><div class="bt-ch"><h2>' + btEsc(p.name) + ' \u2014 parameters</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">products</span>' +
+    '<div class="bt-sp"><button class="bt-btn sm" data-bt-prodedit="' + p.id + '">Edit this product</button>' +
+    '</div></div><div class="bt-cb">';
 
   h += btGroup('com', 'Interest, accounting & tax', 'every account type', false, [
     ['Interest bearing', p.interestBearing ? 'Yes' : 'No'],
     ['Day count', btHuman(p.calcMethod)],
     ['Calculation frequency', btHuman(p.calcFreq)],
-    ['Capitalisation', p.capFreq ? btHuman(p.capFreq) : '—'],
+    ['Capitalisation', p.capFreq ? btHuman(p.capFreq) : '\u2014'],
     ['Rounding mode', btHuman(p.rounding)],
     ['Withholding tax', p.whtApplicable ? 'Applies' : 'No']
   ]);
 
-  h += btGroup('acc', 'Account behaviour', isTD ? 'NULL for term deposit' : 'current · savings · overdraft', isTD, [
-    ['Balance used for interest', p.acc.interestBalanceBasis ? btHuman(p.acc.interestBalanceBasis) : '—'],
+  h += btGroup('acc', 'Account behaviour', isTD ? 'null for term deposit' : 'current \u00b7 savings \u00b7 overdraft', isTD, [
+    ['Balance used for interest', p.acc.interestBalanceBasis ? btHuman(p.acc.interestBalanceBasis) : '\u2014'],
     ['Overdraft allowed', p.acc.overdraftAllowed ? 'Yes' : 'No'],
     ['Debit interest', p.acc.debitInterest ? 'Yes' : 'No'],
     ['IBAN required', p.acc.ibanRequired ? 'Yes' : 'No'],
-    ['Statement frequency', p.acc.statementFreq ? btHuman(p.acc.statementFreq) : '—'],
-    ['Dormancy after', p.acc.dormancyDays ? p.acc.dormancyDays + ' days' : '—']
+    ['Statement frequency', p.acc.statementFreq ? btHuman(p.acc.statementFreq) : '\u2014'],
+    ['Dormancy after', p.acc.dormancyDays ? p.acc.dormancyDays + ' days' : '\u2014']
   ]);
 
-  h += btGroup('dep', 'Term & tenor rules', isTD ? 'term deposit' : 'NULL unless term deposit', !isTD, [
-    ['Term range', p.dep.minTerm ? p.dep.minTerm + '–' + p.dep.maxTerm + ' days' : '—'],
-    ['Default term', p.dep.defTerm ? p.dep.defTerm + ' days' : '—'],
+  h += btGroup('dep', 'Term & tenor rules', isTD ? 'term deposit' : 'null unless term deposit', !isTD, [
+    ['Term range', p.dep.minTerm ? p.dep.minTerm + '\u2013' + p.dep.maxTerm + ' days' : '\u2014'],
+    ['Default term', p.dep.defTerm ? p.dep.defTerm + ' days' : '\u2014'],
     ['Renewal', p.dep.renewalAllowed ? btHuman(p.dep.renewalType) : 'Not allowed'],
     ['Partial withdrawal', p.dep.partialWithdrawal ? 'Allowed' : 'No'],
     ['Early withdrawal', p.dep.earlyWithdrawal ? 'Allowed' : 'No'],
-    ['Break cost', p.dep.penaltyId ? 'Definition ' + p.dep.penaltyId : '—']
+    ['Break cost', p.dep.penaltyId ? 'Definition ' + p.dep.penaltyId : '\u2014']
   ]);
 
-  h += '</div></div>';
-  return h;
+  return h + '</div></div>';
 }
 
 function btGroup(kind, title, note, dim, pairs) {
@@ -1344,7 +1362,7 @@ function btViewAccounts() {
 
 function btClick(e) {
   if (BT.palMenu && !e.target.closest('.bt-pal-wrap')) { BT.palMenu = false; btRender(); }
-  const el = e.target.closest('[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
+  const el = e.target.closest('[data-bt-prodsel],[data-bt-prodedit],[data-bt-proddel],[data-bt-pccyedit],[data-bt-pccydel],[data-bt-ptierdel],[data-bt-pctype],[data-bt-pc],[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
   if (!el) return;
 
   if (el.hasAttribute('data-bt-orgext')) {
@@ -1354,6 +1372,50 @@ function btClick(e) {
     BT.opening2.joint = el.checked;
     if (!el.checked) BT.opening2.jointName = '';
     btRender(); return;
+  }
+
+  const prodSel = el.getAttribute('data-bt-prodsel');
+  if (prodSel && !e.target.closest('button')) { BT.prodSel = prodSel; btRender(); return; }
+
+  const prodEdit = el.getAttribute('data-bt-prodedit');
+  if (prodEdit) {
+    const src = btProduct(prodEdit);
+    BT.prodDraft = Object.assign(btBlankProduct(), JSON.parse(JSON.stringify(src)));
+    BT.ccyIdx = null; BT.section = 'bt-prod-form'; btRender();
+    const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0;
+    return;
+  }
+  const prodDel = el.getAttribute('data-bt-proddel');
+  if (prodDel) {
+    if (!el.classList.contains('arm')) { el.classList.add('arm'); el.textContent = 'Confirm'; return; }
+    const used = btAccounts().filter(a => String(a.productId) === String(prodDel)).length;
+    if (used) { btToast(used + ' account' + (used === 1 ? ' is' : 's are') +
+                  ' open on this product \u2014 close them first', true);
+                el.classList.remove('arm'); el.textContent = 'Delete'; return; }
+    btSave(BT_PROD_KEY, btProducts().filter(p => String(p.id) !== String(prodDel)));
+    btToast('Product deleted'); btRender(); return;
+  }
+
+  const ccyEditIdx = el.getAttribute('data-bt-pccyedit');
+  if (ccyEditIdx) { const i = Number(ccyEditIdx);
+                    BT.ccyIdx = (BT.ccyIdx === i) ? null : i; btRender(); return; }
+  const ccyDelIdx = el.getAttribute('data-bt-pccydel');
+  if (ccyDelIdx) { BT.prodDraft.currencies.splice(Number(ccyDelIdx), 1);
+                   BT.ccyIdx = null; btRender(); return; }
+  const tierDel = el.getAttribute('data-bt-ptierdel');
+  if (tierDel) { BT.prodDraft.currencies[BT.ccyIdx].tiers.splice(Number(tierDel), 1);
+                 btRender(); return; }
+
+  const pctype = el.getAttribute('data-bt-pctype');
+  if (pctype) {
+    const d = BT.prodDraft; d.customerTypes = d.customerTypes || [];
+    const i = d.customerTypes.indexOf(pctype);
+    if (i >= 0) d.customerTypes.splice(i, 1); else d.customerTypes.push(pctype);
+    btRender(); return;
+  }
+  const pcPath = el.getAttribute('data-bt-pc');
+  if (pcPath !== null && el.type === 'checkbox') {
+    btProdSet(pcPath, el.getAttribute('data-k'), el.checked); btRender(); return;
   }
 
   const ccySel = el.getAttribute('data-bt-ccysel');
@@ -1530,69 +1592,19 @@ function btClick(e) {
                                 btToast('Draft cleared'); return; }
   if (act === 'open2-open') { btOpenAccount(); return; }
 
-  if (act === 'param-save-date')    { btSaveParam('batchDate', 'Batch date'); return; }
-  if (act === 'param-save-zero')    { btSaveParam('allowZero', 'Setting'); return; }
-
-  if (act === 'org-add')    { BT.orgDraft = btBlankOrg(); BT.branchDraft = null; BT.uaDraft = null;
-                              BT.section = 'bt-gs-org-form'; btRender(); return; }
-  if (act === 'org-cancel') { BT.orgDraft = null; BT.section = 'bt-gs-org'; btRender(); return; }
-  if (act === 'org-reset')  { const cur = BT.orgDraft.id ? btOrg(BT.orgDraft.id) : null;
-                              BT.orgDraft = cur ? JSON.parse(JSON.stringify(cur)) : btBlankOrg();
-                              BT.branchDraft = null; BT.uaDraft = null; btRender();
-                              btToast('Reset to the saved version'); return; }
-  if (act === 'org-save')   { btSaveOrg(); return; }
-  if (act === 'br-add')     { BT.branchDraft = BT.branchDraft ? null
-                                : { name:'', code:'', city:'', country:'', postalCode:'', status:'Active' };
-                              btRender(); return; }
-  if (act === 'br-save')    { const b = BT.branchDraft;
-                              if (!String(b.name).trim() || !String(b.code).trim()) {
-                                btToast('A branch needs a name and a code', true); return; }
-                              b.id = BT.orgDraft.branches.reduce((m, x) => Math.max(m, x.id), 0) + 1;
-                              BT.orgDraft.branches.push(b); BT.branchDraft = null;
-                              btRender(); btToast('Branch added \u2014 not saved until you update the organization');
-                              return; }
-  if (act === 'ua-add')     { const a = BT.uaDraft;
-                              BT.orgDraft.assignments.push({ user:a.user, branch:a.branch || '—', role:a.role });
-                              BT.uaDraft = { user:'', branch:'', role:'' }; btRender(); return; }
-
-  if (act === 'ccy-add')    { BT.ccyDraft = btBlankCcy(); BT.section = 'bt-gs-ccy-form'; btRender(); return; }
-  if (act === 'ccy-cancel') { BT.ccyDraft = null; BT.section = 'bt-gs-ccy'; btRender(); return; }
-  if (act === 'ccy-reset')  { const cur = BT.ccyDraft.id ? btCcy(BT.ccyDraft.id) : null;
-                              BT.ccyDraft = cur ? JSON.parse(JSON.stringify(cur)) : btBlankCcy();
-                              btRender(); btToast('Reset to the saved version'); return; }
-  if (act === 'ccy-save')   { btSaveCcy(); return; }
-
-  if (act === 'cust-add')        { btToast('Customer onboarding is not built in this mockup'); return; }
-  if (act === 'sched-new')       { btToast('Schedule row editing is not built in this mockup'); return; }
-  if (act === 'view-schedules')  { BT.section = 'bt-jobs-sched';
-                                   BT.schedQ = el.getAttribute('data-bt-job') || '';
-                                   BT.schedScope = ''; BT.schedStatus = ''; btRender(); return; }
-  if (act === 'manual-reset')    { BT.manual = null; btRender(); btToast('Parameters reset'); return; }
-  if (act === 'manual-add')      { const id = Number(BT.manual.pick);
-                                   if (id && BT.manual.accounts.indexOf(id) < 0) BT.manual.accounts.push(id);
-                                   BT.manual.pick = ''; btRender(); return; }
-  if (act === 'manual-run')      { btManualRun(); return; }
-
-  if (act === 'auth-signin') {
-    const st = BT.login || {};
-    if (!String(st.email || '').trim()) { st.err = 'Enter an e-mail address.'; btRenderLogin(); return; }
-    const name = st.email.split('@')[0].replace(/[._-]+/g, ' ')
-      .replace(/\b\w/g, c => c.toUpperCase());
-    btSignIn({ name, email:st.email.trim(),
-               initials:name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() });
-    return;
-  }
-  if (act === 'auth-google')        { BT.login = BT.login || { email:'', password:'', err:'' };
-                                      BT.login.chooser = true; btRenderLogin(); return; }
-  if (act === 'auth-sso')    { btToast('Single sign-on is not wired up in this mockup'); return; }
-  if (act === 'auth-forgot') { btToast('Password reset is not wired up in this mockup'); return; }
-  if (act === 'auth-create') { btToast('Account creation is not wired up in this mockup'); return; }
-  if (act === 'auth-google-cancel') { BT.login.chooser = false; btRenderLogin(); return; }
-  if (act === 'auth-signout')       { btSignOut(); return; }
-
-  if (act === 'open2-reset')  { BT.opening2 = btBlankOpening(); btRender();
-                                btToast('Draft cleared'); return; }
-  if (act === 'open2-open') { btOpenAccount(); return; }
+  if (act === 'prod-add')    { BT.prodDraft = btBlankProduct(); BT.ccyIdx = null;
+                               BT.section = 'bt-prod-form'; btRender(); return; }
+  if (act === 'prod-cancel') { BT.prodDraft = null; BT.ccyIdx = null;
+                               BT.section = 'bt-products'; btRender(); return; }
+  if (act === 'prod-save')   { btSaveProduct(); return; }
+  if (act === 'pccy-add')    { const d = BT.prodDraft;
+                               d.currencies = d.currencies || [];
+                               d.currencies.push(btBlankCurrency());
+                               BT.ccyIdx = d.currencies.length - 1; btRender(); return; }
+  if (act === 'ptier-add')   { const c = BT.prodDraft.currencies[BT.ccyIdx];
+                               c.tiers = c.tiers || [];
+                               c.tiers.push({ order:c.tiers.length + 1, from:'', to:'', rate:'' });
+                               btRender(); return; }
 
   if (act === 'param-save-date')    { btSaveParam('batchDate', 'Batch date'); return; }
   if (act === 'param-save-zero')    { btSaveParam('allowZero', 'Setting'); return; }
@@ -1626,34 +1638,6 @@ function btClick(e) {
                               btRender(); btToast('Reset to the saved version'); return; }
   if (act === 'ccy-save')   { btSaveCcy(); return; }
 
-  if (act === 'save-account') {
-    const d = BT.draft;
-    const err = btValidateAccount(d);
-    const box = document.getElementById('bt-acc-err');
-    if (err) { if (box) box.textContent = err; return; }
-    const prod = btProduct(d.productId);
-    const list = btAccounts();
-    const no = btNextAccountNo();
-    list.unshift({
-      id: list.reduce((m, a) => Math.max(m, Number(a.id) || 0), 0) + 1,
-      accountNumber: no,
-      iban: (prod.acc && prod.acc.ibanRequired) ? btIban(no) : '',
-      productId: d.productId,
-      currency: d.currency,
-      customerName: String(d.customerName).trim(),
-      customerType: d.customerType,
-      status: prod.initialState === 'active' ? 'active' : 'pending',
-      openedDate: btToday(),
-      bookedBalance: Number(d.initial || 0),
-      overdraftLimit: Number(d.overdraftLimit || 0),
-      lastActivity: btToday()
-    });
-    btSave(BT_ACC_KEY, list);
-    BT.opening = false; BT.draft = null;
-    btToast('Account ' + no + ' opened');
-    btRender();
-    return;
-  }
 }
 
 /* A manual run is recorded like any other: it lands at the top of Recent Jobs. */
@@ -1738,6 +1722,7 @@ const BT_FILTERS = {
   'data-bt-rf': function (k, v) { BT.runFilter = Object.assign({ q:'', status:'', from:'', to:'' }, BT.runFilter); BT.runFilter[k] = v; },
   'data-bt-lf': function (k, v) { BT.login = BT.login || { email:'', password:'', chooser:false, err:'' }; BT.login[k] = v; },
   'data-bt-pf': function (k, v) { BT.params[k] = v; },
+  'data-bt-pf2':function (k, v, el) { btProdSet(k, el.getAttribute('data-k'), v); },
   'data-bt-of2':function (k, v) {
     const d = BT.opening2; d[k] = v; d.err = '';
     if (k === 'productId') { d.currency = ''; d.term = ''; d.overdraft = ''; d.joint = false; d.jointName = ''; }
@@ -1761,9 +1746,23 @@ const BT_FILTERS = {
 function btFilterHit(target) {
   for (const attr in BT_FILTERS) {
     const k = target.getAttribute(attr);
-    if (k) return { attr, key:k, apply: BT_FILTERS[attr] };
+    if (k !== null) return { attr, key:k, apply: BT_FILTERS[attr] };
   }
   return null;
+}
+
+/* path is '' for the product itself, 'acc'/'dep' for a sub-object,
+   'ccyN' for a currency row and 'tierN_M' for one band of its chart. */
+function btProdSet(path, key, value) {
+  const d = BT.prodDraft;
+  if (!d || !key) return;
+  if (path === '') { d[key] = value; return; }
+  if (path === 'acc' || path === 'dep') { d[path][key] = value; return; }
+  let m = /^ccy(\d+)$/.exec(path);
+  if (m) { const c = d.currencies[Number(m[1])]; if (c) c[key] = value; return; }
+  m = /^tier(\d+)_(\d+)$/.exec(path);
+  if (m) { const c = d.currencies[Number(m[1])];
+           const t = c && c.tiers && c.tiers[Number(m[2])]; if (t) t[key] = value; }
 }
 
 function btChange(e) {
@@ -1772,7 +1771,7 @@ function btChange(e) {
     // Text boxes are already handled live by the input listener, which also
     // puts the caret back; a change on blur here would re-render and steal it.
     if (e.target.tagName === 'INPUT' && e.target.type !== 'date') return;
-    hit.apply(hit.key, e.target.value);
+    hit.apply(hit.key, e.target.value, e.target);
     if (hit.attr === 'data-bt-lf') { btRenderLogin(); return; }
     btRender(); return;
   }
@@ -3220,6 +3219,346 @@ function btOpenAccount() {
   btToast('Account ' + no + ' opened');
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   Account product definition — selecting, creating and editing products
+
+   The catalog writes to the same CBStore key the Accounts & Deposits module
+   uses, so a product created here shows up there and vice versa. Only the
+   fields this form manages are written; anything else on a record is carried
+   through untouched, because the other front end may know about fields this
+   one does not.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const AP_ENUM = {
+  accountType:  [['current','Current'],['savings','Savings'],['term_deposit','Term deposit']],
+  status:       [['active','Active'],['inactive','Inactive']],
+  initialState: [['pending','Pending'],['active','Active']],
+  calcMethod:   [['act_365','Act/365'],['act_360','Act/360'],['act_act','Act/Act'],['thirty_360','30/360']],
+  calcFreq:     [['daily','Daily'],['monthly','Monthly']],
+  postFreq:     [['daily','Daily'],['monthly','Monthly']],
+  capFreq:      [['','Not capitalised'],['monthly','Monthly'],['quarterly','Quarterly'],
+                 ['semi_annually','Semi-annually'],['annually','Annually'],['at_maturity','At maturity']],
+  timing:       [['end_of_period','End of period'],['beginning_of_period','Beginning of period']],
+  accounting:   [['accrual','Accrual'],['cash','Cash']],
+  rounding:     [['round_up','Round up'],['round_to_nearest','Round to nearest']],
+  nwdAdj:       [['no_adjustment','No adjustment'],['next_working_day','Next working day'],
+                 ['previous_working_day','Previous working day']],
+  basis:        [['','Not applicable'],['daily_closing_balance','Daily closing balance'],
+                 ['minimum_period_balance','Minimum balance in period']],
+  stmtFreq:     [['none','None'],['monthly','Monthly'],['quarterly','Quarterly'],
+                 ['annually','Annually'],['on_demand','On demand']],
+  renewalType:  [['none','None'],['principal_only','Principal only'],
+                 ['principal_interest','Principal and interest']],
+  tierTreat:    [['whole_balance','Whole balance'],['banded','Banded']],
+  rateType:     [['fixed','Fixed'],['reference','Reference rate + margin']]
+};
+
+const AP_CUST_TYPES = [['individual','Individual'],['sme','SME'],['corporate','Corporate']];
+
+function btBlankProduct() {
+  return { id:null, code:'', name:'', accountType:'current', categoryId:1, initialState:'pending',
+    jointAllowed:true, validFrom:btToday(), validTo:'', status:'active', description:'',
+    customerTypes:['individual'],
+    interestBearing:false, calcMethod:'act_365', calcFreq:'daily', accrualPostFreq:'daily',
+    capFreq:'', interestTiming:'end_of_period', accountingMethod:'accrual',
+    rounding:'round_to_nearest', nwdAdj:'no_adjustment', whtApplicable:false, taxDefId:'',
+    dgsEligible:true,
+    acc:{ interestBalanceBasis:'daily_closing_balance', overdraftAllowed:false, debitInterest:false,
+          ibanRequired:true, statementFreq:'monthly', dormancyDays:'730', closureNoticeDays:'' },
+    dep:{ minTerm:'', maxTerm:'', defTerm:'', renewalAllowed:false, renewalType:'none',
+          partialWithdrawal:false, earlyWithdrawal:false, penaltyId:'' },
+    currencies:[],
+    audit:{ createdAt:'—', createdBy:'—', updatedAt:'—', updatedBy:'—' } };
+}
+
+function btBlankCurrency() {
+  return { currency:'EUR', creditType:'fixed', creditRate:'', creditRefId:'', creditMargin:'',
+    hasChart:false, tierTreatment:'whole_balance', tiers:[],
+    debitType:'fixed', debitRate:'', debitRefId:'',
+    excessType:'fixed', excessRate:'', excessRefId:'',
+    minOpening:'0.00', minBalance:'0.00', maxBalance:'', defDeposit:'', maxOverdraft:'',
+    minTerm:'', maxTerm:'', defTerm:'', validFrom:btToday(), validTo:'', status:'active', fees:[] };
+}
+
+/* ── small field helpers, shared by the product form ─────────────────────── */
+
+function apTxt(path, key, value, opts) {
+  opts = opts || {};
+  return '<div class="bt-f"><label>' + btEsc(opts.label) + '</label>' +
+    '<input type="' + (opts.type || 'text') + '" data-bt-pf2="' + path + '" data-k="' + key + '"' +
+    ' value="' + btEsc(value == null ? '' : value) + '"' +
+    (opts.placeholder ? ' placeholder="' + btEsc(opts.placeholder) + '"' : '') + '>' +
+    (opts.hint ? '<span class="hint">' + opts.hint + '</span>' : '') + '</div>';
+}
+function apSel(path, key, value, options, opts) {
+  opts = opts || {};
+  return '<div class="bt-f"><label>' + btEsc(opts.label) + '</label>' +
+    '<select data-bt-pf2="' + path + '" data-k="' + key + '">' +
+    options.map(o => '<option value="' + btEsc(o[0]) + '"' +
+      (String(value) === String(o[0]) ? ' selected' : '') + '>' + btEsc(o[1]) + '</option>').join('') +
+    '</select>' + (opts.hint ? '<span class="hint">' + opts.hint + '</span>' : '') + '</div>';
+}
+function apChk(path, key, value, label, hint) {
+  return '<div class="bt-f"><label>' + btEsc(label) + '</label>' +
+    '<label style="display:flex;align-items:center;gap:8px;height:36px;font-size:13px;font-weight:400">' +
+    '<input type="checkbox" data-bt-pc="' + path + '" data-k="' + key + '"' + (value ? ' checked' : '') +
+    ' style="width:auto;height:auto"> Yes</label>' +
+    (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
+}
+function apGroup(kind, title, note, dim, body) {
+  return '<fieldset class="bt-fs' + (dim ? ' bt-dim' : '') + '"><legend>' +
+    '<span class="bt-gb ' + kind + '">' + kind + '</span><b>' + btEsc(title) + '</b>' +
+    '<em>' + btEsc(note) + '</em></legend><div class="bt-g">' + body + '</div></fieldset>';
+}
+
+/* ── the product form ────────────────────────────────────────────────────── */
+
+function btViewProductForm() {
+  const d = BT.prodDraft || (BT.prodDraft = btBlankProduct());
+  const isNew = !d.id;
+  const isTD  = d.accountType === 'term_deposit';
+  const isCur = d.accountType === 'current';
+
+  let h = '<div class="bt-h"><div>' +
+    '<button class="bt-btn sm" data-bt-go="bt-products" style="margin-bottom:9px">&larr; Catalog</button>' +
+    '<h1>' + (isNew ? 'New product' : btEsc(d.code || 'Product')) + '</h1>' +
+    '<p>Account type is the discriminator — it decides which field group applies and which ' +
+    'stays null.</p></div>' +
+    '<div class="bt-sp">' +
+      '<button class="bt-btn" data-bt-act="prod-cancel">Cancel</button>' +
+      '<button class="bt-btn pri" data-bt-act="prod-save">' + (isNew ? 'Create product' : 'Save') + '</button>' +
+    '</div></div>';
+
+  h += '<div class="bt-card"><div class="bt-cb">' +
+    apGroup('com', 'Identification', 'every account type', false,
+      apTxt('', 'code', d.code, { label:'Product code', placeholder:'CA-STD-002' }) +
+      apTxt('', 'name', d.name, { label:'Product name', placeholder:'Standard Current Account' }) +
+      apSel('', 'accountType', d.accountType, AP_ENUM.accountType, { label:'Account type',
+        hint:'Changing this changes which groups below apply.' }) +
+      apSel('', 'status', d.status, AP_ENUM.status, { label:'Status' }) +
+      apSel('', 'initialState', d.initialState, AP_ENUM.initialState, { label:'Accounts open in' }) +
+      apTxt('', 'validFrom', d.validFrom, { label:'Valid from', type:'date' }) +
+      apTxt('', 'validTo', d.validTo, { label:'Valid to', type:'date' }) +
+      apChk('', 'jointAllowed', d.jointAllowed, 'Joint holders allowed') +
+      '<div class="bt-f wide"><label>Customer types</label>' +
+        '<div style="display:flex;gap:16px;flex-wrap:wrap;height:36px;align-items:center">' +
+        AP_CUST_TYPES.map(t =>
+          '<label style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:400">' +
+          '<input type="checkbox" data-bt-pctype="' + t[0] + '"' +
+          ((d.customerTypes || []).indexOf(t[0]) >= 0 ? ' checked' : '') +
+          ' style="width:auto;height:auto"> ' + t[1] + '</label>').join('') +
+        '</div></div>' +
+      '<div class="bt-f wide"><label>Description</label>' +
+        '<input type="text" data-bt-pf2="" data-k="description" value="' + btEsc(d.description) +
+        '" placeholder="What this product is for"></div>') +
+
+    apGroup('com', 'Interest, accounting & tax', 'every account type', false,
+      apChk('', 'interestBearing', d.interestBearing, 'Interest bearing') +
+      apSel('', 'calcMethod', d.calcMethod, AP_ENUM.calcMethod, { label:'Day count' }) +
+      apSel('', 'calcFreq', d.calcFreq, AP_ENUM.calcFreq, { label:'Calculation frequency' }) +
+      apSel('', 'accrualPostFreq', d.accrualPostFreq, AP_ENUM.postFreq, { label:'Accrual posting' }) +
+      apSel('', 'capFreq', d.capFreq, AP_ENUM.capFreq, { label:'Capitalisation' }) +
+      apSel('', 'interestTiming', d.interestTiming, AP_ENUM.timing, { label:'Interest timing' }) +
+      apSel('', 'accountingMethod', d.accountingMethod, AP_ENUM.accounting, { label:'Accounting method' }) +
+      apSel('', 'rounding', d.rounding, AP_ENUM.rounding, { label:'Rounding mode',
+        hint:'Round up: any remainder increases the amount. Round to nearest: exact halves go up.' }) +
+      apSel('', 'nwdAdj', d.nwdAdj, AP_ENUM.nwdAdj, { label:'Non-working day' }) +
+      apChk('', 'whtApplicable', d.whtApplicable, 'Withholding tax') +
+      apChk('', 'dgsEligible', d.dgsEligible, 'Deposit guarantee eligible')) +
+
+    apGroup('acc', 'Account behaviour', isTD ? 'null for term deposit' : 'current · savings · overdraft', isTD,
+      apSel('acc', 'interestBalanceBasis', d.acc.interestBalanceBasis, AP_ENUM.basis,
+        { label:'Balance used for interest' }) +
+      apChk('acc', 'overdraftAllowed', d.acc.overdraftAllowed, 'Overdraft allowed') +
+      apChk('acc', 'debitInterest', d.acc.debitInterest, 'Debit interest') +
+      apChk('acc', 'ibanRequired', d.acc.ibanRequired, 'IBAN required') +
+      apSel('acc', 'statementFreq', d.acc.statementFreq, AP_ENUM.stmtFreq, { label:'Statement frequency' }) +
+      apTxt('acc', 'dormancyDays', d.acc.dormancyDays, { label:'Dormancy after (days)', type:'number' }) +
+      apTxt('acc', 'closureNoticeDays', d.acc.closureNoticeDays, { label:'Closure notice (days)', type:'number' })) +
+
+    apGroup('dep', 'Term & tenor rules', isTD ? 'term deposit' : 'null unless term deposit', !isTD,
+      apTxt('dep', 'minTerm', d.dep.minTerm, { label:'Minimum term (days)', type:'number' }) +
+      apTxt('dep', 'maxTerm', d.dep.maxTerm, { label:'Maximum term (days)', type:'number' }) +
+      apTxt('dep', 'defTerm', d.dep.defTerm, { label:'Default term (days)', type:'number' }) +
+      apChk('dep', 'renewalAllowed', d.dep.renewalAllowed, 'Renewal allowed') +
+      apSel('dep', 'renewalType', d.dep.renewalType, AP_ENUM.renewalType, { label:'Renewal type' }) +
+      apChk('dep', 'partialWithdrawal', d.dep.partialWithdrawal, 'Partial withdrawal') +
+      apChk('dep', 'earlyWithdrawal', d.dep.earlyWithdrawal, 'Early withdrawal') +
+      apTxt('dep', 'penaltyId', d.dep.penaltyId, { label:'Break cost definition' })) +
+
+    '</div><div class="bt-err" id="bt-prod-err"></div></div>';
+
+  /* ── currencies ────────────────────────────────────────────────────── */
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Currencies and pricing</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle)">' + (d.currencies || []).length +
+    ' on this product</span>' +
+    '<div class="bt-sp"><button class="bt-btn pri" data-bt-act="pccy-add">+ Add currency</button></div></div>';
+
+  if (!(d.currencies || []).length) {
+    h += '<div class="bt-empty"><b>No currencies</b>' +
+      '<p>A product cannot be opened in any currency until one is added here.</p></div>';
+  } else {
+    h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+      '<th>Currency</th><th>Credit interest</th>' + (isCur ? '<th>Overdraft</th>' : '') +
+      '<th style="text-align:right">Min opening</th>' +
+      (isTD ? '<th>Term range</th>' : '') + '<th>Status</th><th></th></tr></thead><tbody>';
+    d.currencies.forEach((c, i) => {
+      h += '<tr' + (BT.ccyIdx === i ? ' style="background:var(--bt-accent-soft)"' : '') + '>' +
+        '<td class="bt-m" style="font-weight:600">' + btEsc(c.currency) + '</td>' +
+        '<td>' + (c.hasChart
+          ? 'Rate chart · ' + btHuman(c.tierTreatment) + ' · ' + (c.tiers || []).length + ' bands'
+          : (c.creditRate ? 'Fixed ' + btPct(c.creditRate) : '—')) + '</td>' +
+        (isCur ? '<td>' + (c.maxOverdraft ? btAmt(c.maxOverdraft) + ' @ ' + btPct(c.debitRate) +
+          (c.excessRate ? ' / ' + btPct(c.excessRate) : '') : '—') + '</td>' : '') +
+        '<td class="bt-n">' + btEsc(btAmt(c.minOpening)) + '</td>' +
+        (isTD ? '<td>' + (c.minTerm ? c.minTerm + '–' + c.maxTerm + ' days' : '—') + '</td>' : '') +
+        '<td><span class="bt-tag ' + btEsc(c.status) + '">' + btEsc(btHuman(c.status)) + '</span></td>' +
+        '<td class="bt-a"><button class="bt-btn sm" data-bt-pccyedit="' + i + '">' +
+          (BT.ccyIdx === i ? 'Close' : 'Edit') + '</button> ' +
+          '<button class="bt-btn sm danger" data-bt-pccydel="' + i + '">Remove</button></td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+
+  if (BT.ccyIdx != null && d.currencies[BT.ccyIdx]) {
+    h += btCurrencyEditor(d.currencies[BT.ccyIdx], BT.ccyIdx, d);
+  }
+  return h + '</div>';
+}
+
+function btCurrencyEditor(c, i, d) {
+  const isTD  = d.accountType === 'term_deposit';
+  const isCur = d.accountType === 'current';
+  const px = 'ccy' + i;
+  let h = '<div class="bt-cb" style="border-top:1px solid var(--bt-rule)">' +
+    '<div style="font-size:13px;font-weight:600;margin-bottom:14px">' + btEsc(c.currency) +
+    ' — pricing and limits</div><div class="bt-g">' +
+    apTxt(px, 'currency', c.currency, { label:'Currency code', placeholder:'EUR' }) +
+    apSel(px, 'status', c.status, AP_ENUM.status, { label:'Status' }) +
+    apTxt(px, 'minOpening', c.minOpening, { label:'Minimum opening', type:'number' }) +
+    apTxt(px, 'minBalance', c.minBalance, { label:'Minimum balance', type:'number' }) +
+    apTxt(px, 'maxBalance', c.maxBalance, { label:'Maximum balance', type:'number' }) +
+    apChk(px, 'hasChart', c.hasChart, 'Use a rate chart',
+      'Off: one fixed credit rate. On: rates banded by amount, and by tenor for a term deposit.');
+
+  if (!c.hasChart) {
+    h += apTxt(px, 'creditRate', c.creditRate, { label:'Credit interest rate (%)', type:'number' });
+  } else {
+    h += apSel(px, 'tierTreatment', c.tierTreatment, AP_ENUM.tierTreat, { label:'Tier treatment',
+      hint:'Whole balance: one rate on everything. Banded: each slice at its own rate.' });
+  }
+
+  if (isCur) {
+    h += apTxt(px, 'maxOverdraft', c.maxOverdraft, { label:'Overdraft ceiling', type:'number' }) +
+         apTxt(px, 'debitRate', c.debitRate, { label:'Within-limit debit rate (%)', type:'number' }) +
+         apTxt(px, 'excessRate', c.excessRate, { label:'Excess rate (%)', type:'number' });
+  }
+  if (isTD) {
+    h += apTxt(px, 'minTerm', c.minTerm, { label:'Minimum term (days)', type:'number' }) +
+         apTxt(px, 'maxTerm', c.maxTerm, { label:'Maximum term (days)', type:'number' }) +
+         apTxt(px, 'defTerm', c.defTerm, { label:'Default term (days)', type:'number' }) +
+         apTxt(px, 'defDeposit', c.defDeposit, { label:'Default deposit', type:'number' });
+  }
+  h += '</div>';
+
+  if (c.hasChart) {
+    h += '<div style="margin-top:20px;display:flex;align-items:center;gap:10px">' +
+      '<b style="font-size:12.5px">Rate chart</b>' +
+      '<span style="font-size:11.5px;color:var(--bt-subtle)">' + (c.tiers || []).length + ' bands</span>' +
+      '<button class="bt-btn sm" data-bt-act="ptier-add" style="margin-left:auto">+ Add band</button></div>';
+    if (!(c.tiers || []).length) {
+      h += '<p style="margin:12px 0 0;font-size:12.5px;color:var(--bt-subtle)">' +
+        'No bands yet, so nothing would price. Add at least one.</p>';
+    } else {
+      h += '<div class="bt-tscroll" style="margin-top:10px"><table class="bt-t"><thead><tr>' +
+        '<th>#</th><th>Amount from</th><th>Amount to</th>' +
+        (isTD ? '<th>Term from</th><th>Term to</th>' : '') + '<th>Rate %</th><th></th>' +
+        '</tr></thead><tbody>';
+      c.tiers.forEach((t, j) => {
+        const tp = 'tier' + i + '_' + j;
+        const cell = (k, v) => '<td><input type="number" data-bt-pf2="' + tp + '" data-k="' + k +
+          '" value="' + btEsc(v == null ? '' : v) + '" style="height:30px;font-size:12.5px"></td>';
+        h += '<tr><td class="bt-n">' + (t.order || j + 1) + '</td>' +
+          cell('from', t.from) + cell('to', t.to) +
+          (isTD ? cell('fromTerm', t.fromTerm) + cell('toTerm', t.toTerm) : '') +
+          cell('rate', t.rate) +
+          '<td class="bt-a"><button class="bt-btn sm danger" data-bt-ptierdel="' + j + '">Remove</button></td>' +
+          '</tr>';
+      });
+      h += '</tbody></table></div>' +
+        '<p style="margin:10px 0 0;font-size:11.5px;color:var(--bt-subtle);line-height:1.6">' +
+        'Leave <b>Amount to</b> empty on the top band so it has no ceiling. Bands should meet without ' +
+        'gaps or overlaps' + (isTD ? ', within each tenor range' : '') + '.</p>';
+    }
+  }
+  return h + '</div>';
+}
+
+/* ── validation and save ─────────────────────────────────────────────────── */
+
+function btValidateProduct(d) {
+  if (!String(d.code).trim()) return 'Enter the product code.';
+  if (!String(d.name).trim()) return 'Enter the product name.';
+  const clash = btProducts().some(p => String(p.code).toLowerCase() === String(d.code).trim().toLowerCase() &&
+                                       String(p.id) !== String(d.id));
+  if (clash) return 'Another product already uses that code.';
+  if (!(d.customerTypes || []).length) return 'Pick at least one customer type.';
+  if (!(d.currencies || []).length) return 'Add at least one currency, or the product cannot be opened.';
+
+  for (const c of d.currencies) {
+    if (!/^[A-Za-z]{3}$/.test(String(c.currency).trim()))
+      return 'Each currency needs a three-letter code.';
+    if (c.hasChart && !(c.tiers || []).length)
+      return c.currency + ' uses a rate chart but has no bands.';
+    if (!c.hasChart && d.interestBearing && c.creditRate === '')
+      return c.currency + ' needs a credit interest rate, or a rate chart.';
+  }
+  if (d.accountType === 'term_deposit') {
+    if (!d.dep.minTerm || !d.dep.maxTerm) return 'A term deposit needs a minimum and maximum term.';
+    if (Number(d.dep.minTerm) > Number(d.dep.maxTerm))
+      return 'The minimum term is longer than the maximum.';
+    if (d.dep.defTerm && (Number(d.dep.defTerm) < Number(d.dep.minTerm) ||
+                          Number(d.dep.defTerm) > Number(d.dep.maxTerm)))
+      return 'The default term falls outside the term range.';
+  }
+  if (d.accountType === 'current' && d.acc.overdraftAllowed) {
+    const missing = d.currencies.find(c => !c.maxOverdraft);
+    if (missing) return missing.currency + ' allows an overdraft but has no ceiling.';
+  }
+  return null;
+}
+
+function btSaveProduct() {
+  const d = BT.prodDraft;
+  const err = btValidateProduct(d);
+  const box = document.getElementById('bt-prod-err');
+  if (err) { if (box) box.textContent = err;
+             const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0; return; }
+
+  d.code = String(d.code).trim();
+  (d.currencies || []).forEach(c => { c.currency = String(c.currency).trim().toUpperCase(); });
+  (d.currencies || []).forEach(c => (c.tiers || []).forEach((t, j) => { t.order = j + 1; }));
+
+  const list = btProducts();
+  if (d.id) {
+    const i = list.findIndex(p => String(p.id) === String(d.id));
+    // Merge rather than replace: the other front end may hold fields this form
+    // does not manage, and they must survive a save here.
+    if (i >= 0) list[i] = Object.assign({}, list[i], d);
+  } else {
+    d.id = list.reduce((m, p) => Math.max(m, Number(p.id) || 0), 0) + 1;
+    d.audit = { createdAt: btStamp(), createdBy:'s.stanic', updatedAt:'—', updatedBy:'—' };
+    list.push(d);
+  }
+  if (d.id && d.audit) { d.audit.updatedAt = btStamp(); d.audit.updatedBy = 's.stanic'; }
+  btSave(BT_PROD_KEY, list);
+  BT.prodSel = d.id;
+  BT.prodDraft = null; BT.ccyIdx = null;
+  BT.section = 'bt-products';
+  btRender();
+  btToast('Product saved');
+}
+
 /* ── view table ──────────────────────────────────────────────────────────── */
 
 const BT_VIEWS = {
@@ -3237,7 +3576,8 @@ const BT_VIEWS = {
   'bt-gs-ccy':       btViewCcys,
   'bt-gs-ccy-form':  btViewCcyForm,
   'bt-ls-params':    btViewParams,
-  'bt-open2':        btViewOpening
+  'bt-open2':        btViewOpening,
+  'bt-prod-form':    btViewProductForm
 };
 
 /* ── exports ─────────────────────────────────────────────────────────────── */
