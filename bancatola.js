@@ -65,8 +65,7 @@ const BT_MENU = [
     { id:'bt-cust-exp',     label:'Exposure & limits' } ] },
   { group: 'Accounts & Deposits', items: [
     { id:'bt-accounts',     label:'Open accounts', built:true },
-    { id:'bt-products',     label:'Accounts Product definition', built:true },
-    { id:'bt-open2',        label:'Account opening', built:true } ] },
+    { id:'bt-products',     label:'Accounts Product definition', built:true } ] },
   { group: 'Payments', items: [
     { id:'bt-pay-send',     label:'Send Money' },
     { id:'bt-pay-request',  label:'Request Money' },
@@ -95,6 +94,17 @@ const BT_MENU = [
     { id:'bt-rep-cust',     label:'Customer Reports', built:true },
     { id:'bt-rep-accrual',  label:'Daily Accrual Report', built:true },
     { id:'bt-rep-txn',      label:'Transactions', built:true } ] },
+  { group: 'Decision engine', items: [
+    { id:'bt-de-groups',   label:'Rule Groups',        built:true },
+    { id:'bt-de-import',   label:'Import from JSON',   built:true },
+    { id:'bt-de-rules',    label:'Rules',              built:true },
+    { id:'bt-de-thresh',   label:'Rule Thresholds',    built:true },
+    { id:'bt-de-props',    label:'Property Mappings',  built:true },
+    { id:'bt-de-outcomes', label:'Outcome Codes',      built:true },
+    { id:'bt-de-logs',     label:'Execution Logs',     built:true },
+    { id:'bt-de-analytics',label:'Analytics',          built:true },
+    { id:'bt-de-users',    label:'Users',              built:true },
+    { id:'bt-de-apikeys',  label:'API Keys',           built:true } ] },
   { group: 'Setup', items: [
     { id:'bt-rates',        label:'Interest Rates' },
     { id:'bt-fees',         label:'Fees & rates' } ] },
@@ -143,39 +153,51 @@ const BT_TITLES = {
    reimplement these: it loads loans.js and hands it the same section names the
    suite uses, so the content and the logic are the one implementation. */
 const BT_LOAN_SECTIONS = {
-  'bt-loan-info':   ['loaninfo',            'Loan Information',           'View and manage existing loan account details'],
-  'bt-loan-sim':    ['loansim',             'Loan Simulation',            'Model a repayment schedule before booking'],
-  'bt-loanprod':    ['loanprod',            'Loan Products',              'The loan product catalog'],
-  'bt-loancat':     ['loan-categories',     'Loan Categories',            'Category reference data'],
-  'bt-loanpurp':    ['loan-purposes',       'Loan Purposes',              'Purpose reference data'],
-  'bt-loanrate':    ['interestdef',         'Interest Rate Definitions',  'Reference rates and their validity periods'],
-  'bt-loancoll':    ['collection',          'Collection Definitions',     'Collection and dunning rules'],
-  'bt-loanpen':     ['penalty',             'Penalty Definitions',        'Penalty charges on overdue amounts'],
-  'bt-loanfee':     ['feedef',              'Fee Definitions',            'Fee catalog, scoped to loan products'],
-  'bt-rep-open':    ['loan-report-open',    'Open Loans in Period',       'Loans opened within a date range'],
-  'bt-rep-closed':  ['loan-report-closed',  'Closed Loans in Period',     'Loans closed within a date range'],
-  'bt-rep-eom':     ['loan-report-eom',     'End of Month Report',        'Month-end portfolio position'],
-  'bt-rep-cust':    ['customer-report',     'Customer Reports',           'Exposure and history by customer'],
-  'bt-rep-accrual': ['daily-accrual',       'Daily Accrual Report',       'Interest and fee accrued per day'],
-  'bt-rep-txn':     ['transactions-report', 'Transactions',               'Posted transactions across loan accounts'],
+  'bt-loan-info':   ['loans', 'loaninfo',            'Loan Information',           'View and manage existing loan account details'],
+  'bt-loan-sim':    ['loans', 'loansim',             'Loan Simulation',            'Model a repayment schedule before booking'],
+  'bt-loanprod':    ['loans', 'loanprod',            'Loan Products',              'The loan product catalog'],
+  'bt-loancat':     ['loans', 'loan-categories',     'Loan Categories',            'Category reference data'],
+  'bt-loanpurp':    ['loans', 'loan-purposes',       'Loan Purposes',              'Purpose reference data'],
+  'bt-loanrate':    ['loans', 'interestdef',         'Interest Rate Definitions',  'Reference rates and their validity periods'],
+  'bt-loancoll':    ['loans', 'collection',          'Collection Definitions',     'Collection and dunning rules'],
+  'bt-loanpen':     ['loans', 'penalty',             'Penalty Definitions',        'Penalty charges on overdue amounts'],
+  'bt-loanfee':     ['loans', 'feedef',              'Fee Definitions',            'Fee catalog, scoped to loan products'],
+  'bt-rep-open':    ['loans', 'loan-report-open',    'Open Loans in Period',       'Loans opened within a date range'],
+  'bt-rep-closed':  ['loans', 'loan-report-closed',  'Closed Loans in Period',     'Loans closed within a date range'],
+  'bt-rep-eom':     ['loans', 'loan-report-eom',     'End of Month Report',        'Month-end portfolio position'],
+  'bt-rep-cust':    ['loans', 'customer-report',     'Customer Reports',           'Exposure and history by customer'],
+  'bt-rep-accrual': ['loans', 'daily-accrual',       'Daily Accrual Report',       'Interest and fee accrued per day'],
+  'bt-rep-txn':     ['loans', 'transactions-report', 'Transactions',               'Posted transactions across loan accounts'],
 
-  'bt-ls-roles':      ['ls-roles',             'Roles',                'Manage roles within this instance'],
-  'bt-ls-scopes':     ['ls-role-scopes',       'Role Scopes',          'Define the scopes attached to each role'],
-  'bt-ls-perms':      ['ls-permissions',       'Permissions',          'Configure fine-grained permissions'],
-  'bt-ls-users':      ['ls-users',             'Users',                'Manage users with access to this service'],
-  'bt-ls-sessions':   ['ls-sessions',          'Sessions',             'View and manage active user sessions'],
-  'bt-ls-userroles':  ['ls-user-roles',        'User Roles',           'Assign roles to users'],
-  'bt-ls-apiclients': ['ls-api-clients',       'API Clients',          'Manage API client credentials'],
-  'bt-ls-apiroles':   ['ls-api-client-roles',  'API Client Roles',     'Assign roles to API clients']
+  'bt-ls-roles':      ['loans', 'ls-roles',             'Roles',                'Manage roles within this instance'],
+  'bt-ls-scopes':     ['loans', 'ls-role-scopes',       'Role Scopes',          'Define the scopes attached to each role'],
+  'bt-ls-perms':      ['loans', 'ls-permissions',       'Permissions',          'Configure fine-grained permissions'],
+  'bt-ls-users':      ['loans', 'ls-users',             'Users',                'Manage users with access to this service'],
+  'bt-ls-sessions':   ['loans', 'ls-sessions',          'Sessions',             'View and manage active user sessions'],
+  'bt-ls-userroles':  ['loans', 'ls-user-roles',        'User Roles',           'Assign roles to users'],
+  'bt-ls-apiclients': ['loans', 'ls-api-clients',       'API Clients',          'Manage API client credentials'],
+  'bt-ls-apiroles':   ['loans', 'ls-api-client-roles',  'API Client Roles',     'Assign roles to API clients'],
+
+  'bt-de-groups':    ['decision','rule-groups',       'Rule Groups',       'Organise rules into logical groups'],
+  'bt-de-import':    ['decision','import-json',       'Import from JSON',  'Bulk-import rule definitions from a JSON file'],
+  'bt-de-rules':     ['decision','dec-rules',         'Rules',             'Define individual scoring and decision rules'],
+  'bt-de-thresh':    ['decision','rule-thresholds',   'Rule Thresholds',   'Set pass/fail thresholds for rule scoring'],
+  'bt-de-props':     ['decision','property-mappings', 'Property Mappings', 'Map input data fields to decision engine properties'],
+  'bt-de-outcomes':  ['decision','outcome-codes',     'Outcome Codes',     'Define decision outcome codes and their meanings'],
+  'bt-de-logs':      ['decision','execution-logs',    'Execution Logs',    'Full log of all rule execution events'],
+  'bt-de-analytics': ['decision','analytics',         'Analytics',         'Decision outcomes, approval rates and trend analysis'],
+  'bt-de-users':     ['decision','dec-users',         'Users',             'Manage Decision Engine users and permissions'],
+  'bt-de-apikeys':   ['decision','api-keys',          'API Keys',          'Manage API keys and access permissions']
 };
 
 /* Detail pages are not menu entries; they light up their parent. */
 const BT_PARENT = { 'bt-cust-detail':'bt-cust-list', 'bt-run-detail':'bt-jobs-recent',
-                    'bt-gs-org-form':'bt-gs-org', 'bt-gs-ccy-form':'bt-gs-ccy' };
+                    'bt-gs-org-form':'bt-gs-org', 'bt-gs-ccy-form':'bt-gs-ccy',
+                    'bt-open2':'bt-accounts' };
 
 /* ── state ───────────────────────────────────────────────────────────────── */
 
-const BT = { section:'bt-products', palette:'orange', palMenu:false, opening:false, draft:null,
+const BT = { section:'bt-products', palette:'orange', palMenu:false,
              filter:'all', collapsed:new Set(), rail:false,
              authed:false, user:null, login:null };
 
@@ -606,8 +628,11 @@ td.bt-a{text-align:right;white-space:nowrap}
 }
 #bt-app.bt-loanmode .bt-scroll{padding:0}
 #bt-app.bt-loanmode .bt-wrap{max-width:none}
-#bt-app #content-loans{margin-left:0;background:transparent;min-height:0}
-#bt-app #content-loans textarea{background:var(--bt-body);color:var(--bt-ink);border-color:var(--bt-rule)}
+#bt-app .bt-adopted{margin-left:0;background:transparent;min-height:0}
+/* A borrowed screen draws its own Home / Module / Page trail, which duplicates
+   Bancatola's breadcrumb and points at a Home this app has not got. */
+#bt-app .bt-adopted > .breadcrumb{display:none}
+#bt-app .bt-adopted textarea{background:var(--bt-body);color:var(--bt-ink);border-color:var(--bt-rule)}
 #bt-loan-host{min-height:240px}
 #bt-loan-wait{padding:40px;text-align:center;color:var(--bt-subtle);font-size:13px}
 
@@ -771,38 +796,38 @@ td.bt-a{text-align:right;white-space:nowrap}
 .bt-param-row{display:flex;align-items:flex-start;gap:18px}
 .bt-param-row .bt-f{flex:1;max-width:420px}
 .bt-param-row .bt-btn{margin-left:auto;margin-top:21px}
-#bt-app #content-loans .btn-create-fee,
-#bt-app #content-loans .btn-primary,
-#bt-app #content-loans .btn-run,
-#bt-app #content-loans .btn-search{
+#bt-app .bt-adopted .btn-create-fee,
+#bt-app .bt-adopted .btn-primary,
+#bt-app .bt-adopted .btn-run,
+#bt-app .bt-adopted .btn-search{
   background:var(--bt-accent)!important;border-color:var(--bt-accent)!important;
   color:var(--bt-on-accent)!important}
-#bt-app #content-loans .fee-pag-num,
-#bt-app #content-loans .li-pag-btn.active,
-#bt-app #content-loans .fee-pag-next{
+#bt-app .bt-adopted .fee-pag-num,
+#bt-app .bt-adopted .li-pag-btn.active,
+#bt-app .bt-adopted .fee-pag-next{
   background:var(--bt-accent)!important;border-color:var(--bt-accent)!important;
   color:var(--bt-on-accent)!important}
-#bt-app #content-loans .btn-create-fee:hover,
-#bt-app #content-loans .btn-primary:hover,
-#bt-app #content-loans .btn-run:hover,
-#bt-app #content-loans .btn-search:hover{filter:brightness(1.07)}
-#bt-app #content-loans [style*="background:#7c3aed"]{
+#bt-app .bt-adopted .btn-create-fee:hover,
+#bt-app .bt-adopted .btn-primary:hover,
+#bt-app .bt-adopted .btn-run:hover,
+#bt-app .bt-adopted .btn-search:hover{filter:brightness(1.07)}
+#bt-app .bt-adopted [style*="background:#7c3aed"]{
   background:var(--bt-accent)!important;border-color:var(--bt-accent)!important;color:var(--bt-on-accent)!important}
-#bt-app #content-loans [style*="color:#7c3aed"]{color:var(--bt-accent-ink)!important}
-#bt-app #content-loans input[type=checkbox],
-#bt-app #content-loans input[type=radio]{accent-color:var(--bt-accent)}
-#bt-app #content-loans .fee-table-wrap{background:var(--bt-card)!important;border-color:var(--bt-rule)!important}
+#bt-app .bt-adopted [style*="color:#7c3aed"]{color:var(--bt-accent-ink)!important}
+#bt-app .bt-adopted input[type=checkbox],
+#bt-app .bt-adopted input[type=radio]{accent-color:var(--bt-accent)}
+#bt-app .bt-adopted .fee-table-wrap{background:var(--bt-card)!important;border-color:var(--bt-rule)!important}
 /* These reset buttons carry classes that are not styled anywhere, in the suite
    either, so they fall back to the browser's own chrome. Give them Bancatola's
    secondary button rather than leave them bare. */
-#bt-app #content-loans .sim-reset-btn,
-#bt-app #content-loans .li-btn-reset,
-#bt-app #content-loans .btn-fee-reset{
+#bt-app .bt-adopted .sim-reset-btn,
+#bt-app .bt-adopted .li-btn-reset,
+#bt-app .bt-adopted .btn-fee-reset{
   font-family:inherit;font-size:12.5px;font-weight:600;padding:7px 16px;border-radius:7px;
   cursor:pointer;border:1px solid var(--bt-rule);background:transparent;color:var(--bt-ink-2)}
-#bt-app #content-loans .sim-reset-btn:hover,
-#bt-app #content-loans .li-btn-reset:hover,
-#bt-app #content-loans .btn-fee-reset:hover{border-color:var(--bt-accent);color:var(--bt-accent-ink)}
+#bt-app .bt-adopted .sim-reset-btn:hover,
+#bt-app .bt-adopted .li-btn-reset:hover,
+#bt-app .bt-adopted .btn-fee-reset:hover{border-color:var(--bt-accent);color:var(--bt-accent-ink)}
 `;
   document.head.appendChild(st);
 }
@@ -944,46 +969,59 @@ function btToast(msg, bad) {
    copied, so every bit of in-screen navigation that targets it — a loan's
    detail page, a form, the back button — lands where the viewer can see it.
    It goes home again the moment Bancatola renders something else. */
+const BT_MODULES = {
+  loans:    { container:'content-loans',    fn:'renderLoansContent',    load:'loadLoansModule' },
+  decision: { container:'content-decision', fn:'renderDecisionContent', load:'loadDecisionModule' }
+};
+
 function btReleaseLoans() {
-  const el = document.getElementById('content-loans');
-  if (!el || !window._btLoanHome || el.parentNode === window._btLoanHome) return;
+  const id = window._btAdoptedId;
+  if (!id || !window._btAdoptedHome) return;
+  const el = document.getElementById(id);
+  if (!el || el.parentNode === window._btAdoptedHome) { window._btAdoptedId = null; return; }
   el.removeAttribute('style');
+  el.classList.remove('bt-adopted');
   el.innerHTML = '';
-  window._btLoanHome.appendChild(el);
+  window._btAdoptedHome.appendChild(el);
+  window._btAdoptedId = null; window._btAdoptedHome = null;
 }
 
 function btMountLoans(def) {
+  const mod = BT_MODULES[def[0]];
   const app  = document.getElementById('bt-app');
   const view = document.getElementById('bt-view');
-  if (!app || !view) return;
+  if (!app || !view || !mod) return;
   app.classList.add('bt-loanmode');
-  view.innerHTML = '<div id="bt-loan-host"><div id="bt-loan-wait">Loading Loan Management\u2026</div></div>';
+  view.innerHTML = '<div id="bt-loan-host"><div id="bt-loan-wait">Loading\u2026</div></div>';
 
   const start = function () {
     const host = document.getElementById('bt-loan-host');
-    const el = document.getElementById('content-loans');
+    const el = document.getElementById(mod.container);
     if (!host || !el) {
-      if (host) host.innerHTML = '<div id="bt-loan-wait">Loan Management is not available in this build.</div>';
+      if (host) host.innerHTML = '<div id="bt-loan-wait">That module is not available in this build.</div>';
       return;
     }
-    if (!window._btLoanHome) window._btLoanHome = el.parentNode;
+    window._btAdoptedHome = window._btAdoptedHome && window._btAdoptedId === mod.container
+      ? window._btAdoptedHome : el.parentNode;
+    window._btAdoptedId = mod.container;
+    el.classList.add('bt-adopted');
     host.innerHTML = '';
     host.appendChild(el);
-    window._custFromMod = 'loans';
+    window._custFromMod = def[0];
     try {
-      window.renderContent('content-loans', 'loans', def[0], def[1], def[2]);
+      window.renderContent(mod.container, def[0], def[1], def[2], def[3]);
     } catch (err) {
       console.error(err);
       el.innerHTML = '<div id="bt-loan-wait">This screen could not be rendered: ' + err.message + '</div>';
     }
   };
 
-  if (typeof window.renderLoansContent === 'function') { start(); return; }
-  if (typeof window.loadLoansModule === 'function') {
-    window.loadLoansModule().then(start).catch(function (e) {
+  if (typeof window[mod.fn] === 'function') { start(); return; }
+  if (typeof window[mod.load] === 'function') {
+    window[mod.load]().then(start).catch(function (e) {
       console.error(e);
       const host = document.getElementById('bt-loan-host');
-      if (host) host.innerHTML = '<div id="bt-loan-wait">Could not load loans.js.</div>';
+      if (host) host.innerHTML = '<div id="bt-loan-wait">Could not load that module.</div>';
     });
   } else { start(); }
 }
@@ -1255,7 +1293,6 @@ function btViewAccounts() {
     btKpi('Opened this year', accs.filter(a => String(a.openedDate).slice(0,4) === '2026').length, 'since 01.01.2026') +
     '</div>';
 
-  if (BT.opening) h += btOpenForm();
 
   h += '<div class="bt-card"><div class="bt-ch"><h2>Register</h2>' +
     '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">accounts</span>' +
@@ -1301,76 +1338,6 @@ function btViewAccounts() {
     'zero but within the limit accrues at the within-limit rate, and anything beyond it at the excess rate.</div>';
 
   return h + '</div>';
-}
-
-function btOpenForm() {
-  const d = BT.draft;
-  const prods = btProducts().filter(p => p.status === 'active');
-  const prod = btProduct(d.productId);
-  const cur = prod ? (prod.currencies || []).find(c => c.currency === d.currency) : null;
-  const odAllowed = prod && prod.acc && prod.acc.overdraftAllowed;
-
-  return '<div class="bt-card"><div class="bt-ch"><h2>Open an account</h2>' +
-    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">accounts &middot; account_limits</span>' +
-    '<div class="bt-sp">' +
-      '<button class="bt-btn pri" data-bt-act="save-account">Open account</button>' +
-      '<button class="bt-btn" data-bt-act="cancel-account">Cancel</button>' +
-    '</div></div><div class="bt-cb"><div class="bt-g">' +
-
-    '<div class="bt-f"><label>Product</label><select data-bt-d="productId">' +
-      prods.map(p => '<option value="' + p.id + '"' + (String(d.productId) === String(p.id) ? ' selected' : '') +
-        '>' + btEsc(p.code + ' — ' + p.name) + '</option>').join('') +
-    '</select></div>' +
-
-    '<div class="bt-f"><label>Currency</label><select data-bt-d="currency">' +
-      (prod ? (prod.currencies || []).map(c => '<option value="' + c.currency + '"' +
-        (d.currency === c.currency ? ' selected' : '') + '>' + c.currency + '</option>').join('') : '') +
-    '</select></div>' +
-
-    '<div class="bt-f"><label>Customer name</label>' +
-      '<input type="text" data-bt-d="customerName" value="' + btEsc(d.customerName) + '" placeholder="Ivana Marković"></div>' +
-
-    '<div class="bt-f"><label>Customer type</label><select data-bt-d="customerType">' +
-      ['individual','sme','corporate'].map(t => '<option value="' + t + '"' +
-        (d.customerType === t ? ' selected' : '') + '>' + btHuman(t) + '</option>').join('') +
-    '</select></div>' +
-
-    '<div class="bt-f"><label>Initial deposit</label>' +
-      '<input type="number" step="0.01" min="0" data-bt-d="initial" value="' + btEsc(d.initial) + '">' +
-      '<span class="hint">' + (cur && cur.minOpening
-        ? 'Minimum opening amount on this product is ' + btAmt(cur.minOpening, d.currency) + '.'
-        : 'No minimum on this product.') + '</span></div>' +
-
-    '<div class="bt-f"><label>Overdraft limit</label>' +
-      '<input type="number" step="0.01" min="0" data-bt-d="overdraftLimit" value="' + btEsc(d.overdraftLimit) + '"' +
-      (odAllowed ? '' : ' disabled') + '>' +
-      '<span class="hint">' + (odAllowed
-        ? 'Product ceiling is ' + btAmt(cur && cur.maxOverdraft, d.currency) +
-          '. Granting one consults the customer&rsquo;s exposure envelope — once, here, not on every transaction.'
-        : 'This product does not allow an overdraft.') + '</span></div>' +
-
-    '<div class="bt-f wide"><span class="hint">Account number and IBAN are assigned on opening. ' +
-      'The account opens in <b>' + btEsc(btHuman(prod ? prod.initialState : 'pending')) + '</b>, as the product specifies.</span></div>' +
-
-    '</div></div><div class="bt-err" id="bt-acc-err"></div></div>';
-}
-
-function btValidateAccount(d) {
-  const prod = btProduct(d.productId);
-  if (!prod) return 'Select a product.';
-  if (!d.currency) return 'Select a currency.';
-  if (!String(d.customerName).trim()) return 'Enter the customer name.';
-  const cur = (prod.currencies || []).find(c => c.currency === d.currency);
-  const init = Number(d.initial || 0);
-  if (init < 0) return 'The initial deposit cannot be negative.';
-  if (cur && cur.minOpening !== '' && init < Number(cur.minOpening))
-    return 'This product needs a minimum opening amount of ' + btAmt(cur.minOpening, d.currency) + '.';
-  const od = Number(d.overdraftLimit || 0);
-  if (od > 0 && !(prod.acc && prod.acc.overdraftAllowed))
-    return 'This product does not allow an overdraft.';
-  if (cur && cur.maxOverdraft !== '' && od > Number(cur.maxOverdraft))
-    return 'The overdraft limit exceeds the product ceiling of ' + btAmt(cur.maxOverdraft, d.currency) + '.';
-  return null;
 }
 
 /* ── events ──────────────────────────────────────────────────────────────── */
@@ -1493,7 +1460,7 @@ function btClick(e) {
 
   const go = el.getAttribute('data-bt-go');
   if (go) {
-    BT.section = go; BT.opening = false; BT.draft = null;
+    BT.section = go;
     const app = document.getElementById('bt-app');
     if (app) app.classList.remove('bt-open');
     btRender();
@@ -1526,16 +1493,74 @@ function btClick(e) {
 
   const act = el.getAttribute('data-bt-act');
   if (act === 'new-account') {
-    const first = btProducts().filter(p => p.status === 'active')[0];
-    BT.section = 'bt-accounts';
-    BT.opening = true;
-    BT.draft = { productId: first ? first.id : null,
-                 currency: first && first.currencies && first.currencies[0] ? first.currencies[0].currency : 'EUR',
-                 customerName:'', customerType:'individual', initial:'', overdraftLimit:'' };
-    btRender();
+    BT.section = 'bt-open2'; btRender();
+    const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0;
     return;
   }
-  if (act === 'cancel-account') { BT.opening = false; BT.draft = null; btRender(); return; }
+
+  if (act === 'cust-add')        { btToast('Customer onboarding is not built in this mockup'); return; }
+  if (act === 'sched-new')       { btToast('Schedule row editing is not built in this mockup'); return; }
+  if (act === 'view-schedules')  { BT.section = 'bt-jobs-sched';
+                                   BT.schedQ = el.getAttribute('data-bt-job') || '';
+                                   BT.schedScope = ''; BT.schedStatus = ''; btRender(); return; }
+  if (act === 'manual-reset')    { BT.manual = null; btRender(); btToast('Parameters reset'); return; }
+  if (act === 'manual-add')      { const id = Number(BT.manual.pick);
+                                   if (id && BT.manual.accounts.indexOf(id) < 0) BT.manual.accounts.push(id);
+                                   BT.manual.pick = ''; btRender(); return; }
+  if (act === 'manual-run')      { btManualRun(); return; }
+
+  if (act === 'auth-signin') {
+    const st = BT.login || {};
+    if (!String(st.email || '').trim()) { st.err = 'Enter an e-mail address.'; btRenderLogin(); return; }
+    const name = st.email.split('@')[0].replace(/[._-]+/g, ' ')
+      .replace(/\b\w/g, c => c.toUpperCase());
+    btSignIn({ name, email:st.email.trim(),
+               initials:name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() });
+    return;
+  }
+  if (act === 'auth-google')        { BT.login = BT.login || { email:'', password:'', err:'' };
+                                      BT.login.chooser = true; btRenderLogin(); return; }
+  if (act === 'auth-sso')    { btToast('Single sign-on is not wired up in this mockup'); return; }
+  if (act === 'auth-forgot') { btToast('Password reset is not wired up in this mockup'); return; }
+  if (act === 'auth-create') { btToast('Account creation is not wired up in this mockup'); return; }
+  if (act === 'auth-google-cancel') { BT.login.chooser = false; btRenderLogin(); return; }
+  if (act === 'auth-signout')       { btSignOut(); return; }
+
+  if (act === 'open2-reset')  { BT.opening2 = btBlankOpening(); btRender();
+                                btToast('Draft cleared'); return; }
+  if (act === 'open2-open') { btOpenAccount(); return; }
+
+  if (act === 'param-save-date')    { btSaveParam('batchDate', 'Batch date'); return; }
+  if (act === 'param-save-zero')    { btSaveParam('allowZero', 'Setting'); return; }
+
+  if (act === 'org-add')    { BT.orgDraft = btBlankOrg(); BT.branchDraft = null; BT.uaDraft = null;
+                              BT.section = 'bt-gs-org-form'; btRender(); return; }
+  if (act === 'org-cancel') { BT.orgDraft = null; BT.section = 'bt-gs-org'; btRender(); return; }
+  if (act === 'org-reset')  { const cur = BT.orgDraft.id ? btOrg(BT.orgDraft.id) : null;
+                              BT.orgDraft = cur ? JSON.parse(JSON.stringify(cur)) : btBlankOrg();
+                              BT.branchDraft = null; BT.uaDraft = null; btRender();
+                              btToast('Reset to the saved version'); return; }
+  if (act === 'org-save')   { btSaveOrg(); return; }
+  if (act === 'br-add')     { BT.branchDraft = BT.branchDraft ? null
+                                : { name:'', code:'', city:'', country:'', postalCode:'', status:'Active' };
+                              btRender(); return; }
+  if (act === 'br-save')    { const b = BT.branchDraft;
+                              if (!String(b.name).trim() || !String(b.code).trim()) {
+                                btToast('A branch needs a name and a code', true); return; }
+                              b.id = BT.orgDraft.branches.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+                              BT.orgDraft.branches.push(b); BT.branchDraft = null;
+                              btRender(); btToast('Branch added \u2014 not saved until you update the organization');
+                              return; }
+  if (act === 'ua-add')     { const a = BT.uaDraft;
+                              BT.orgDraft.assignments.push({ user:a.user, branch:a.branch || '—', role:a.role });
+                              BT.uaDraft = { user:'', branch:'', role:'' }; btRender(); return; }
+
+  if (act === 'ccy-add')    { BT.ccyDraft = btBlankCcy(); BT.section = 'bt-gs-ccy-form'; btRender(); return; }
+  if (act === 'ccy-cancel') { BT.ccyDraft = null; BT.section = 'bt-gs-ccy'; btRender(); return; }
+  if (act === 'ccy-reset')  { const cur = BT.ccyDraft.id ? btCcy(BT.ccyDraft.id) : null;
+                              BT.ccyDraft = cur ? JSON.parse(JSON.stringify(cur)) : btBlankCcy();
+                              btRender(); btToast('Reset to the saved version'); return; }
+  if (act === 'ccy-save')   { btSaveCcy(); return; }
 
   if (act === 'cust-add')        { btToast('Customer onboarding is not built in this mockup'); return; }
   if (act === 'sched-new')       { btToast('Schedule row editing is not built in this mockup'); return; }
