@@ -30,8 +30,26 @@
 
 const BT_ACC_KEY  = 'bancatola.accounts';
 const BT_PROD_KEY = 'accounts.products';          // shared with accounts.js
-const BT_THEME_LS = 'bancatola.theme';
+const BT_PALETTE_LS = 'bancatola.palette';
+
+/* The six palettes of the source design, in its own order and wording. */
+const BT_PALETTES = [
+  { id:'orange',       name:'Orange',                                   menu:'#C2410C', ctx:'#FDEBDC' },
+  { id:'blue',         name:'Blue',                                     menu:'#0B3160', ctx:'#DCEDFB' },
+  { id:'orange-blue',  name:'Orange menu with blue context',            menu:'#C2410C', ctx:'#DCEDFB' },
+  { id:'blue-orange',  name:'Blue menu with orange context',            menu:'#0B3160', ctx:'#FDEBDC' },
+  { id:'orange-grad',  name:'Orange menu with blue-to-orange context',  menu:'#C2410C', ctx:'linear-gradient(118deg,#DCEDFB,#FDEBDC)' },
+  { id:'blue-grad',    name:'Blue menu with orange-to-blue context',    menu:'#0B3160', ctx:'linear-gradient(118deg,#FDEBDC,#DCEDFB)' }
+];
+const btPaletteName = id => (BT_PALETTES.find(p => p.id === id) || BT_PALETTES[0]).name;
+
+/* A plain columned-building mark, drawn rather than imported. */
+const BT_MARK = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+  'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+  '<path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/>' +
+  '<path d="M3 21h18"/></svg>';
 const BT_COLLAPSE_LS = 'bancatola.menu.collapsed';
+const BT_RAIL_LS = 'bancatola.menu.rail';
 
 /* ── menu ────────────────────────────────────────────────────────────────── */
 
@@ -83,10 +101,19 @@ const BT_MENU = [
     { id:'bt-jobs-sched',   label:'Jobs scheduler', built:true },
     { id:'bt-jobs-run',     label:'Batch jobs manual run', built:true },
     { id:'bt-jobs-recent',  label:'Recent Jobs', built:true } ] },
-  { group: 'Settings', items: [
-    { id:'bt-org',          label:'Organisation' },
-    { id:'bt-users',        label:'Users & roles' },
-    { id:'bt-api',          label:'API keys' } ] }
+  { group: 'Global settings', items: [
+    { id:'bt-gs-org',       label:'Organizations',      built:true },
+    { id:'bt-gs-ccy',       label:'Currency Definition', built:true } ] },
+  { group: 'Local settings', items: [
+    { id:'bt-ls-roles',     label:'Roles',              built:true },
+    { id:'bt-ls-scopes',    label:'Role Scopes',        built:true },
+    { id:'bt-ls-perms',     label:'Permissions',        built:true },
+    { id:'bt-ls-users',     label:'Users',              built:true },
+    { id:'bt-ls-sessions',  label:'Sessions',           built:true },
+    { id:'bt-ls-userroles', label:'User Roles',         built:true },
+    { id:'bt-ls-apiclients',label:'API Clients',        built:true },
+    { id:'bt-ls-apiroles',  label:'API Client Roles',   built:true },
+    { id:'bt-ls-params',    label:'Local Financial parameters', built:true } ] }
 ];
 
 const BT_TITLES = {
@@ -98,7 +125,12 @@ const BT_TITLES = {
   'bt-jobs-sched':  ['Jobs Scheduler', 'Schedule rows by scope and product'],
   'bt-jobs-run':    ['Batch jobs manual run', 'Run one job for one batch date'],
   'bt-jobs-recent': ['Recent Jobs', 'Scheduled, manual and retry executions'],
-  'bt-run-detail':  ['Run detail', 'One execution, item by item']
+  'bt-run-detail':  ['Run detail', 'One execution, item by item'],
+  'bt-gs-org':      ['Organizations', 'Manage organizations and their branches'],
+  'bt-gs-org-form': ['Organization', 'Configure organization settings'],
+  'bt-gs-ccy':      ['Currency definition', 'View and manage currencies'],
+  'bt-gs-ccy-form': ['Currency definition', 'Configure currency details'],
+  'bt-ls-params':   ['Local Financial parameters', 'Configure local financial parameters']
 };
 
 /* Menu entries served by the Loan Management module. Bancatola does not
@@ -119,16 +151,27 @@ const BT_LOAN_SECTIONS = {
   'bt-rep-eom':     ['loan-report-eom',     'End of Month Report',        'Month-end portfolio position'],
   'bt-rep-cust':    ['customer-report',     'Customer Reports',           'Exposure and history by customer'],
   'bt-rep-accrual': ['daily-accrual',       'Daily Accrual Report',       'Interest and fee accrued per day'],
-  'bt-rep-txn':     ['transactions-report', 'Transactions',               'Posted transactions across loan accounts']
+  'bt-rep-txn':     ['transactions-report', 'Transactions',               'Posted transactions across loan accounts'],
+
+  'bt-ls-roles':      ['ls-roles',             'Roles',                'Manage roles within this instance'],
+  'bt-ls-scopes':     ['ls-role-scopes',       'Role Scopes',          'Define the scopes attached to each role'],
+  'bt-ls-perms':      ['ls-permissions',       'Permissions',          'Configure fine-grained permissions'],
+  'bt-ls-users':      ['ls-users',             'Users',                'Manage users with access to this service'],
+  'bt-ls-sessions':   ['ls-sessions',          'Sessions',             'View and manage active user sessions'],
+  'bt-ls-userroles':  ['ls-user-roles',        'User Roles',           'Assign roles to users'],
+  'bt-ls-apiclients': ['ls-api-clients',       'API Clients',          'Manage API client credentials'],
+  'bt-ls-apiroles':   ['ls-api-client-roles',  'API Client Roles',     'Assign roles to API clients']
 };
 
 /* Detail pages are not menu entries; they light up their parent. */
-const BT_PARENT = { 'bt-cust-detail':'bt-cust-list', 'bt-run-detail':'bt-jobs-recent' };
+const BT_PARENT = { 'bt-cust-detail':'bt-cust-list', 'bt-run-detail':'bt-jobs-recent',
+                    'bt-gs-org-form':'bt-gs-org', 'bt-gs-ccy-form':'bt-gs-ccy' };
 
 /* ── state ───────────────────────────────────────────────────────────────── */
 
-const BT = { section:'bt-products', theme:'dark', opening:false, draft:null,
-             filter:'all', collapsed:new Set() };
+const BT = { section:'bt-products', palette:'orange', palMenu:false, opening:false, draft:null,
+             filter:'all', collapsed:new Set(), rail:false,
+             authed:false, user:null, login:null };
 
 /* ── helpers ─────────────────────────────────────────────────────────────── */
 
@@ -256,35 +299,80 @@ function btIban(no) { return 'HR17236000' + String(no).padStart(11, '0'); }
 
 function btInjectCss() {
   if (document.getElementById('bt-css')) return;
+  // Inter, with a system stack behind it so the app still reads correctly
+  // when the machine is offline.
+  const f = document.createElement('link');
+  f.rel = 'stylesheet';
+  f.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
+  document.head.appendChild(f);
   const st = document.createElement('style');
   st.id = 'bt-css';
   st.textContent = `
 /* Bancatola — every token scoped to #bt-app so nothing leaks into the suite */
+/* ── palettes ─────────────────────────────────────────────────────────────
+   Six, named as in the source design: a menu colour and a context colour,
+   each either orange or blue, plus the two gradient contexts. --bt-canvas is
+   what the content sits on and may be a gradient; --bt-body stays a solid
+   colour because form controls and the borrowed loan screens use it as a
+   background-color, where a gradient is simply invalid. */
 #bt-app{
-  --bt-chrome:#0E1A2B; --bt-chrome-2:#16263D; --bt-body:#11161F; --bt-card:#1A2A42;
-  --bt-top:#152235;
-  --bt-ink:#E8ECF2; --bt-ink-2:rgba(232,236,242,.78); --bt-subtle:rgba(232,236,242,.58);
-  --bt-rule:rgba(255,255,255,.10); --bt-rule-2:rgba(255,255,255,.06);
-  --bt-side-ink:rgba(255,255,255,.78); --bt-side-group:rgba(255,255,255,.44);
-  --bt-accent:#FF7A00; --bt-accent-ink:#FF7A00; --bt-on-accent:#1A0A00;
-  --bt-accent-soft:rgba(255,122,0,.15);
-  --bt-ok:#4ADE80; --bt-warn:#FBBF24; --bt-bad:#F87171;
-  --bt-shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.28);
-  --bt-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
-  --bt-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
-  color-scheme:dark;
-}
-#bt-app[data-bt-theme="light"]{
-  --bt-chrome:#FFFFFF; --bt-chrome-2:#F7F2EC; --bt-body:#FFF6EE; --bt-card:#FFFFFF;
-  --bt-top:#FFFFFF;
-  --bt-ink:#241A14; --bt-ink-2:rgba(36,26,20,.80); --bt-subtle:rgba(36,26,20,.56);
-  --bt-rule:rgba(36,26,20,.10); --bt-rule-2:rgba(36,26,20,.06);
-  --bt-side-ink:#3A2A22; --bt-side-group:rgba(58,42,34,.48);
-  --bt-accent:#FF7A00; --bt-accent-ink:#B84A00; --bt-on-accent:#2B1000;
-  --bt-accent-soft:rgba(255,122,0,.13);
+  --bt-orange:#C2410C; --bt-orange-deep:#9A3412; --bt-orange-lift:#E2590F;
+  --bt-blue:#1D4ED8;   --bt-blue-deep:#0B3160;   --bt-blue-lift:#2563EB;
+  --bt-peach:#FDEBDC;  --bt-sky:#DCEDFB;
+
+  --bt-ink:#0F172A; --bt-ink-2:rgba(15,23,42,.80); --bt-subtle:rgba(15,23,42,.55);
+  --bt-rule:rgba(15,23,42,.11); --bt-rule-2:rgba(15,23,42,.06);
+  --bt-card:#FFFFFF; --bt-top:#FFFFFF; --bt-chrome-2:#F8FAFC;
   --bt-ok:#15803D; --bt-warn:#B45309; --bt-bad:#B91C1C;
-  --bt-shadow:0 1px 2px rgba(36,26,20,.05),0 8px 24px rgba(36,26,20,.07);
+  --bt-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --bt-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --bt-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   color-scheme:light;
+
+  /* defaults = Orange */
+  --bt-chrome:var(--bt-orange); --bt-side-ink:rgba(255,255,255,.82);
+  --bt-side-group:rgba(255,255,255,.55); --bt-side-active:rgba(255,255,255,.16);
+  --bt-body:var(--bt-peach); --bt-canvas:var(--bt-peach);
+  --bt-accent:var(--bt-orange); --bt-accent-ink:var(--bt-orange);
+  --bt-on-accent:#FFFFFF; --bt-accent-soft:rgba(194,65,12,.11);
+  --bt-primary:var(--bt-orange); --bt-primary-ink:#FFFFFF;
+}
+#bt-app[data-bt-palette="blue"]{
+  --bt-chrome:var(--bt-blue-deep);
+  --bt-body:var(--bt-sky); --bt-canvas:var(--bt-sky);
+  --bt-accent:var(--bt-blue); --bt-accent-ink:var(--bt-blue);
+  --bt-accent-soft:rgba(29,78,216,.10);
+  --bt-primary:var(--bt-blue); --bt-primary-ink:#FFFFFF;
+}
+#bt-app[data-bt-palette="orange-blue"]{
+  --bt-chrome:var(--bt-orange);
+  --bt-body:var(--bt-sky); --bt-canvas:var(--bt-sky);
+  --bt-accent:var(--bt-blue); --bt-accent-ink:var(--bt-blue);
+  --bt-accent-soft:rgba(29,78,216,.10);
+  --bt-primary:var(--bt-blue); --bt-primary-ink:#FFFFFF;
+}
+#bt-app[data-bt-palette="blue-orange"]{
+  --bt-chrome:var(--bt-blue-deep);
+  --bt-body:var(--bt-peach); --bt-canvas:var(--bt-peach);
+  --bt-accent:var(--bt-orange); --bt-accent-ink:var(--bt-orange);
+  --bt-accent-soft:rgba(194,65,12,.11);
+  --bt-primary:var(--bt-orange); --bt-primary-ink:#FFFFFF;
+}
+#bt-app[data-bt-palette="orange-grad"]{
+  --bt-chrome:var(--bt-orange);
+  --bt-body:var(--bt-sky);
+  --bt-canvas:linear-gradient(118deg,var(--bt-sky) 0%,#EFF2F8 45%,var(--bt-peach) 100%);
+  --bt-accent:var(--bt-orange); --bt-accent-ink:var(--bt-orange);
+  --bt-accent-soft:rgba(194,65,12,.11);
+  --bt-primary:var(--bt-orange); --bt-primary-ink:#FFFFFF;
+}
+#bt-app[data-bt-palette="blue-grad"]{
+  --bt-chrome:var(--bt-blue-deep);
+  --bt-body:var(--bt-peach);
+  --bt-canvas:linear-gradient(118deg,var(--bt-peach) 0%,#F3F1F6 45%,var(--bt-sky) 100%);
+  --bt-accent:var(--bt-blue); --bt-accent-ink:var(--bt-blue);
+  --bt-accent-soft:rgba(29,78,216,.10);
+  --bt-primary:var(--bt-blue); --bt-primary-ink:#FFFFFF;
 }
 
 #bt-app{position:fixed;inset:0;z-index:4000;display:flex;background:var(--bt-body);
@@ -294,28 +382,45 @@ function btInjectCss() {
 
 /* sidebar */
 .bt-side{width:232px;flex:none;background:var(--bt-chrome);display:flex;flex-direction:column;
-  border-right:1px solid var(--bt-rule);overflow:hidden}
+  border-right:1px solid var(--bt-rule);overflow:hidden;transition:width .16s ease}
+
+/* collapsed: a rail that keeps the mark and the way back, nothing else */
+@media (min-width:821px){
+  #bt-app.bt-rail .bt-side{width:54px}
+  #bt-app.bt-rail .bt-brand{padding:18px 8px 16px;justify-content:center}
+  #bt-app.bt-rail .bt-brand-t{display:none}
+  #bt-app.bt-rail .bt-nav{display:none}
+  #bt-app.bt-rail .bt-back{justify-content:center;padding:12px 0;font-size:15px}
+  #bt-app.bt-rail .bt-back .bt-backlabel{display:none}
+}
+.bt-rail-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;
+  flex:none;border:1px solid var(--bt-rule);border-radius:7px;background:transparent;
+  color:var(--bt-subtle);cursor:pointer;padding:0}
+.bt-rail-btn:hover{border-color:var(--bt-accent);color:var(--bt-accent-ink)}
+#bt-sidebar{flex:1;min-height:0;display:flex;flex-direction:column}
 .bt-brand{display:flex;align-items:center;gap:11px;padding:18px 16px 16px}
-.bt-logo{width:38px;height:38px;border-radius:9px;flex:none;display:grid;place-items:center;
-  background:var(--bt-accent);color:var(--bt-on-accent);font-weight:800;font-size:17px;
+.bt-logo{width:38px;height:38px;border-radius:10px;flex:none;display:grid;place-items:center;
+  background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:17px;
   letter-spacing:-.04em;position:relative}
-.bt-logo::after{content:'';position:absolute;inset:-3px;border:1px dashed var(--bt-rule);border-radius:12px}
+.bt-logo::after{content:'';position:absolute;inset:-3px;border:1px dashed rgba(255,255,255,.28);border-radius:13px}
 .bt-brand-t{min-width:0}
-.bt-brand-t b{display:block;font-size:17px;font-weight:700;letter-spacing:-.02em;
-  color:var(--bt-side-ink);filter:brightness(1.25)}
+.bt-brand-t b{display:block;font-size:16px;font-weight:700;letter-spacing:-.018em;color:#fff;line-height:1.15}
 .bt-brand-t span{display:block;font-size:10px;color:var(--bt-side-group);letter-spacing:.04em;margin-top:1px}
-.bt-nav{flex:1;overflow-y:auto;padding-bottom:10px}
-.bt-nav::-webkit-scrollbar{width:7px}
-.bt-nav::-webkit-scrollbar-thumb{background:var(--bt-rule);border-radius:4px}
+.bt-nav{flex:1;min-height:0;overflow-y:scroll;padding-bottom:10px;
+  scrollbar-width:thin;scrollbar-color:var(--bt-rule) transparent}
+.bt-nav::-webkit-scrollbar{width:11px}
+.bt-nav::-webkit-scrollbar-track{background:var(--bt-rule-2);border-radius:6px;margin:6px 3px}
+.bt-nav::-webkit-scrollbar-thumb{background:var(--bt-rule);border-radius:6px;
+  border:3px solid transparent;background-clip:content-box;min-height:40px}
+.bt-nav::-webkit-scrollbar-thumb:hover{background:var(--bt-accent);background-clip:content-box}
 .bt-grp{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.11em;
   color:var(--bt-side-group);padding:12px 16px 4px}
 .bt-mi{display:flex;align-items:center;gap:9px;padding:6px 16px;font-size:13px;cursor:pointer;
   color:var(--bt-side-ink);border-left:2px solid transparent;user-select:none}
 .bt-mi:hover{background:var(--bt-rule-2)}
 .bt-mi .bt-dot{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.4;flex:none}
-.bt-mi.on{background:var(--bt-accent-soft);border-left-color:var(--bt-accent);font-weight:600;
-  color:var(--bt-accent-ink)}
-.bt-mi.on .bt-dot{background:var(--bt-accent);opacity:1}
+.bt-mi.on{background:var(--bt-side-active);border-left-color:#fff;font-weight:600;color:#fff}
+.bt-mi.on .bt-dot{background:#fff;opacity:1}
 .bt-mi .bt-soon{margin-left:auto;font-size:8.5px;font-weight:700;letter-spacing:.06em;
   text-transform:uppercase;opacity:.4}
 .bt-back{border-top:1px solid var(--bt-rule);padding:12px 16px;font-size:12px;cursor:pointer;
@@ -334,34 +439,33 @@ function btInjectCss() {
 .bt-btn{font-family:inherit;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:7px;
   cursor:pointer;border:1px solid var(--bt-rule);background:transparent;color:var(--bt-ink-2);white-space:nowrap}
 .bt-btn:hover{border-color:var(--bt-accent);color:var(--bt-accent-ink)}
-.bt-btn.pri{background:var(--bt-accent);border-color:var(--bt-accent);color:var(--bt-on-accent);font-weight:700}
+.bt-btn.pri{background:var(--bt-primary);border-color:var(--bt-primary);color:var(--bt-primary-ink);font-weight:600}
 .bt-btn.pri:hover{filter:brightness(1.07);color:var(--bt-on-accent)}
 .bt-btn.danger{color:var(--bt-bad);border-color:var(--bt-bad)}
 .bt-btn.sm{font-size:11.5px;padding:4px 10px;border-radius:6px}
 .bt-btn:disabled{opacity:.45;cursor:not-allowed}
-.bt-theme{display:flex;border:1px solid var(--bt-rule);border-radius:7px;overflow:hidden}
-.bt-theme button{font-family:inherit;font-size:11.5px;font-weight:600;padding:6px 11px;border:0;
-  cursor:pointer;background:transparent;color:var(--bt-subtle)}
-.bt-theme button.on{background:var(--bt-accent);color:var(--bt-on-accent)}
 
-.bt-scroll{flex:1;overflow-y:auto;padding:22px 20px 60px}
+
+
+
+.bt-scroll{flex:1;overflow-y:auto;padding:26px 28px 70px;background:var(--bt-canvas)}
 .bt-wrap{max-width:1240px;margin:0 auto}
 .bt-h{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
-.bt-h h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.022em}
+.bt-h h1{margin:0;font-size:29px;font-weight:700;letter-spacing:-.028em;line-height:1.12}
 .bt-h p{margin:4px 0 0;font-size:12.5px;color:var(--bt-subtle);max-width:64ch}
 .bt-h .bt-sp{margin-left:auto}
 
 /* kpi strip — always the dark tile treatment, in both themes */
 .bt-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:18px}
-.bt-kpi{background:#1A2A42;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:13px 15px}
-.bt-kpi .l{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:rgba(232,236,242,.60)}
-.bt-kpi .v{font-size:22px;font-weight:700;letter-spacing:-.025em;margin-top:3px;color:#E8ECF2;
+.bt-kpi{background:var(--bt-chrome);border:1px solid rgba(255,255,255,.10);border-radius:11px;padding:14px 16px}
+.bt-kpi .l{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.66)}
+.bt-kpi .v{font-size:23px;font-weight:700;letter-spacing:-.025em;margin-top:3px;color:#FFFFFF;
   font-variant-numeric:tabular-nums}
-.bt-kpi .v.acc{color:#FF7A00}
-.bt-kpi .s{font-size:10.5px;color:rgba(232,236,242,.50);margin-top:2px}
+.bt-kpi .v.acc{color:#FFD9B8}
+.bt-kpi .s{font-size:10.5px;color:rgba(255,255,255,.55);margin-top:2px}
 
 /* cards + tables */
-.bt-card{background:var(--bt-card);border:1px solid var(--bt-rule);border-radius:11px;
+.bt-card{background:var(--bt-card);border:1px solid var(--bt-rule);border-radius:12px;
   box-shadow:var(--bt-shadow);overflow:hidden}
 .bt-card+.bt-card{margin-top:14px}
 .bt-ch{padding:13px 16px;border-bottom:1px solid var(--bt-rule-2);display:flex;align-items:center;
@@ -391,8 +495,8 @@ td.bt-a{text-align:right;white-space:nowrap}
 .bt-tag.current{background:rgba(96,165,250,.14);color:#60A5FA}
 .bt-tag.savings{background:rgba(52,211,153,.14);color:#34D399}
 .bt-tag.term_deposit{background:var(--bt-accent-soft);color:var(--bt-accent-ink)}
-#bt-app[data-bt-theme="light"] .bt-tag.current{background:#E6F1FB;color:#0C447C}
-#bt-app[data-bt-theme="light"] .bt-tag.savings{background:#E1F5EE;color:#085041}
+#bt-app .bt-tag.current{background:#E6F1FB;color:#0C447C}
+#bt-app .bt-tag.savings{background:#E1F5EE;color:#085041}
 
 .bt-seg{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:5px;
   font-family:var(--bt-mono);letter-spacing:-.01em}
@@ -404,10 +508,10 @@ td.bt-a{text-align:right;white-space:nowrap}
 .bt-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px 15px}
 .bt-f{display:flex;flex-direction:column;gap:5px;min-width:0}
 .bt-f.wide{grid-column:1/-1}
-.bt-f label{font-size:11.5px;font-weight:600;color:var(--bt-ink-2)}
+.bt-f label{font-size:12.5px;font-weight:600;color:var(--bt-ink-2)}
 .bt-f .hint{font-size:10.5px;color:var(--bt-subtle);line-height:1.4}
-#bt-app input,#bt-app select{font-family:inherit;font-size:12.5px;color:var(--bt-ink);
-  background:var(--bt-body);border:1px solid var(--bt-rule);border-radius:7px;padding:8px 10px;width:100%}
+#bt-app input,#bt-app select{font-family:inherit;font-size:13px;color:var(--bt-ink);
+  background:#fff;border:1px solid var(--bt-rule);border-radius:8px;padding:9px 11px;width:100%}
 #bt-app input:focus,#bt-app select:focus{outline:none;border-color:var(--bt-accent);
   box-shadow:0 0 0 3px var(--bt-accent-soft)}
 #bt-app input[type=number]{font-family:var(--bt-mono)}
@@ -425,7 +529,7 @@ td.bt-a{text-align:right;white-space:nowrap}
 .bt-gb.com{background:var(--bt-rule-2);color:var(--bt-subtle);border-color:var(--bt-rule)}
 .bt-gb.acc{background:rgba(96,165,250,.13);color:#60A5FA;border-color:rgba(96,165,250,.3)}
 .bt-gb.dep{background:var(--bt-accent-soft);color:var(--bt-accent-ink);border-color:rgba(255,122,0,.3)}
-#bt-app[data-bt-theme="light"] .bt-gb.acc{background:#E6F1FB;color:#0C447C;border-color:#BBD7F0}
+#bt-app .bt-gb.acc{background:#E6F1FB;color:#0C447C;border-color:#BBD7F0}
 .bt-dim{opacity:.4}
 
 .bt-empty{padding:46px 20px;text-align:center;color:var(--bt-subtle)}
@@ -480,10 +584,139 @@ td.bt-a{text-align:right;white-space:nowrap}
 #bt-app #content-loans textarea{background:var(--bt-body);color:var(--bt-ink);border-color:var(--bt-rule)}
 #bt-loan-host{min-height:240px}
 #bt-loan-wait{padding:40px;text-align:center;color:var(--bt-subtle);font-size:13px}
+
+/* eyebrow above a page title, as in the source design */
+.bt-eyebrow{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--bt-accent-ink);margin-bottom:5px}
+
+/* palette picker */
+.bt-pal-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;
+  flex:none;border:1px solid var(--bt-rule);border-radius:8px;background:#fff;color:var(--bt-ink-2);
+  cursor:pointer;padding:0}
+.bt-pal-btn:hover{border-color:var(--bt-accent)}
+.bt-pal-wrap{position:relative}
+.bt-pal-menu{position:absolute;top:38px;right:0;z-index:40;width:290px;background:#fff;
+  border:1px solid var(--bt-rule);border-radius:12px;box-shadow:0 10px 36px rgba(15,23,42,.16);
+  padding:7px;overflow:hidden}
+.bt-pal-h{padding:9px 11px 8px;font-size:13.5px;font-weight:700;color:var(--bt-ink)}
+.bt-pal-row{width:100%;display:flex;align-items:center;gap:11px;padding:9px 11px;border:0;
+  border-radius:8px;background:transparent;cursor:pointer;text-align:left;font-family:inherit;
+  font-size:13px;color:var(--bt-ink)}
+.bt-pal-row:hover{background:var(--bt-chrome-2)}
+.bt-pal-dot{width:7px;height:7px;border-radius:50%;flex:none;background:transparent}
+.bt-pal-row.on .bt-pal-dot{background:var(--bt-ink)}
+.bt-pal-sw{width:26px;height:26px;border-radius:5px;flex:none;border:1px solid rgba(15,23,42,.12)}
+
+/* sign-in, built from the source design */
+.bt-login{flex:1;display:flex;flex-direction:column;position:relative;overflow-y:auto;
+  background:
+    radial-gradient(760px 420px at 2% 104%, rgba(253,186,116,.70), transparent 62%),
+    radial-gradient(820px 460px at 99% 101%, rgba(147,197,253,.72), transparent 62%),
+    linear-gradient(180deg,#FFFFFF 0%,#FDFDFE 58%,#F7FAFF 100%)}
+.bt-login-top{display:flex;align-items:center;gap:11px;
+  padding:20px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.bt-login-tile{width:42px;height:42px;border-radius:11px;flex:none;display:grid;place-items:center;
+  background:#FFEDD5;color:var(--bt-orange)}
+.bt-login-word{font-size:19px;font-weight:700;letter-spacing:-.02em;color:var(--bt-ink)}
+.bt-login-word b{color:var(--bt-blue);font-weight:700}
+.bt-login-mid{flex:1;display:flex;align-items:center;justify-content:center;
+  padding:28px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+.bt-login-col{width:100%;max-width:452px}
+.bt-login-col h1{margin:0;font-size:41px;font-weight:700;letter-spacing:-.033em;text-align:center;
+  line-height:1.08;color:var(--bt-ink)}
+.bt-login-sub{margin:11px 0 30px;font-size:15px;color:var(--bt-subtle);text-align:center}
+.bt-oauth{width:100%;display:flex;align-items:center;justify-content:center;gap:11px;
+  font-family:inherit;font-size:14.5px;font-weight:600;padding:13px;border-radius:10px;cursor:pointer;
+  border:1px solid var(--bt-rule);background:#fff;color:var(--bt-ink);margin-bottom:11px}
+.bt-oauth:hover{border-color:rgba(15,23,42,.24);box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.bt-oauth-mark{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;flex:none;
+  font-weight:700;font-size:12px}
+.bt-or{display:flex;align-items:center;gap:14px;margin:19px 0;color:var(--bt-subtle);font-size:13px}
+.bt-or::before,.bt-or::after{content:'';flex:1;height:1px;background:var(--bt-rule)}
+.bt-login .bt-f label{font-size:14px;font-weight:600;color:var(--bt-ink)}
+.bt-login .bt-f input{padding:13px 14px;font-size:14.5px;border-radius:9px}
+.bt-login-lrow{display:flex;align-items:baseline;justify-content:space-between}
+.bt-login-link{background:none;border:0;font-family:inherit;font-size:13.5px;font-weight:500;
+  color:var(--bt-blue);cursor:pointer;padding:0}
+.bt-login-link:hover{text-decoration:underline}
+.bt-login-go{width:100%;margin-top:22px;padding:14px;font-size:15px;font-weight:600;
+  border-radius:9px;border:0;background:var(--bt-blue);color:#fff;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:9px;font-family:inherit}
+.bt-login-go:hover{background:#1748C4}
+.bt-login-new{margin-top:22px;text-align:center;font-size:14px;color:var(--bt-subtle)}
+.bt-login-new button{background:none;border:0;font-family:inherit;font-size:14px;font-weight:700;
+  color:var(--bt-orange);cursor:pointer;padding:0}
+.bt-login-err{background:#FEF2F2;color:var(--bt-bad);font-size:13px;font-weight:500;
+  padding:11px 13px;border-radius:9px;margin-bottom:16px}
+.bt-login-foot{padding:0 0 22px;text-align:center;font-size:13px;color:var(--bt-subtle)}
+.bt-login-foot button{background:none;border:0;font-family:inherit;font-size:13px;
+  color:var(--bt-subtle);cursor:pointer}
+.bt-login-foot button:hover{color:var(--bt-ink)}
+.bt-chooser{margin-top:4px;border:1px solid var(--bt-rule);border-radius:10px;overflow:hidden;
+  background:#fff}
+.bt-chooser-h{padding:10px 15px;font-size:11px;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--bt-subtle);background:var(--bt-chrome-2);
+  border-bottom:1px solid var(--bt-rule-2)}
+.bt-chooser-row{width:100%;display:flex;align-items:center;gap:12px;padding:11px 15px;cursor:pointer;
+  border:0;border-bottom:1px solid var(--bt-rule-2);background:transparent;text-align:left;
+  font-family:inherit}
+.bt-chooser-row:last-child{border-bottom:0}
+.bt-chooser-row:hover{background:var(--bt-chrome-2)}
+.bt-chooser-row b{display:block;font-size:13.5px;font-weight:600;color:var(--bt-ink)}
+.bt-chooser-row em{display:block;font-style:normal;font-size:12px;color:var(--bt-subtle)}
+.bt-chooser-row.muted b{color:var(--bt-subtle);font-weight:500}
+.bt-avatar{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:var(--bt-blue);color:#fff;font-size:12px;font-weight:700}
+.bt-avatar.ghost{background:transparent;border:1px dashed var(--bt-rule);color:var(--bt-subtle)}
+.bt-avatar.sm{width:26px;height:26px;font-size:10.5px;background:var(--bt-chrome);color:#fff}
+@media (max-width:520px){ .bt-login-col h1{font-size:32px} }
+
+/* sign-in */
+
+
+
+
+
+
+
+.bt-or::before,.bt-or::after{content:'';flex:1;height:1px;background:var(--bt-rule)}
+.bt-chooser-h{padding:9px 14px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--bt-subtle);background:var(--bt-chrome-2);border-bottom:1px solid var(--bt-rule-2)}
+.bt-chooser-row{width:100%;display:flex;align-items:center;gap:11px;padding:10px 14px;cursor:pointer;
+  border:0;border-bottom:1px solid var(--bt-rule-2);background:transparent;text-align:left;font-family:inherit}
+.bt-chooser-row:last-child{border-bottom:0}
+.bt-chooser-row:hover{background:var(--bt-rule-2)}
+.bt-chooser-row b{display:block;font-size:12.5px;font-weight:600;color:var(--bt-ink)}
+.bt-chooser-row em{display:block;font-style:normal;font-size:11px;color:var(--bt-subtle)}
+.bt-chooser-row.muted b{color:var(--bt-subtle);font-weight:500}
+.bt-avatar{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:var(--bt-accent);color:var(--bt-on-accent);font-size:11.5px;font-weight:700}
+.bt-avatar.ghost{background:transparent;border:1px dashed var(--bt-rule);color:var(--bt-subtle)}
+.bt-avatar.sm{width:26px;height:26px;font-size:10.5px}
+
+
+
+/* who is signed in */
+.bt-whoami{display:flex;align-items:center;gap:9px;padding-left:11px;margin-left:2px;
+  border-left:1px solid var(--bt-rule)}
+.bt-whoami-t b{display:block;font-size:11.5px;font-weight:600;line-height:1.25}
+.bt-whoami-t em{display:block;font-style:normal;font-size:10px;color:var(--bt-subtle);line-height:1.25}
+@media (max-width:980px){ .bt-whoami-t{display:none} }
+@media (max-width:820px){ .bt-whoami{display:none} }
+
+/* a parameter card: the field, then its Save */
+.bt-param-row{display:flex;align-items:flex-start;gap:18px}
+.bt-param-row .bt-f{flex:1;max-width:420px}
+.bt-param-row .bt-btn{margin-left:auto;margin-top:21px}
 #bt-app #content-loans .btn-create-fee,
 #bt-app #content-loans .btn-primary,
 #bt-app #content-loans .btn-run,
 #bt-app #content-loans .btn-search{
+  background:var(--bt-accent)!important;border-color:var(--bt-accent)!important;
+  color:var(--bt-on-accent)!important}
+#bt-app #content-loans .fee-pag-num,
+#bt-app #content-loans .li-pag-btn.active,
+#bt-app #content-loans .fee-pag-next{
   background:var(--bt-accent)!important;border-color:var(--bt-accent)!important;
   color:var(--bt-on-accent)!important}
 #bt-app #content-loans .btn-create-fee:hover,
@@ -515,7 +748,7 @@ td.bt-a{text-align:right;white-space:nowrap}
 
 function btOpen() {
   btInjectCss();
-  try { BT.theme = localStorage.getItem(BT_THEME_LS) || 'dark'; } catch (e) { BT.theme = 'dark'; }
+  try { BT.palette = localStorage.getItem(BT_PALETTE_LS) || 'orange'; } catch (e) { BT.palette = 'orange'; }
 
   let app = document.getElementById('bt-app');
   if (!app) {
@@ -530,26 +763,67 @@ function btOpen() {
     BT.collapsed = new Set(raw ? JSON.parse(raw)
       : BT_MENU.filter(g => g.group).map(g => g.group));
   } catch (e) { BT.collapsed = new Set(); }
-  app.setAttribute('data-bt-theme', BT.theme);
+  try { BT.rail = localStorage.getItem(BT_RAIL_LS) === '1'; } catch (e) { BT.rail = false; }
+  app.setAttribute('data-bt-palette', BT.palette);
+  app.addEventListener('click', btClick);
+  app.addEventListener('change', btChange);
+  app.addEventListener('input', btInputLive);
+
+  // Every visit starts at the sign-in window; nothing is remembered between
+  // openings, which is what makes it demonstrable.
+  BT.authed = false; BT.user = null; BT.login = null;
+  app.classList.remove('bt-rail');
+  app.innerHTML = btViewLogin();
+  document.documentElement.style.overflow = 'hidden';
+  return;
+}
+
+function btBuildShell() {
+  const app = document.getElementById('bt-app');
+  if (!app) return;
+  app.classList.toggle('bt-rail', BT.rail);
   app.innerHTML =
     '<nav class="bt-side"><div id="bt-sidebar"></div></nav>' +
     '<div class="bt-main">' +
       '<div class="bt-top" id="bt-top"></div>' +
       '<div class="bt-scroll"><div class="bt-wrap" id="bt-view"></div></div>' +
     '</div>';
-  document.documentElement.style.overflow = 'hidden';
-  btRender();
+}
 
-  app.addEventListener('click', btClick);
-  app.addEventListener('change', btChange);
-  app.addEventListener('input', function (e) {
-    if (e.target.tagName !== 'INPUT' || e.target.type === 'date') return;
-    const hit = btFilterHit(e.target);
-    if (!hit) return;
-    BT.refocus = { sel:'[' + hit.attr + '="' + hit.key + '"]', pos:e.target.selectionStart };
-    hit.apply(hit.key, e.target.value);
-    btRender();
-  });
+function btInputLive(e) {
+  if (e.target.tagName !== 'INPUT' || e.target.type === 'date') return;
+  const hit = btFilterHit(e.target);
+  if (!hit) return;
+  let caret = null;
+  try { caret = e.target.selectionStart; } catch (e2) { caret = null; }
+  BT.refocus = { sel:'[' + hit.attr + '="' + hit.key + '"]', pos:caret };
+  hit.apply(hit.key, e.target.value);
+  if (hit.attr === 'data-bt-lf') { btRenderLogin(); return; }
+  btRender();
+}
+
+/* selectionStart is null on email, number and date inputs. Restoring that puts
+   the caret at the start and reverses typing, so fall back to the end. */
+function btPutCaret(el, pos) {
+  if (typeof pos === 'number' && el.setSelectionRange && el.type !== 'date') {
+    try { el.setSelectionRange(pos, pos); return; } catch (e) { /* does not apply */ }
+  }
+  try { const v = el.value; el.value = ''; el.value = v; } catch (e) { /* read-only */ }
+}
+
+/* The login window has no sidebar or top bar, so it re-renders on its own. */
+function btRenderLogin() {
+  const app = document.getElementById('bt-app');
+  if (!app) return;
+  const act = document.activeElement;
+  const key = act && act.getAttribute ? act.getAttribute('data-bt-lf') : null;
+  let pos = null;
+  try { pos = key ? act.selectionStart : null; } catch (e) { pos = null; }
+  app.innerHTML = btViewLogin();
+  if (key) {
+    const el = app.querySelector('[data-bt-lf="' + key + '"]');
+    if (el) { el.focus(); btPutCaret(el, pos); }
+  }
 }
 
 function btClose() {
@@ -559,12 +833,26 @@ function btClose() {
   document.documentElement.style.overflow = '';
 }
 
-function btSetTheme(t) {
-  BT.theme = t;
+function btSetPalette(id) {
+  BT.palette = id;
+  BT.palMenu = false;
   const app = document.getElementById('bt-app');
-  if (app) app.setAttribute('data-bt-theme', t);
-  try { localStorage.setItem(BT_THEME_LS, t); } catch (e) { /* blocked */ }
-  btRender();
+  if (app) app.setAttribute('data-bt-palette', id);
+  try { localStorage.setItem(BT_PALETTE_LS, id); } catch (e) { /* blocked */ }
+  if (BT.authed) btRender(); else btRenderLogin();
+}
+
+function btPaletteMenu() {
+  if (!BT.palMenu) return '';
+  return '<div class="bt-pal-menu"><div class="bt-pal-h">Account opening palette</div>' +
+    BT_PALETTES.map(p =>
+      '<button class="bt-pal-row' + (BT.palette === p.id ? ' on' : '') +
+        '" data-bt-pal="' + p.id + '">' +
+        '<span class="bt-pal-dot"></span>' +
+        '<span class="bt-pal-sw" style="background:' + p.ctx +
+          ';box-shadow:inset 9px 0 0 ' + p.menu + '"></span>' +
+        '<span>' + btEsc(p.name) + '</span>' +
+      '</button>').join('') + '</div>';
 }
 
 function btToast(msg, bad) {
@@ -629,11 +917,16 @@ function btMountLoans(def) {
 /* ── render ──────────────────────────────────────────────────────────────── */
 
 function btRender() {
+  if (!BT.authed) { btRenderLogin(); return; }
+  if (!document.getElementById('bt-sidebar')) btBuildShell();
   btReleaseLoans();
   const side = document.getElementById('bt-sidebar');
   const top  = document.getElementById('bt-top');
   const view = document.getElementById('bt-view');
   if (!side || !top || !view) return;
+
+  const appEl = document.getElementById('bt-app');
+  if (appEl) appEl.classList.toggle('bt-rail', BT.rail);
 
   /* sidebar */
   const at = BT_PARENT[BT.section] || BT.section;
@@ -661,28 +954,54 @@ function btRender() {
   });
   side.innerHTML =
     '<div class="bt-brand">' +
-      '<div class="bt-logo" title="Logo placeholder">B</div>' +
+      '<div class="bt-logo" title="Logo placeholder">' + BT_MARK + '</div>' +
       '<div class="bt-brand-t"><b>Bancatola</b><span>core banking</span></div>' +
     '</div>' +
     '<div class="bt-nav">' + nav + '</div>' +
-    '<div class="bt-back" data-bt-close="1">&larr; Back to CoreBanking Suite</div>';
+    '<div class="bt-back" data-bt-close="1" title="Back to CoreBanking Suite">&larr;<span class="bt-backlabel"> Back to CoreBanking Suite</span></div>';
 
   /* top bar */
   const t = BT_TITLES[BT.section] || [btLabel(BT.section), ''];
+  const railIcon = BT.rail
+    ? '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">' +
+      '<rect x="1.5" y="2.5" width="13" height="11" rx="2"/><line x1="6" y1="2.5" x2="6" y2="13.5"/>' +
+      '<path d="M9 6.5 L11 8 L9 9.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">' +
+      '<rect x="1.5" y="2.5" width="13" height="11" rx="2"/><line x1="6" y1="2.5" x2="6" y2="13.5"/>' +
+      '<path d="M11 6.5 L9 8 L11 9.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   top.innerHTML =
     '<button class="bt-burger" data-bt-burger="1">&#9776;</button>' +
+    '<button class="bt-rail-btn" data-bt-rail="1" title="' +
+      (BT.rail ? 'Expand the menu' : 'Collapse the menu') + '" aria-label="' +
+      (BT.rail ? 'Expand the menu' : 'Collapse the menu') + '">' + railIcon + '</button>' +
     '<span class="bt-crumb">Bancatola / <b>' + btEsc(t[0]) + '</b></span>' +
     '<span class="bt-pill">MOCKUP</span>' +
     '<div class="bt-sp">' +
-      '<div class="bt-theme">' +
-        '<button data-bt-theme-set="dark"' + (BT.theme === 'dark' ? ' class="on"' : '') + '>Ember</button>' +
-        '<button data-bt-theme-set="light"' + (BT.theme === 'light' ? ' class="on"' : '') + '>Peach</button>' +
-      '</div>' +
+      '<div class="bt-pal-wrap"><button class="bt-pal-btn" data-bt-palmenu="1" title="' +
+        btEsc(btPaletteName(BT.palette)) + '" aria-label="Choose a palette">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M12 21a9 9 0 1 1 9-9c0 1.7-1.3 3-3 3h-1.5a2 2 0 0 0-1.4 3.4A2 2 0 0 1 12 21Z"/>' +
+        '<circle cx="7.5" cy="12" r="1.1" fill="currentColor"/>' +
+        '<circle cx="10" cy="7.8" r="1.1" fill="currentColor"/>' +
+        '<circle cx="15" cy="8.2" r="1.1" fill="currentColor"/></svg></button>' +
+        btPaletteMenu() + '</div>' +
       (BT.section === 'bt-accounts'
         ? '<button class="bt-btn pri" data-bt-act="new-account">Open account</button>' : '') +
+      (BT.user
+        ? '<div class="bt-whoami"><span class="bt-avatar sm">' + btEsc(BT.user.initials) + '</span>' +
+          '<span class="bt-whoami-t"><b>' + btEsc(BT.user.name) + '</b>' +
+          '<em>' + btEsc(BT.user.email) + '</em></span>' +
+          '<button class="bt-btn sm" data-bt-act="auth-signout">Sign out</button></div>'
+        : '') +
     '</div>';
 
   /* body */
+  BT.group = '';
+  BT_MENU.forEach(sec => sec.items.forEach(it => {
+    if (it.id === at && sec.group) BT.group = sec.group;
+  }));
+
   const loan = BT_LOAN_SECTIONS[BT.section];
   if (loan) { btMountLoans(loan); return; }
   const app2 = document.getElementById('bt-app');
@@ -692,14 +1011,19 @@ function btRender() {
 
   // A filter re-renders the whole view, which would otherwise drop the caret
   // out of the box being typed in.
+  // The source design puts a coloured eyebrow over every page title; adding it
+  // here rather than in each view keeps the screens themselves untouched.
+  const head = view.querySelector('.bt-h > div:first-child');
+  if (head && !head.querySelector('.bt-eyebrow') && head.querySelector('h1')) {
+    const eb = document.createElement('div');
+    eb.className = 'bt-eyebrow';
+    eb.textContent = 'BANCATOLA' + (BT.group ? ' \u00B7 ' + BT.group.toUpperCase() : '');
+    head.insertBefore(eb, head.firstChild);
+  }
+
   if (BT.refocus) {
     const el = view.querySelector(BT.refocus.sel);
-    if (el) {
-      el.focus();
-      if (el.setSelectionRange && el.type !== 'date') {
-        try { el.setSelectionRange(BT.refocus.pos, BT.refocus.pos); } catch (e) { /* not text */ }
-      }
-    }
+    if (el) { el.focus(); btPutCaret(el, BT.refocus.pos); }
     BT.refocus = null;
   }
 }
@@ -977,8 +1301,71 @@ function btValidateAccount(d) {
 /* ── events ──────────────────────────────────────────────────────────────── */
 
 function btClick(e) {
-  const el = e.target.closest('[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
+  if (BT.palMenu && !e.target.closest('.bt-pal-wrap')) { BT.palMenu = false; btRender(); }
+  const el = e.target.closest('[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
   if (!el) return;
+
+  if (el.hasAttribute('data-bt-orgext')) {
+    BT.orgFilter.byExt = el.checked; btRender(); return;
+  }
+  const ccySel = el.getAttribute('data-bt-ccysel');
+  if (ccySel) {
+    const id = Number(ccySel), d = BT.orgDraft;
+    const i = d.currencies.indexOf(id);
+    if (i >= 0) { d.currencies.splice(i, 1); if (String(d.baseCurrency) === ccySel) d.baseCurrency = null; }
+    else d.currencies.push(id);
+    btRender(); return;
+  }
+  const ccyBase = el.getAttribute('data-bt-ccybase');
+  if (ccyBase) { BT.orgDraft.baseCurrency = Number(ccyBase); btRender(); return; }
+
+  const orgEdit = el.getAttribute('data-bt-orgedit');
+  if (orgEdit) {
+    e.preventDefault();
+    BT.orgDraft = JSON.parse(JSON.stringify(btOrg(orgEdit)));
+    BT.branchDraft = null; BT.uaDraft = null;
+    BT.section = 'bt-gs-org-form'; btRender();
+    const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0;
+    return;
+  }
+  const orgDel = el.getAttribute('data-bt-orgdel');
+  if (orgDel) {
+    if (!el.classList.contains('arm')) { el.classList.add('arm'); el.textContent = 'Confirm'; return; }
+    const list = btOrgs().filter(o => String(o.id) !== String(orgDel));
+    btSave(BT_ORG_KEY, list); btToast('Organization deleted'); btRender(); return;
+  }
+  const brDel = el.getAttribute('data-bt-brdel');
+  if (brDel) {
+    BT.orgDraft.branches = BT.orgDraft.branches.filter(b => String(b.id) !== String(brDel));
+    btRender(); return;
+  }
+  const uaDel = el.getAttribute('data-bt-uadel');
+  if (uaDel) { BT.orgDraft.assignments.splice(Number(uaDel), 1); btRender(); return; }
+
+  const ccyEdit = el.getAttribute('data-bt-ccyedit');
+  if (ccyEdit) {
+    e.preventDefault();
+    BT.ccyDraft = JSON.parse(JSON.stringify(btCcy(ccyEdit)));
+    BT.section = 'bt-gs-ccy-form'; btRender();
+    const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0;
+    return;
+  }
+  const ccyDel = el.getAttribute('data-bt-ccydel');
+  if (ccyDel) {
+    if (!el.classList.contains('arm')) { el.classList.add('arm'); el.textContent = 'Confirm'; return; }
+    const inUse = btOrgs().some(o => (o.currencies || []).indexOf(Number(ccyDel)) >= 0);
+    if (inUse) { btToast('An organization has selected this currency \u2014 deselect it first', true);
+                 el.classList.remove('arm'); el.textContent = 'Delete'; return; }
+    btSave(BT_CCY_KEY, btCurrencies().filter(c => String(c.id) !== String(ccyDel)));
+    btToast('Currency deleted'); btRender(); return;
+  }
+
+  const gacct = el.getAttribute('data-bt-gacct');
+  if (gacct) {
+    const a = BT_GOOGLE_ACCOUNTS.find(x => x.email === gacct);
+    if (a) btSignIn(a);
+    return;
+  }
 
   const cust = el.getAttribute('data-bt-cust');
   if (cust) { e.preventDefault(); BT.custId = cust; BT.section = 'bt-cust-detail'; btRender();
@@ -998,6 +1385,15 @@ function btClick(e) {
   if (el.hasAttribute('data-bt-burger')) {
     document.getElementById('bt-app').classList.toggle('bt-open'); return;
   }
+  if (el.hasAttribute('data-bt-rail')) {
+    BT.rail = !BT.rail;
+    try { localStorage.setItem(BT_RAIL_LS, BT.rail ? '1' : '0'); } catch (e) { /* blocked */ }
+    const app = document.getElementById('bt-app');
+    if (app) app.classList.toggle('bt-rail', BT.rail);
+    btRender();
+    return;
+  }
+
   const grp = el.getAttribute('data-bt-grp');
   if (grp) {
     if (BT.collapsed.has(grp)) BT.collapsed.delete(grp); else BT.collapsed.add(grp);
@@ -1008,8 +1404,11 @@ function btClick(e) {
 
   if (el.hasAttribute('data-bt-close')) { btClose(); return; }
 
-  const theme = el.getAttribute('data-bt-theme-set');
-  if (theme) { btSetTheme(theme); return; }
+  if (el.hasAttribute('data-bt-palmenu')) {
+    BT.palMenu = !BT.palMenu; btRender(); return;
+  }
+  const pal = el.getAttribute('data-bt-pal');
+  if (pal) { btSetPalette(pal); return; }
 
   const go = el.getAttribute('data-bt-go');
   if (go) {
@@ -1068,6 +1467,55 @@ function btClick(e) {
                                    BT.manual.pick = ''; btRender(); return; }
   if (act === 'manual-run')      { btManualRun(); return; }
 
+  if (act === 'auth-signin') {
+    const st = BT.login || {};
+    if (!String(st.email || '').trim()) { st.err = 'Enter an e-mail address.'; btRenderLogin(); return; }
+    const name = st.email.split('@')[0].replace(/[._-]+/g, ' ')
+      .replace(/\b\w/g, c => c.toUpperCase());
+    btSignIn({ name, email:st.email.trim(),
+               initials:name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() });
+    return;
+  }
+  if (act === 'auth-google')        { BT.login = BT.login || { email:'', password:'', err:'' };
+                                      BT.login.chooser = true; btRenderLogin(); return; }
+  if (act === 'auth-sso')    { btToast('Single sign-on is not wired up in this mockup'); return; }
+  if (act === 'auth-forgot') { btToast('Password reset is not wired up in this mockup'); return; }
+  if (act === 'auth-create') { btToast('Account creation is not wired up in this mockup'); return; }
+  if (act === 'auth-google-cancel') { BT.login.chooser = false; btRenderLogin(); return; }
+  if (act === 'auth-signout')       { btSignOut(); return; }
+
+  if (act === 'param-save-date')    { btSaveParam('batchDate', 'Batch date'); return; }
+  if (act === 'param-save-zero')    { btSaveParam('allowZero', 'Setting'); return; }
+
+  if (act === 'org-add')    { BT.orgDraft = btBlankOrg(); BT.branchDraft = null; BT.uaDraft = null;
+                              BT.section = 'bt-gs-org-form'; btRender(); return; }
+  if (act === 'org-cancel') { BT.orgDraft = null; BT.section = 'bt-gs-org'; btRender(); return; }
+  if (act === 'org-reset')  { const cur = BT.orgDraft.id ? btOrg(BT.orgDraft.id) : null;
+                              BT.orgDraft = cur ? JSON.parse(JSON.stringify(cur)) : btBlankOrg();
+                              BT.branchDraft = null; BT.uaDraft = null; btRender();
+                              btToast('Reset to the saved version'); return; }
+  if (act === 'org-save')   { btSaveOrg(); return; }
+  if (act === 'br-add')     { BT.branchDraft = BT.branchDraft ? null
+                                : { name:'', code:'', city:'', country:'', postalCode:'', status:'Active' };
+                              btRender(); return; }
+  if (act === 'br-save')    { const b = BT.branchDraft;
+                              if (!String(b.name).trim() || !String(b.code).trim()) {
+                                btToast('A branch needs a name and a code', true); return; }
+                              b.id = BT.orgDraft.branches.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+                              BT.orgDraft.branches.push(b); BT.branchDraft = null;
+                              btRender(); btToast('Branch added \u2014 not saved until you update the organization');
+                              return; }
+  if (act === 'ua-add')     { const a = BT.uaDraft;
+                              BT.orgDraft.assignments.push({ user:a.user, branch:a.branch || '—', role:a.role });
+                              BT.uaDraft = { user:'', branch:'', role:'' }; btRender(); return; }
+
+  if (act === 'ccy-add')    { BT.ccyDraft = btBlankCcy(); BT.section = 'bt-gs-ccy-form'; btRender(); return; }
+  if (act === 'ccy-cancel') { BT.ccyDraft = null; BT.section = 'bt-gs-ccy'; btRender(); return; }
+  if (act === 'ccy-reset')  { const cur = BT.ccyDraft.id ? btCcy(BT.ccyDraft.id) : null;
+                              BT.ccyDraft = cur ? JSON.parse(JSON.stringify(cur)) : btBlankCcy();
+                              btRender(); btToast('Reset to the saved version'); return; }
+  if (act === 'ccy-save')   { btSaveCcy(); return; }
+
   if (act === 'save-account') {
     const d = BT.draft;
     const err = btValidateAccount(d);
@@ -1123,12 +1571,68 @@ function btManualRun() {
   btToast(d.job + ' ran over ' + scoped + (scoped === 1 ? ' account' : ' accounts'));
 }
 
+function btStamp() {
+  const n = new Date(), pad = x => String(x).padStart(2, '0');
+  return pad(n.getDate()) + '.' + pad(n.getMonth() + 1) + '.' + n.getFullYear() + ' ' +
+         pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds());
+}
+
+function btSaveOrg() {
+  const d = BT.orgDraft;
+  const err = btValidateOrg(d);
+  const box = document.getElementById('bt-org-err');
+  if (err) { if (box) box.textContent = err;
+             const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0; return; }
+  const list = btOrgs();
+  if (d.id) {
+    d.audit.updatedAt = btStamp(); d.audit.updatedBy = 's.stanic';
+    const i = list.findIndex(o => String(o.id) === String(d.id));
+    if (i >= 0) list[i] = d;
+  } else {
+    d.id = list.reduce((m, o) => Math.max(m, o.id), 0) + 1;
+    d.audit.createdAt = btStamp(); d.audit.createdBy = 's.stanic';
+    list.push(d);
+  }
+  btSave(BT_ORG_KEY, list);
+  BT.orgDraft = null; BT.branchDraft = null; BT.uaDraft = null;
+  BT.section = 'bt-gs-org'; btRender();
+  btToast('Organization saved');
+}
+
+function btSaveCcy() {
+  const d = BT.ccyDraft;
+  const err = btValidateCcy(d);
+  const box = document.getElementById('bt-ccy-err');
+  if (err) { if (box) box.textContent = err; return; }
+  d.code = String(d.code).trim().toUpperCase();
+  d.minorUnit = Number(d.minorUnit);
+  const list = btCurrencies();
+  if (d.id) {
+    const i = list.findIndex(c => String(c.id) === String(d.id));
+    if (i >= 0) list[i] = d;
+  } else {
+    d.id = list.reduce((m, c) => Math.max(m, c.id), 0) + 1;
+    d.createdAt = btStamp().slice(0, 10);
+    list.push(d);
+  }
+  btSave(BT_CCY_KEY, list);
+  BT.ccyDraft = null; BT.section = 'bt-gs-ccy'; btRender();
+  btToast('Currency saved');
+}
+
 /* Filter state, one handler per screen's prefix. */
 const BT_FILTERS = {
   'data-bt-cf': function (k, v) { BT.custFilter = Object.assign({ q:'', type:'', risk:'', emp:'' }, BT.custFilter); BT.custFilter[k] = v; },
   'data-bt-jf': function (k, v) { if (k === 'q') BT.jobQ = v; else BT.jobDep = v; },
   'data-bt-sf': function (k, v) { if (k === 'q') BT.schedQ = v; else if (k === 'scope') BT.schedScope = v; else BT.schedStatus = v; },
   'data-bt-rf': function (k, v) { BT.runFilter = Object.assign({ q:'', status:'', from:'', to:'' }, BT.runFilter); BT.runFilter[k] = v; },
+  'data-bt-lf': function (k, v) { BT.login = BT.login || { email:'', password:'', chooser:false, err:'' }; BT.login[k] = v; },
+  'data-bt-pf': function (k, v) { BT.params[k] = v; },
+  'data-bt-gf': function (k, v) { BT.orgFilter = BT.orgFilter || { q:'', byExt:false, status:'' }; BT.orgFilter[k] = v; },
+  'data-bt-of': function (k, v) { BT.orgDraft[k] = v; },
+  'data-bt-bf': function (k, v) { BT.branchDraft[k] = v; },
+  'data-bt-uaf':function (k, v) { BT.uaDraft[k] = v; },
+  'data-bt-cyf':function (k, v) { BT.ccyDraft[k] = v; },
   'data-bt-mf': function (k, v) { BT.manual = BT.manual || { job:BT_JOBS[1].name, productId:'', date:btToday(), accounts:[], pick:'' };
                                   BT.manual[k] = v;
                                   if (k === 'productId') { BT.manual.accounts = []; BT.manual.pick = ''; } }
@@ -1148,7 +1652,9 @@ function btChange(e) {
     // Text boxes are already handled live by the input listener, which also
     // puts the caret back; a change on blur here would re-render and steal it.
     if (e.target.tagName === 'INPUT' && e.target.type !== 'date') return;
-    hit.apply(hit.key, e.target.value); btRender(); return;
+    hit.apply(hit.key, e.target.value);
+    if (hit.attr === 'data-bt-lf') { btRenderLogin(); return; }
+    btRender(); return;
   }
   const k = e.target.getAttribute('data-bt-d');
   if (!k || !BT.draft) return;
@@ -1770,6 +2276,557 @@ function btViewRunDetail() {
   return h + '</tbody></table></div></div>';
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   Global settings — Organizations and Currency definition
+
+   The suite renders both LISTS (loans.js gs-organisations / gs-currency) but
+   its Add and Edit actions are alert() stubs, so there is nothing to borrow
+   for the forms. Both screens are therefore native here, list and form, and
+   they persist through CBStore like the rest of Bancatola.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const BT_ORG_KEY = 'bancatola.orgs';
+const BT_CCY_KEY = 'bancatola.currencies';
+
+const BT_ROLES = ['SystemAdmin', 'OrganizationAdmin', 'BranchAdmin', 'Operator', 'Auditor'];
+const BT_USERS = ['sasa.stanic@sideros.hr', 'm.horvat@bancatola.hr', 'i.maric@bancatola.hr',
+                  'd.pavic@bancatola.hr', 'api.batch@bancatola.hr'];
+
+/* ── seeds ───────────────────────────────────────────────────────────────── */
+
+function btSeedCurrencies() {
+  const c = (id, name, code, num, minor, type) =>
+    ({ id, name, code, numericCode:num, symbol:'', minorUnit:minor,
+       type, status:'Active', createdAt:'18.06.2026' });
+  return [
+    c(1,'US Dollar','USD','840',2,'Fiat'),
+    c(2,'Euro','EUR','978',2,'Fiat'),
+    c(3,'British Pound Sterling','GBP','826',2,'Fiat'),
+    c(4,'Japanese Yen','JPY','392',0,'Fiat'),
+    c(5,'Bahraini Dinar','BHD','048',3,'Fiat')
+  ];
+}
+const btCurrencies = () => btStore(BT_CCY_KEY, btSeedCurrencies);
+
+function btSeedOrgs() {
+  return [
+    { id:1, name:'Bancatola', externalId:'bancatola', status:'Active', batchDate:'2026-11-15',
+      currencies:[2,1,3], baseCurrency:2,
+      branches:[
+        { id:1, name:'Zagreb Centar', code:'BT-ZG1', city:'Zagreb',  country:'HR', postalCode:'10000', status:'Active' },
+        { id:2, name:'Split Riva',    code:'BT-ST1', city:'Split',   country:'HR', postalCode:'21000', status:'Active' }
+      ],
+      assignments:[
+        { user:'sasa.stanic@sideros.hr',   branch:'—',             role:'SystemAdmin' },
+        { user:'m.horvat@bancatola.hr',    branch:'Zagreb Centar', role:'OrganizationAdmin' },
+        { user:'i.maric@bancatola.hr',     branch:'Split Riva',    role:'BranchAdmin' },
+        { user:'api.batch@bancatola.hr',   branch:'—',             role:'Operator' }
+      ],
+      audit:{ createdAt:'18.06.2026 11:55:32', createdBy:'seed',
+              updatedAt:'15.11.2026 09:14:02', updatedBy:'s.stanic', deletedAt:'—', deletedBy:'—' } },
+    { id:2, name:'Nova Credit', externalId:'nova-credit', status:'Active', batchDate:'2026-11-15',
+      currencies:[2], baseCurrency:2,
+      branches:[ { id:1, name:'Nova HQ', code:'NC-HQ', city:'Rijeka', country:'HR', postalCode:'51000', status:'Active' } ],
+      assignments:[ { user:'d.pavic@bancatola.hr', branch:'—', role:'OrganizationAdmin' } ],
+      audit:{ createdAt:'02.09.2026 14:20:10', createdBy:'seed',
+              updatedAt:'—', updatedBy:'—', deletedAt:'—', deletedBy:'—' } }
+  ];
+}
+const btOrgs = () => btStore(BT_ORG_KEY, btSeedOrgs);
+
+const btOrg = id => btOrgs().find(o => String(o.id) === String(id)) || null;
+const btCcy = id => btCurrencies().find(c => String(c.id) === String(id)) || null;
+
+/* ── shared form chrome ──────────────────────────────────────────────────── */
+
+function btFormHead(title, sub, backSection, buttons) {
+  return '<div class="bt-h"><div>' +
+    '<button class="bt-btn sm" data-bt-go="' + backSection + '" style="margin-bottom:9px">&larr; Back</button>' +
+    '<h1>' + btEsc(title) + '</h1><p>' + btEsc(sub) + '</p></div>' +
+    '<div class="bt-sp">' + buttons + '</div></div>';
+}
+
+function btInput(attr, key, label, value, opts) {
+  opts = opts || {};
+  return '<div class="bt-f' + (opts.wide ? ' wide' : '') + '"><label>' + btEsc(label) + '</label>' +
+    '<input type="' + (opts.type || 'text') + '" ' + attr + '="' + key + '"' +
+      (opts.step ? ' step="' + opts.step + '"' : '') +
+      (opts.min !== undefined ? ' min="' + opts.min + '"' : '') +
+      ' value="' + btEsc(value == null ? '' : value) + '"' +
+      (opts.placeholder ? ' placeholder="' + btEsc(opts.placeholder) + '"' : '') +
+      (opts.disabled ? ' disabled' : '') + '>' +
+    (opts.hint ? '<span class="hint">' + opts.hint + '</span>' : '') + '</div>';
+}
+
+function btSelect(attr, key, label, value, options, opts) {
+  opts = opts || {};
+  return '<div class="bt-f' + (opts.wide ? ' wide' : '') + '"><label>' + btEsc(label) + '</label>' +
+    '<select ' + attr + '="' + key + '"' + (opts.disabled ? ' disabled' : '') + '>' +
+    (opts.blank ? '<option value="">' + btEsc(opts.blank) + '</option>' : '') +
+    options.map(o => {
+      const v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o;
+      return '<option value="' + btEsc(v) + '"' + (String(value) === String(v) ? ' selected' : '') +
+             '>' + btEsc(l) + '</option>';
+    }).join('') + '</select>' +
+    (opts.hint ? '<span class="hint">' + opts.hint + '</span>' : '') + '</div>';
+}
+
+function btReadonly(label, value) {
+  return '<div class="bt-f"><label>' + btEsc(label) + '</label>' +
+    '<input type="text" value="' + btEsc(value || '—') + '" disabled></div>';
+}
+
+/* ── Organizations: list ─────────────────────────────────────────────────── */
+
+function btViewOrgs() {
+  const all = btOrgs();
+  const f = BT.orgFilter || (BT.orgFilter = { q:'', byExt:false, status:'' });
+  const rows = all.filter(o =>
+    (!f.q || (f.byExt ? o.externalId : o.name).toLowerCase().includes(f.q.toLowerCase())) &&
+    (!f.status || o.status === f.status));
+
+  let h = '<div class="bt-h"><div><h1>Organizations</h1>' +
+    '<p>Manage organizations and their branches. The organization owns the currencies it may ' +
+    'transact in and the base currency its reporting is expressed in.</p></div>' +
+    '<div class="bt-sp"><button class="bt-btn pri" data-bt-act="org-add">+ Add Organization</button></div></div>';
+
+  h += '<div class="bt-card"><div class="bt-cb"><div class="bt-g">' +
+    '<div class="bt-f"><label>Search</label>' +
+      '<input type="text" data-bt-gf="q" value="' + btEsc(f.q) + '" placeholder="' +
+      (f.byExt ? 'Search by external ID…' : 'Search by name…') + '"></div>' +
+    '<div class="bt-f"><label>Search by external ID</label>' +
+      '<label style="display:flex;align-items:center;gap:8px;font-weight:400;font-size:12.5px;padding-top:6px">' +
+      '<input type="checkbox" data-bt-orgext="1"' + (f.byExt ? ' checked' : '') +
+      ' style="width:auto"> match the external ID instead of the name</label></div>' +
+    btSelect('data-bt-gf', 'status', 'Status', f.status, ['Active','Inactive'], { blank:'All statuses' }) +
+    '</div></div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Organizations</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">organizations</span></div>';
+  if (!rows.length) return h + '<div class="bt-empty"><b>No organizations found</b><p>Clear the filters above.</p></div></div>';
+
+  h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+    '<th>Name</th><th>External ID</th><th>Status</th><th>Currencies</th><th>Branches</th><th></th>' +
+    '</tr></thead><tbody>';
+  rows.forEach(o => {
+    h += '<tr>' +
+      '<td style="font-weight:500"><a href="#" data-bt-orgedit="' + o.id +
+        '" style="color:var(--bt-accent-ink);font-weight:600;text-decoration:none">' + btEsc(o.name) + '</a></td>' +
+      '<td class="bt-m" style="color:var(--bt-subtle)">' + btEsc(o.externalId) + '</td>' +
+      '<td><span class="bt-tag ' + (o.status === 'Active' ? 'active' : 'dormant') + '">' + o.status.toUpperCase() + '</span></td>' +
+      '<td class="bt-m">' + btEsc((o.currencies || []).map(id => { const c = btCcy(id); return c ? c.code : '?'; }).join(' ') || '—') + '</td>' +
+      '<td>' + (o.branches || []).length + ' branch' + ((o.branches || []).length === 1 ? '' : 'es') + '</td>' +
+      '<td class="bt-a">' +
+        '<button class="bt-btn sm" data-bt-orgedit="' + o.id + '">Edit</button> ' +
+        '<button class="bt-btn sm danger" data-bt-orgdel="' + o.id + '">Delete</button></td>' +
+      '</tr>';
+  });
+  h += '</tbody></table></div>' +
+    '<div class="bt-cb" style="border-top:1px solid var(--bt-rule);display:flex;align-items:center">' +
+    '<span style="font-size:12px;color:var(--bt-subtle)">Showing 1-' + rows.length + ' of ' + rows.length + ' results</span>' +
+    '<div class="bt-sp"><button class="bt-btn sm" disabled>Previous</button> ' +
+    '<button class="bt-btn sm pri">1</button> ' +
+    '<button class="bt-btn sm" disabled>Next</button></div></div>';
+  return h + '</div>';
+}
+
+/* ── Organizations: add / edit ───────────────────────────────────────────── */
+
+function btBlankOrg() {
+  return { id:null, name:'', externalId:'', status:'Active', batchDate:'',
+           currencies:[], baseCurrency:null, branches:[], assignments:[],
+           audit:{ createdAt:'—', createdBy:'—', updatedAt:'—', updatedBy:'—', deletedAt:'—', deletedBy:'—' } };
+}
+
+function btViewOrgForm() {
+  const d = BT.orgDraft || (BT.orgDraft = btBlankOrg());
+  const isNew = !d.id;
+  const ccys = btCurrencies();
+
+  let h = btFormHead(isNew ? 'Add Organization' : 'Edit Organization',
+    'Configure organization settings', 'bt-gs-org',
+    '<button class="bt-btn" data-bt-act="org-cancel">Cancel</button>' +
+    '<button class="bt-btn" data-bt-act="org-reset">Reset</button>' +
+    '<button class="bt-btn pri" data-bt-act="org-save">' + (isNew ? 'Save' : 'Update') + '</button>');
+
+  /* details */
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Organization details</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">organizations</span></div>' +
+    '<div class="bt-cb"><div class="bt-g">' +
+      btInput('data-bt-of', 'name', 'Name', d.name, { placeholder:'e.g. Bancatola' }) +
+      btInput('data-bt-of', 'externalId', 'External ID', d.externalId, { placeholder:'Optional ID from external system' }) +
+      btSelect('data-bt-of', 'status', 'Status', d.status, ['Active','Inactive']) +
+      btInput('data-bt-of', 'batchDate', 'Batch date', d.batchDate, { type:'date',
+        hint:'The organization’s own operational date. Jobs run against this, not the wall clock.' }) +
+    '</div></div><div class="bt-err" id="bt-org-err"></div></div>';
+
+  /* currencies */
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Currencies</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle)">' + (d.currencies || []).length +
+    ' selected &middot; one is the base</span></div>' +
+    '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+    '<th>Name</th><th>Code</th><th>Numeric code</th><th>Symbol</th><th>Minor unit exponent</th>' +
+    '<th>Currency type</th><th>Created at</th><th>Select</th><th>Base currency</th>' +
+    '</tr></thead><tbody>';
+  ccys.forEach(c => {
+    const on = (d.currencies || []).indexOf(c.id) >= 0;
+    h += '<tr>' +
+      '<td style="font-weight:500">' + btEsc(c.name) + '</td>' +
+      '<td class="bt-m">' + btEsc(c.code) + '</td>' +
+      '<td class="bt-m">' + btEsc(c.numericCode) + '</td>' +
+      '<td>' + btEsc(c.symbol || '—') + '</td>' +
+      '<td class="bt-n">' + c.minorUnit + '</td>' +
+      '<td>' + btEsc(c.type) + ' Currency</td>' +
+      '<td class="bt-m" style="color:var(--bt-subtle)">' + btEsc(c.createdAt) + '</td>' +
+      '<td><input type="checkbox" data-bt-ccysel="' + c.id + '"' + (on ? ' checked' : '') + ' style="width:auto"></td>' +
+      '<td><input type="radio" name="bt-base-ccy" data-bt-ccybase="' + c.id + '"' +
+        (String(d.baseCurrency) === String(c.id) ? ' checked' : '') +
+        (on ? '' : ' disabled') + ' style="width:auto"></td>' +
+      '</tr>';
+  });
+  h += '</tbody></table></div>' +
+    '<div class="bt-cb" style="border-top:1px solid var(--bt-rule);font-size:11.5px;color:var(--bt-subtle);line-height:1.6">' +
+    'A currency has to be selected before it can be the base. Clearing the base currency’s ' +
+    'selection clears the base with it.</div></div>';
+
+  if (isNew) {
+    h += '<div class="bt-card"><div class="bt-empty"><b>Branches, users and audit</b>' +
+      '<p>These appear once the organization exists — a branch needs an organization to belong to.</p></div></div>';
+    return h;
+  }
+
+  /* branches */
+  const bd = BT.branchDraft;
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Branches</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle)">Manage branches for this organization</span>' +
+    '<div class="bt-sp"><button class="bt-btn' + (bd ? '' : ' pri') + '" data-bt-act="br-add">' +
+      (bd ? 'Cancel' : '+ Add Branch') + '</button></div></div>';
+
+  if (bd) {
+    h += '<div class="bt-cb" style="border-bottom:1px solid var(--bt-rule-2)"><div class="bt-g">' +
+      btInput('data-bt-bf', 'name', 'Branch name', bd.name, { placeholder:'e.g. Zagreb Centar' }) +
+      btInput('data-bt-bf', 'code', 'Branch code', bd.code, { placeholder:'e.g. BT-ZG1' }) +
+      btInput('data-bt-bf', 'city', 'City', bd.city) +
+      btInput('data-bt-bf', 'country', 'Country', bd.country, { placeholder:'HR' }) +
+      btInput('data-bt-bf', 'postalCode', 'Postal code', bd.postalCode) +
+      btSelect('data-bt-bf', 'status', 'Status', bd.status, ['Active','Inactive']) +
+      '</div><div style="margin-top:13px"><button class="bt-btn pri" data-bt-act="br-save">Save branch</button></div>' +
+      '</div>';
+  }
+
+  if (!(d.branches || []).length) {
+    h += '<div class="bt-empty"><b>No branches</b><p>Add the first one above.</p></div></div>';
+  } else {
+    h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+      '<th>Branch name</th><th>Branch code</th><th>City</th><th>Country</th><th>Postal code</th><th>Status</th><th></th>' +
+      '</tr></thead><tbody>';
+    d.branches.forEach(br => {
+      h += '<tr><td style="font-weight:500">' + btEsc(br.name) + '</td>' +
+        '<td class="bt-m">' + btEsc(br.code) + '</td>' +
+        '<td>' + btEsc(br.city || '—') + '</td>' +
+        '<td>' + btEsc(br.country || '—') + '</td>' +
+        '<td class="bt-m">' + btEsc(br.postalCode || '—') + '</td>' +
+        '<td><span class="bt-tag ' + (br.status === 'Active' ? 'active' : 'dormant') + '">' + br.status.toUpperCase() + '</span></td>' +
+        '<td class="bt-a"><button class="bt-btn sm danger" data-bt-brdel="' + br.id + '">Delete</button></td></tr>';
+    });
+    h += '</tbody></table></div></div>';
+  }
+
+  /* user assignments */
+  const ua = BT.uaDraft || (BT.uaDraft = { user:'', branch:'', role:'' });
+  h += '<div class="bt-card"><div class="bt-ch"><h2>User assignments</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle)">Assign users to this organization, optionally scoped to a branch</span></div>' +
+    '<div class="bt-cb" style="border-bottom:1px solid var(--bt-rule-2)"><div class="bt-g">' +
+      btSelect('data-bt-uaf', 'user', 'User', ua.user, BT_USERS, { blank:'Select user…' }) +
+      btSelect('data-bt-uaf', 'branch', 'Branch', ua.branch,
+        (d.branches || []).map(b => b.name), { blank:'Whole organization' }) +
+      btSelect('data-bt-uaf', 'role', 'Role', ua.role, BT_ROLES, { blank:'Select role…' }) +
+      '<div class="bt-f"><label>&nbsp;</label><button class="bt-btn' + (ua.user && ua.role ? ' pri' : '') +
+        '" data-bt-act="ua-add"' + (ua.user && ua.role ? '' : ' disabled') + '>Add assignment</button></div>' +
+    '</div></div>';
+
+  if (!(d.assignments || []).length) {
+    h += '<div class="bt-empty"><b>Nobody assigned</b><p>Nobody can act for this organization yet.</p></div></div>';
+  } else {
+    h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+      '<th>User</th><th>Branch</th><th>Role</th><th></th></tr></thead><tbody>';
+    d.assignments.forEach((a, i) => {
+      h += '<tr><td class="bt-m">' + btEsc(a.user) + '</td>' +
+        '<td>' + btEsc(a.branch || '—') + '</td>' +
+        '<td><span class="bt-tag ' + (a.role === 'SystemAdmin' ? 'term_deposit' : 'current') + '">' + btEsc(a.role) + '</span></td>' +
+        '<td class="bt-a"><button class="bt-btn sm danger" data-bt-uadel="' + i + '">Delete</button></td></tr>';
+    });
+    h += '</tbody></table></div></div>';
+  }
+
+  /* audit */
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Audit trail</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle)">read-only</span></div>' +
+    '<div class="bt-cb"><div class="bt-g">' +
+      btReadonly('Created at', d.audit.createdAt) + btReadonly('Created by', d.audit.createdBy) +
+      btReadonly('Updated at', d.audit.updatedAt) + btReadonly('Updated by', d.audit.updatedBy) +
+      btReadonly('Deleted at', d.audit.deletedAt) + btReadonly('Deleted by', d.audit.deletedBy) +
+    '</div></div></div>';
+
+  return h;
+}
+
+/* ── Currency definition: list ───────────────────────────────────────────── */
+
+function btViewCcys() {
+  const all = btCurrencies();
+  let h = '<div class="bt-h"><div><h1>Currency definition</h1>' +
+    '<p>View and manage currencies. The minor unit exponent is what every amount in that ' +
+    'currency is rounded and stored to — 2 for the euro, 0 for the yen, 3 for the dinar.</p></div>' +
+    '<div class="bt-sp"><button class="bt-btn pri" data-bt-act="ccy-add">+ Add Currency</button></div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Currencies</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">currencies</span></div>';
+  if (!all.length) return h + '<div class="bt-empty"><b>No currencies</b><p>Add the first one.</p></div></div>';
+
+  h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+    '<th>ID</th><th>Name</th><th>Code</th><th>Numeric code</th><th>Symbol</th>' +
+    '<th>Minor unit exponent</th><th>Currency type</th><th>Status</th><th>Created at</th><th></th>' +
+    '</tr></thead><tbody>';
+  all.forEach(c => {
+    h += '<tr><td class="bt-n">' + c.id + '</td>' +
+      '<td style="font-weight:500"><a href="#" data-bt-ccyedit="' + c.id +
+        '" style="color:var(--bt-accent-ink);font-weight:600;text-decoration:none">' + btEsc(c.name) + '</a></td>' +
+      '<td class="bt-m">' + btEsc(c.code) + '</td>' +
+      '<td class="bt-m">' + btEsc(c.numericCode) + '</td>' +
+      '<td>' + btEsc(c.symbol || '—') + '</td>' +
+      '<td class="bt-n">' + c.minorUnit + '</td>' +
+      '<td>' + btEsc(c.type) + ' Currency</td>' +
+      '<td><span class="bt-tag ' + (c.status === 'Active' ? 'active' : 'dormant') + '">' + c.status.toUpperCase() + '</span></td>' +
+      '<td class="bt-m" style="color:var(--bt-subtle)">' + btEsc(c.createdAt) + '</td>' +
+      '<td class="bt-a"><button class="bt-btn sm" data-bt-ccyedit="' + c.id + '">Edit</button> ' +
+        '<button class="bt-btn sm danger" data-bt-ccydel="' + c.id + '">Delete</button></td></tr>';
+  });
+  h += '</tbody></table></div>' +
+    '<div class="bt-cb" style="border-top:1px solid var(--bt-rule);display:flex;align-items:center">' +
+    '<span style="font-size:12px;color:var(--bt-subtle)">Showing 1-' + all.length + ' of ' + all.length + ' results</span>' +
+    '<div class="bt-sp"><button class="bt-btn sm" disabled>Previous</button> ' +
+    '<button class="bt-btn sm pri">1</button> ' +
+    '<button class="bt-btn sm" disabled>Next</button></div></div>';
+  return h + '</div>';
+}
+
+/* ── Currency definition: add / edit ─────────────────────────────────────── */
+
+function btBlankCcy() {
+  return { id:null, name:'', code:'', numericCode:'', symbol:'', minorUnit:2,
+           type:'Fiat', status:'Active', createdAt:'' };
+}
+
+function btViewCcyForm() {
+  const d = BT.ccyDraft || (BT.ccyDraft = btBlankCcy());
+  const isNew = !d.id;
+  const used = (btOrgs().filter(o => (o.currencies || []).indexOf(d.id) >= 0) || []).map(o => o.name);
+
+  let h = btFormHead('Currency definition', 'Configure currency details', 'bt-gs-ccy',
+    '<button class="bt-btn" data-bt-act="ccy-cancel">Cancel</button>' +
+    '<button class="bt-btn" data-bt-act="ccy-reset">Reset</button>' +
+    '<button class="bt-btn pri" data-bt-act="ccy-save">' + (isNew ? 'Save' : 'Update') + '</button>');
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Currency information</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">currencies</span></div>' +
+    '<div class="bt-cb"><div class="bt-g">' +
+      btInput('data-bt-cyf', 'name', 'Name', d.name, { placeholder:'e.g. Euro' }) +
+      btInput('data-bt-cyf', 'code', 'Alpha numeric code (ISO 4217)', d.code, { placeholder:'EUR' }) +
+      btInput('data-bt-cyf', 'numericCode', 'Numeric code (ISO 4217)', d.numericCode, { placeholder:'978' }) +
+      btInput('data-bt-cyf', 'symbol', 'Symbol', d.symbol, { placeholder:'Symbol' }) +
+      btInput('data-bt-cyf', 'minorUnit', 'Minor unit exponent', d.minorUnit, { type:'number', min:0,
+        hint:'Decimal places the currency is held to. Changing it on a live currency rebases every stored amount.' }) +
+      btSelect('data-bt-cyf', 'type', 'Currency type', d.type, ['Fiat','Crypto']) +
+      btSelect('data-bt-cyf', 'status', 'Status', d.status, ['Active','Inactive']) +
+    '</div></div><div class="bt-err" id="bt-ccy-err"></div></div>';
+
+  if (!isNew) {
+    h += '<div class="bt-card"><div class="bt-ch"><h2>Where it is used</h2></div><div class="bt-cb">' +
+      '<div style="font-size:12.5px;color:var(--bt-subtle);line-height:1.6">' +
+      (used.length
+        ? 'Selected by <b style="color:var(--bt-ink)">' + btEsc(used.join(', ')) + '</b>. ' +
+          'Setting it inactive stops new accounts in it; existing balances are unaffected.'
+        : 'No organization has selected this currency, so it can be changed freely.') +
+      '</div></div></div>';
+  }
+  return h;
+}
+
+/* ── validation ──────────────────────────────────────────────────────────── */
+
+function btValidateOrg(d) {
+  if (!String(d.name).trim()) return 'Enter the organization name.';
+  const clash = btOrgs().some(o => o.name.toLowerCase() === String(d.name).trim().toLowerCase() &&
+                                   String(o.id) !== String(d.id));
+  if (clash) return 'Another organization already has that name.';
+  if (d.currencies.length && !d.baseCurrency) return 'Pick which of the selected currencies is the base.';
+  return null;
+}
+
+function btValidateCcy(d) {
+  if (!String(d.name).trim()) return 'Enter the currency name.';
+  if (!/^[A-Za-z]{3}$/.test(String(d.code).trim())) return 'The alpha code is three letters, such as EUR.';
+  if (!/^\d{3}$/.test(String(d.numericCode).trim())) return 'The numeric code is three digits, such as 978.';
+  const n = Number(d.minorUnit);
+  if (!(n >= 0 && n <= 4)) return 'The minor unit exponent is between 0 and 4.';
+  const clash = btCurrencies().some(c => c.code.toUpperCase() === String(d.code).trim().toUpperCase() &&
+                                         String(c.id) !== String(d.id));
+  if (clash) return 'A currency with that code already exists.';
+  return null;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Sign-in, and Local financial parameters
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const BT_PARAM_KEY = 'bancatola.localparams';
+
+/* ── sign-in ─────────────────────────────────────────────────────────────── */
+
+/* Mock directory. A real Google sign-in needs an OAuth client registered
+   against a real origin and a server to exchange the code; neither exists in a
+   file-served mockup, so the Google route opens an account chooser shaped like
+   the real one and signs the chosen identity in locally. Nothing is sent
+   anywhere and no password is checked. */
+const BT_GOOGLE_ACCOUNTS = [
+  { name:'Sasa Stanic',  email:'sasa.stanic@sideros.hr', initials:'SS' },
+  { name:'Marko Horvat', email:'m.horvat@bancatola.hr',  initials:'MH' }
+];
+
+function btViewLogin() {
+  const st = BT.login || (BT.login = { email:'', password:'', chooser:false, err:'' });
+
+  const oauth = (action, mark, label) =>
+    '<button class="bt-oauth" data-bt-act="' + action + '">' +
+      '<span class="bt-oauth-mark">' + mark + '</span>' + label + '</button>';
+
+  let chooser = '';
+  if (st.chooser) {
+    chooser = '<div class="bt-chooser"><div class="bt-chooser-h">Choose an account</div>' +
+      BT_GOOGLE_ACCOUNTS.map(a =>
+        '<button class="bt-chooser-row" data-bt-gacct="' + btEsc(a.email) + '">' +
+          '<span class="bt-avatar">' + btEsc(a.initials) + '</span>' +
+          '<span><b>' + btEsc(a.name) + '</b><em>' + btEsc(a.email) + '</em></span>' +
+        '</button>').join('') +
+      '<button class="bt-chooser-row muted" data-bt-act="auth-google-cancel">' +
+        '<span class="bt-avatar ghost">+</span><span><b>Use another account</b>' +
+        '<em>not wired up in this mockup</em></span></button>' +
+      '</div>';
+  }
+
+  return '' +
+    '<div class="bt-login">' +
+      '<div class="bt-login-top">' +
+        '<span class="bt-login-tile">' + BT_MARK + '</span>' +
+        '<span class="bt-login-word"><b>Banca</b>tola</span>' +
+      '</div>' +
+
+      '<div class="bt-login-mid"><div class="bt-login-col">' +
+        '<h1>Welcome back</h1>' +
+        '<p class="bt-login-sub">Sign in to Bancatola &middot; Accounts &amp; Deposits</p>' +
+
+        (st.err ? '<div class="bt-login-err">' + btEsc(st.err) + '</div>' : '') +
+
+        oauth('auth-google', 'G', 'Continue with Google') +
+        oauth('auth-sso', '\u25C8', 'Continue with single sign-on') +
+        chooser +
+
+        '<div class="bt-or">or continue with email</div>' +
+
+        '<div class="bt-f"><label>Email</label>' +
+          '<input type="text" inputmode="email" data-bt-lf="email" value="' + btEsc(st.email) +
+          '" placeholder="you@example.com" autocomplete="username"></div>' +
+
+        '<div class="bt-f" style="margin-top:17px">' +
+          '<div class="bt-login-lrow"><label>Password</label>' +
+            '<button class="bt-login-link" data-bt-act="auth-forgot">Forgot password?</button></div>' +
+          '<input type="password" data-bt-lf="password" value="' + btEsc(st.password) +
+          '" autocomplete="current-password"></div>' +
+
+        '<button class="bt-login-go" data-bt-act="auth-signin">Sign in ' +
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+          'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="M5 12h13M13 6l6 6-6 6"/></svg></button>' +
+
+        '<div class="bt-login-new">Don\u2019t have an account? ' +
+          '<button data-bt-act="auth-create">Create account</button></div>' +
+      '</div></div>' +
+
+      '<div class="bt-login-foot">' +
+        '<button data-bt-close="1">Bancatola &nbsp;/&nbsp; Back to CoreBanking Suite</button>' +
+      '</div>' +
+    '</div>';
+}
+
+function btSignIn(user) {
+  BT.authed = true;
+  BT.user = user;
+  BT.login = null;
+  btRender();
+  btToast('Signed in as ' + user.email);
+}
+
+function btSignOut() {
+  BT.authed = false;
+  BT.user = null;
+  BT.login = null;
+  btReleaseLoans();
+  const app = document.getElementById('bt-app');
+  if (app) { app.classList.remove('bt-rail'); app.innerHTML = btViewLogin(); }
+}
+
+/* ── Local financial parameters ──────────────────────────────────────────── */
+
+function btSeedParams() {
+  return { batchDate:'2026-11-15', allowZero:'Yes' };
+}
+const btParams = () => btStore(BT_PARAM_KEY, btSeedParams);
+
+function btViewParams() {
+  const saved = btParams();
+  const d = BT.params || (BT.params = JSON.parse(JSON.stringify(saved)));
+  const dirty = k => String(d[k]) !== String(saved[k]);
+
+  let h = '<div class="bt-h"><div><h1>Local Financial parameters</h1>' +
+    '<p>Configure local financial parameters. These are per-instance, not per-organization — ' +
+    'an organization’s own batch date is set on its record.</p></div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Batch Date</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">local_parameters</span></div>' +
+    '<div class="bt-cb bt-param-row">' +
+      '<div class="bt-f"><label>Batch date</label>' +
+        '<input type="date" data-bt-pf="batchDate" value="' + btEsc(d.batchDate) + '">' +
+        '<span class="hint">Accruals and end-of-day jobs run against this date, not the wall clock.</span></div>' +
+      '<button class="bt-btn' + (dirty('batchDate') ? ' pri' : '') + '" data-bt-act="param-save-date"' +
+        (dirty('batchDate') ? '' : ' disabled') + '>Save</button>' +
+    '</div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Allow booking 0.00 transactions</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">local_parameters</span></div>' +
+    '<div class="bt-cb bt-param-row">' +
+      '<div class="bt-f"><label>Allow booking 0.00 transactions</label>' +
+        '<select data-bt-pf="allowZero">' +
+          ['Yes','No'].map(o => '<option value="' + o + '"' +
+            (d.allowZero === o ? ' selected' : '') + '>' + o + '</option>').join('') +
+        '</select>' +
+        '<span class="hint">A zero-amount posting carries no value but does carry a reference, ' +
+        'which is how some fee waivers and reversals are recorded.</span></div>' +
+      '<button class="bt-btn' + (dirty('allowZero') ? ' pri' : '') + '" data-bt-act="param-save-zero"' +
+        (dirty('allowZero') ? '' : ' disabled') + '>Save</button>' +
+    '</div></div>';
+
+  return h;
+}
+
+function btSaveParam(key, label) {
+  const saved = btParams();
+  saved[key] = BT.params[key];
+  btSave(BT_PARAM_KEY, saved);
+  btRender();
+  btToast(label + ' saved');
+}
+
 /* ── view table ──────────────────────────────────────────────────────────── */
 
 const BT_VIEWS = {
@@ -1781,7 +2838,12 @@ const BT_VIEWS = {
   'bt-jobs-sched':   btViewSched,
   'bt-jobs-run':     btViewManual,
   'bt-jobs-recent':  btViewRuns,
-  'bt-run-detail':   btViewRunDetail
+  'bt-run-detail':   btViewRunDetail,
+  'bt-gs-org':       btViewOrgs,
+  'bt-gs-org-form':  btViewOrgForm,
+  'bt-gs-ccy':       btViewCcys,
+  'bt-gs-ccy-form':  btViewCcyForm,
+  'bt-ls-params':    btViewParams
 };
 
 /* ── exports ─────────────────────────────────────────────────────────────── */
