@@ -31,6 +31,7 @@
 const BT_ACC_KEY  = 'bancatola.accounts';
 const BT_PROD_KEY = 'accounts.products';          // shared with accounts.js
 const BT_THEME_LS = 'bancatola.theme';
+const BT_COLLAPSE_LS = 'bancatola.menu.collapsed';
 
 /* ── menu ────────────────────────────────────────────────────────────────── */
 
@@ -53,24 +54,24 @@ const BT_MENU = [
     { id:'bt-cards',        label:'Cards' },
     { id:'bt-card-req',     label:'Card requests' } ] },
   { group: 'Loans', items: [
-    { id:'bt-loan-info',    label:'Loan Information' },
-    { id:'bt-loan-sim',     label:'Loan Simulation' },
+    { id:'bt-loan-info',    label:'Loan Information', built:true },
+    { id:'bt-loan-sim',     label:'Loan Simulation', built:true },
     { id:'bt-decision',     label:'Decisioning' } ] },
   { group: 'Loan product definition', items: [
-    { id:'bt-loanprod',     label:'Loan Products' },
-    { id:'bt-loancat',      label:'Loan Categories' },
-    { id:'bt-loanpurp',     label:'Loan Purposes' },
-    { id:'bt-loanrate',     label:'Interest Rate Definitions' },
-    { id:'bt-loancoll',     label:'Collection Definitions' },
-    { id:'bt-loanpen',      label:'Penalty Definitions' },
-    { id:'bt-loanfee',      label:'Fee Definitions' } ] },
+    { id:'bt-loanprod',     label:'Loan Products', built:true },
+    { id:'bt-loancat',      label:'Loan Categories', built:true },
+    { id:'bt-loanpurp',     label:'Loan Purposes', built:true },
+    { id:'bt-loanrate',     label:'Interest Rate Definitions', built:true },
+    { id:'bt-loancoll',     label:'Collection Definitions', built:true },
+    { id:'bt-loanpen',      label:'Penalty Definitions', built:true },
+    { id:'bt-loanfee',      label:'Fee Definitions', built:true } ] },
   { group: 'Loan reports', items: [
-    { id:'bt-rep-open',     label:'Open Loans in Period' },
-    { id:'bt-rep-closed',   label:'Closed Loans in Period' },
-    { id:'bt-rep-eom',      label:'End of Month Report' },
-    { id:'bt-rep-cust',     label:'Customer Reports' },
-    { id:'bt-rep-accrual',  label:'Daily Accrual Report' },
-    { id:'bt-rep-txn',      label:'Transactions' } ] },
+    { id:'bt-rep-open',     label:'Open Loans in Period', built:true },
+    { id:'bt-rep-closed',   label:'Closed Loans in Period', built:true },
+    { id:'bt-rep-eom',      label:'End of Month Report', built:true },
+    { id:'bt-rep-cust',     label:'Customer Reports', built:true },
+    { id:'bt-rep-accrual',  label:'Daily Accrual Report', built:true },
+    { id:'bt-rep-txn',      label:'Transactions', built:true } ] },
   { group: 'Setup', items: [
     { id:'bt-rates',        label:'Interest Rates' },
     { id:'bt-fees',         label:'Fees & rates' } ] },
@@ -100,12 +101,34 @@ const BT_TITLES = {
   'bt-run-detail':  ['Run detail', 'One execution, item by item']
 };
 
+/* Menu entries served by the Loan Management module. Bancatola does not
+   reimplement these: it loads loans.js and hands it the same section names the
+   suite uses, so the content and the logic are the one implementation. */
+const BT_LOAN_SECTIONS = {
+  'bt-loan-info':   ['loaninfo',            'Loan Information',           'View and manage existing loan account details'],
+  'bt-loan-sim':    ['loansim',             'Loan Simulation',            'Model a repayment schedule before booking'],
+  'bt-loanprod':    ['loanprod',            'Loan Products',              'The loan product catalog'],
+  'bt-loancat':     ['loan-categories',     'Loan Categories',            'Category reference data'],
+  'bt-loanpurp':    ['loan-purposes',       'Loan Purposes',              'Purpose reference data'],
+  'bt-loanrate':    ['interestdef',         'Interest Rate Definitions',  'Reference rates and their validity periods'],
+  'bt-loancoll':    ['collection',          'Collection Definitions',     'Collection and dunning rules'],
+  'bt-loanpen':     ['penalty',             'Penalty Definitions',        'Penalty charges on overdue amounts'],
+  'bt-loanfee':     ['feedef',              'Fee Definitions',            'Fee catalog, scoped to loan products'],
+  'bt-rep-open':    ['loan-report-open',    'Open Loans in Period',       'Loans opened within a date range'],
+  'bt-rep-closed':  ['loan-report-closed',  'Closed Loans in Period',     'Loans closed within a date range'],
+  'bt-rep-eom':     ['loan-report-eom',     'End of Month Report',        'Month-end portfolio position'],
+  'bt-rep-cust':    ['customer-report',     'Customer Reports',           'Exposure and history by customer'],
+  'bt-rep-accrual': ['daily-accrual',       'Daily Accrual Report',       'Interest and fee accrued per day'],
+  'bt-rep-txn':     ['transactions-report', 'Transactions',               'Posted transactions across loan accounts']
+};
+
 /* Detail pages are not menu entries; they light up their parent. */
 const BT_PARENT = { 'bt-cust-detail':'bt-cust-list', 'bt-run-detail':'bt-jobs-recent' };
 
 /* ── state ───────────────────────────────────────────────────────────────── */
 
-const BT = { section:'bt-products', theme:'dark', opening:false, draft:null, filter:'all' };
+const BT = { section:'bt-products', theme:'dark', opening:false, draft:null,
+             filter:'all', collapsed:new Set() };
 
 /* ── helpers ─────────────────────────────────────────────────────────────── */
 
@@ -426,6 +449,64 @@ td.bt-a{text-align:right;white-space:nowrap}
   .bt-burger{display:inline-flex!important}
 }
 .bt-burger{display:none;font-size:17px;background:none;border:0;color:var(--bt-ink);cursor:pointer;padding:0 4px}
+
+/* collapsible groups */
+.bt-grp{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+.bt-grp:hover{color:var(--bt-side-ink)}
+.bt-grp .bt-n{font-size:8.5px;opacity:.55;font-variant-numeric:tabular-nums;font-weight:600}
+.bt-grp .bt-chev{margin-left:auto;font-size:8px;opacity:.5;transition:transform .14s;display:inline-block}
+.bt-grp.on .bt-chev{transform:rotate(90deg);opacity:.8}
+.bt-items[hidden]{display:none}
+
+/* ── bridge to the Loan Management screens ───────────────────────────────
+   loans.js writes every colour as var(--fg), var(--border1) and so on, each
+   with a light-mode fallback. Redefining those names on #bt-app hands its
+   screens Bancatola's palette without touching loans.js: the fallbacks never
+   fire, and both themes follow for free. --sidebar-width and --header-height
+   are here because .main-content and the full-bleed sections size themselves
+   against them. */
+#bt-app{
+  --fg:var(--bt-ink); --text-main:var(--bt-ink); --text:var(--bt-ink);
+  --fg2:var(--bt-subtle); --text-muted:var(--bt-subtle);
+  --border1:var(--bt-rule); --border:var(--bt-rule); --border-light:var(--bt-rule-2);
+  --card-bg:var(--bt-card); --surface:var(--bt-card); --bg:var(--bt-body);
+  --accent:var(--bt-accent-ink); --table-head-bg:var(--bt-chrome-2);
+  --hover-bg:var(--bt-rule-2); --input-bg:var(--bt-body); --input-readonly-bg:var(--bt-chrome-2);
+  --header-height:56px; --sidebar-width:0px;
+}
+#bt-app.bt-loanmode .bt-scroll{padding:0}
+#bt-app.bt-loanmode .bt-wrap{max-width:none}
+#bt-app #content-loans{margin-left:0;background:transparent;min-height:0}
+#bt-app #content-loans textarea{background:var(--bt-body);color:var(--bt-ink);border-color:var(--bt-rule)}
+#bt-loan-host{min-height:240px}
+#bt-loan-wait{padding:40px;text-align:center;color:var(--bt-subtle);font-size:13px}
+#bt-app #content-loans .btn-create-fee,
+#bt-app #content-loans .btn-primary,
+#bt-app #content-loans .btn-run,
+#bt-app #content-loans .btn-search{
+  background:var(--bt-accent)!important;border-color:var(--bt-accent)!important;
+  color:var(--bt-on-accent)!important}
+#bt-app #content-loans .btn-create-fee:hover,
+#bt-app #content-loans .btn-primary:hover,
+#bt-app #content-loans .btn-run:hover,
+#bt-app #content-loans .btn-search:hover{filter:brightness(1.07)}
+#bt-app #content-loans [style*="background:#7c3aed"]{
+  background:var(--bt-accent)!important;border-color:var(--bt-accent)!important;color:var(--bt-on-accent)!important}
+#bt-app #content-loans [style*="color:#7c3aed"]{color:var(--bt-accent-ink)!important}
+#bt-app #content-loans input[type=checkbox],
+#bt-app #content-loans input[type=radio]{accent-color:var(--bt-accent)}
+#bt-app #content-loans .fee-table-wrap{background:var(--bt-card)!important;border-color:var(--bt-rule)!important}
+/* These reset buttons carry classes that are not styled anywhere, in the suite
+   either, so they fall back to the browser's own chrome. Give them Bancatola's
+   secondary button rather than leave them bare. */
+#bt-app #content-loans .sim-reset-btn,
+#bt-app #content-loans .li-btn-reset,
+#bt-app #content-loans .btn-fee-reset{
+  font-family:inherit;font-size:12.5px;font-weight:600;padding:7px 16px;border-radius:7px;
+  cursor:pointer;border:1px solid var(--bt-rule);background:transparent;color:var(--bt-ink-2)}
+#bt-app #content-loans .sim-reset-btn:hover,
+#bt-app #content-loans .li-btn-reset:hover,
+#bt-app #content-loans .btn-fee-reset:hover{border-color:var(--bt-accent);color:var(--bt-accent-ink)}
 `;
   document.head.appendChild(st);
 }
@@ -442,6 +523,13 @@ function btOpen() {
     app.id = 'bt-app';
     document.body.appendChild(app);
   }
+  try {
+    const raw = localStorage.getItem(BT_COLLAPSE_LS);
+    // First run: everything folded away except the group you land in, which is
+    // what makes a 12-group menu usable at all.
+    BT.collapsed = new Set(raw ? JSON.parse(raw)
+      : BT_MENU.filter(g => g.group).map(g => g.group));
+  } catch (e) { BT.collapsed = new Set(); }
   app.setAttribute('data-bt-theme', BT.theme);
   app.innerHTML =
     '<nav class="bt-side"><div id="bt-sidebar"></div></nav>' +
@@ -465,6 +553,7 @@ function btOpen() {
 }
 
 function btClose() {
+  btReleaseLoans();
   const app = document.getElementById('bt-app');
   if (app) app.remove();
   document.documentElement.style.overflow = '';
@@ -487,24 +576,88 @@ function btToast(msg, bad) {
   setTimeout(() => { if (t.parentNode) t.remove(); }, bad ? 5000 : 2800);
 }
 
+/* ── borrowed screens ────────────────────────────────────────────────────── */
+
+/* The suite's own #content-loans element is moved into Bancatola rather than
+   copied, so every bit of in-screen navigation that targets it — a loan's
+   detail page, a form, the back button — lands where the viewer can see it.
+   It goes home again the moment Bancatola renders something else. */
+function btReleaseLoans() {
+  const el = document.getElementById('content-loans');
+  if (!el || !window._btLoanHome || el.parentNode === window._btLoanHome) return;
+  el.removeAttribute('style');
+  el.innerHTML = '';
+  window._btLoanHome.appendChild(el);
+}
+
+function btMountLoans(def) {
+  const app  = document.getElementById('bt-app');
+  const view = document.getElementById('bt-view');
+  if (!app || !view) return;
+  app.classList.add('bt-loanmode');
+  view.innerHTML = '<div id="bt-loan-host"><div id="bt-loan-wait">Loading Loan Management\u2026</div></div>';
+
+  const start = function () {
+    const host = document.getElementById('bt-loan-host');
+    const el = document.getElementById('content-loans');
+    if (!host || !el) {
+      if (host) host.innerHTML = '<div id="bt-loan-wait">Loan Management is not available in this build.</div>';
+      return;
+    }
+    if (!window._btLoanHome) window._btLoanHome = el.parentNode;
+    host.innerHTML = '';
+    host.appendChild(el);
+    window._custFromMod = 'loans';
+    try {
+      window.renderContent('content-loans', 'loans', def[0], def[1], def[2]);
+    } catch (err) {
+      console.error(err);
+      el.innerHTML = '<div id="bt-loan-wait">This screen could not be rendered: ' + err.message + '</div>';
+    }
+  };
+
+  if (typeof window.renderLoansContent === 'function') { start(); return; }
+  if (typeof window.loadLoansModule === 'function') {
+    window.loadLoansModule().then(start).catch(function (e) {
+      console.error(e);
+      const host = document.getElementById('bt-loan-host');
+      if (host) host.innerHTML = '<div id="bt-loan-wait">Could not load loans.js.</div>';
+    });
+  } else { start(); }
+}
+
 /* ── render ──────────────────────────────────────────────────────────────── */
 
 function btRender() {
+  btReleaseLoans();
   const side = document.getElementById('bt-sidebar');
   const top  = document.getElementById('bt-top');
   const view = document.getElementById('bt-view');
   if (!side || !top || !view) return;
 
   /* sidebar */
+  const at = BT_PARENT[BT.section] || BT.section;
   let nav = '';
   BT_MENU.forEach(sec => {
-    if (sec.group) nav += '<div class="bt-grp">' + btEsc(sec.group) + '</div>';
+    let items = '';
+    let holdsCurrent = false;
     sec.items.forEach(it => {
-      const here = BT.section === it.id || BT_PARENT[BT.section] === it.id;
-      nav += '<div class="bt-mi' + (here ? ' on' : '') + '" data-bt-go="' + it.id + '">' +
-             '<span class="bt-dot"></span>' + btEsc(it.label) +
-             (it.built ? '' : '<span class="bt-soon">soon</span>') + '</div>';
+      const here = at === it.id;
+      if (here) holdsCurrent = true;
+      items += '<div class="bt-mi' + (here ? ' on' : '') + '" data-bt-go="' + it.id + '">' +
+               '<span class="bt-dot"></span>' + btEsc(it.label) +
+               (it.built ? '' : '<span class="bt-soon">soon</span>') + '</div>';
     });
+    if (!sec.group) { nav += items; return; }
+    // The group you are in is always open, whatever was collapsed before.
+    const open = holdsCurrent || !BT.collapsed.has(sec.group);
+    const built = sec.items.filter(i => i.built).length;
+    nav += '<div class="bt-grp' + (open ? ' on' : '') + '" data-bt-grp="' + btEsc(sec.group) + '">' +
+             btEsc(sec.group) +
+             (built ? '<span class="bt-n">' + built + '</span>' : '') +
+             '<span class="bt-chev">\u25B8</span>' +
+           '</div>' +
+           '<div class="bt-items"' + (open ? '' : ' hidden') + '>' + items + '</div>';
   });
   side.innerHTML =
     '<div class="bt-brand">' +
@@ -530,6 +683,10 @@ function btRender() {
     '</div>';
 
   /* body */
+  const loan = BT_LOAN_SECTIONS[BT.section];
+  if (loan) { btMountLoans(loan); return; }
+  const app2 = document.getElementById('bt-app');
+  if (app2) app2.classList.remove('bt-loanmode');
   const render = BT_VIEWS[BT.section];
   view.innerHTML = render ? render() : btViewSoon();
 
@@ -820,7 +977,7 @@ function btValidateAccount(d) {
 /* ── events ──────────────────────────────────────────────────────────────── */
 
 function btClick(e) {
-  const el = e.target.closest('[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
+  const el = e.target.closest('[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
   if (!el) return;
 
   const cust = el.getAttribute('data-bt-cust');
@@ -841,6 +998,14 @@ function btClick(e) {
   if (el.hasAttribute('data-bt-burger')) {
     document.getElementById('bt-app').classList.toggle('bt-open'); return;
   }
+  const grp = el.getAttribute('data-bt-grp');
+  if (grp) {
+    if (BT.collapsed.has(grp)) BT.collapsed.delete(grp); else BT.collapsed.add(grp);
+    try { localStorage.setItem(BT_COLLAPSE_LS, JSON.stringify([...BT.collapsed])); } catch (e) { /* blocked */ }
+    btRender();
+    return;
+  }
+
   if (el.hasAttribute('data-bt-close')) { btClose(); return; }
 
   const theme = el.getAttribute('data-bt-theme-set');
