@@ -36,34 +36,72 @@ const BT_THEME_LS = 'bancatola.theme';
 
 const BT_MENU = [
   { group: null, items: [
-    { id:'bt-dashboard', label:'Dashboard' } ] },
-  { group: 'Banking', items: [
-    { id:'bt-customers', label:'Customers' },
-    { id:'bt-accounts',  label:'Accounts',  built:true },
-    { id:'bt-deposits',  label:'Deposits' },
-    { id:'bt-payments',  label:'Payments' },
-    { id:'bt-cards',     label:'Cards' } ] },
-  { group: 'Lending', items: [
-    { id:'bt-loans',     label:'Loans' },
-    { id:'bt-decision',  label:'Decisioning' } ] },
-  { group: 'Back office', items: [
-    { id:'bt-products',  label:'Product definition', built:true },
-    { id:'bt-fees',      label:'Fees & rates' },
-    { id:'bt-accounting',label:'Accounting' } ] },
+    { id:'bt-dashboard',    label:'Dashboard' } ] },
+  { group: 'Customers', items: [
+    { id:'bt-cust-list',    label:'Customer Data', built:true },
+    { id:'bt-cust-exp',     label:'Exposure & limits' } ] },
+  { group: 'Accounts & Deposits', items: [
+    { id:'bt-accounts',     label:'Open accounts', built:true },
+    { id:'bt-products',     label:'Accounts product definition', built:true } ] },
+  { group: 'Payments', items: [
+    { id:'bt-pay-send',     label:'Send Money' },
+    { id:'bt-pay-request',  label:'Request Money' },
+    { id:'bt-pay-inst',     label:'SEPA Instant' },
+    { id:'bt-pay-sct',      label:'SEPA Credit Transfer' },
+    { id:'bt-pay-standing', label:'Standing orders' } ] },
+  { group: 'Cards', items: [
+    { id:'bt-cards',        label:'Cards' },
+    { id:'bt-card-req',     label:'Card requests' } ] },
+  { group: 'Loans', items: [
+    { id:'bt-loan-info',    label:'Loan Information' },
+    { id:'bt-loan-sim',     label:'Loan Simulation' },
+    { id:'bt-decision',     label:'Decisioning' } ] },
+  { group: 'Loan product definition', items: [
+    { id:'bt-loanprod',     label:'Loan Products' },
+    { id:'bt-loancat',      label:'Loan Categories' },
+    { id:'bt-loanpurp',     label:'Loan Purposes' },
+    { id:'bt-loanrate',     label:'Interest Rate Definitions' },
+    { id:'bt-loancoll',     label:'Collection Definitions' },
+    { id:'bt-loanpen',      label:'Penalty Definitions' },
+    { id:'bt-loanfee',      label:'Fee Definitions' } ] },
+  { group: 'Loan reports', items: [
+    { id:'bt-rep-open',     label:'Open Loans in Period' },
+    { id:'bt-rep-closed',   label:'Closed Loans in Period' },
+    { id:'bt-rep-eom',      label:'End of Month Report' },
+    { id:'bt-rep-cust',     label:'Customer Reports' },
+    { id:'bt-rep-accrual',  label:'Daily Accrual Report' },
+    { id:'bt-rep-txn',      label:'Transactions' } ] },
+  { group: 'Setup', items: [
+    { id:'bt-rates',        label:'Interest Rates' },
+    { id:'bt-fees',         label:'Fees & rates' } ] },
+  { group: 'Accounting', items: [
+    { id:'bt-gl-products',  label:'GL accounts product definition' },
+    { id:'bt-gl-open',      label:'GL accounts opening' } ] },
   { group: 'Operations', items: [
-    { id:'bt-jobs',      label:'Batch jobs' },
-    { id:'bt-recon',     label:'Reconciliation' },
-    { id:'bt-audit',     label:'Audit log' } ] },
+    { id:'bt-jobs-cat',     label:'Jobs Catalogue', built:true },
+    { id:'bt-jobs-sched',   label:'Jobs scheduler', built:true },
+    { id:'bt-jobs-run',     label:'Batch jobs manual run', built:true },
+    { id:'bt-jobs-recent',  label:'Recent Jobs', built:true } ] },
   { group: 'Settings', items: [
-    { id:'bt-org',       label:'Organisation' },
-    { id:'bt-users',     label:'Users & roles' },
-    { id:'bt-api',       label:'API keys' } ] }
+    { id:'bt-org',          label:'Organisation' },
+    { id:'bt-users',        label:'Users & roles' },
+    { id:'bt-api',          label:'API keys' } ] }
 ];
 
 const BT_TITLES = {
-  'bt-products': ['Account Product Definition', 'One catalog for current, savings and term deposit products'],
-  'bt-accounts': ['Open Accounts', 'The account register, and opening a new one']
+  'bt-products': ['Accounts Product Definition', 'One catalog for current, savings and term deposit products'],
+  'bt-accounts':    ['Open Accounts', 'The account register, and opening a new one'],
+  'bt-cust-list':   ['Customer Data', 'Search and manage customers'],
+  'bt-cust-detail': ['Customer Details', 'One customer, their classification and their accounts'],
+  'bt-jobs-cat':    ['Jobs Catalogue', 'The code-owned jobs and where they run'],
+  'bt-jobs-sched':  ['Jobs Scheduler', 'Schedule rows by scope and product'],
+  'bt-jobs-run':    ['Batch jobs manual run', 'Run one job for one batch date'],
+  'bt-jobs-recent': ['Recent Jobs', 'Scheduled, manual and retry executions'],
+  'bt-run-detail':  ['Run detail', 'One execution, item by item']
 };
+
+/* Detail pages are not menu entries; they light up their parent. */
+const BT_PARENT = { 'bt-cust-detail':'bt-cust-list', 'bt-run-detail':'bt-jobs-recent' };
 
 /* ── state ───────────────────────────────────────────────────────────────── */
 
@@ -247,8 +285,8 @@ function btInjectCss() {
 .bt-nav::-webkit-scrollbar{width:7px}
 .bt-nav::-webkit-scrollbar-thumb{background:var(--bt-rule);border-radius:4px}
 .bt-grp{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.11em;
-  color:var(--bt-side-group);padding:14px 16px 5px}
-.bt-mi{display:flex;align-items:center;gap:9px;padding:7px 16px;font-size:13px;cursor:pointer;
+  color:var(--bt-side-group);padding:12px 16px 4px}
+.bt-mi{display:flex;align-items:center;gap:9px;padding:6px 16px;font-size:13px;cursor:pointer;
   color:var(--bt-side-ink);border-left:2px solid transparent;user-select:none}
 .bt-mi:hover{background:var(--bt-rule-2)}
 .bt-mi .bt-dot{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.4;flex:none}
@@ -416,6 +454,14 @@ function btOpen() {
 
   app.addEventListener('click', btClick);
   app.addEventListener('change', btChange);
+  app.addEventListener('input', function (e) {
+    if (e.target.tagName !== 'INPUT' || e.target.type === 'date') return;
+    const hit = btFilterHit(e.target);
+    if (!hit) return;
+    BT.refocus = { sel:'[' + hit.attr + '="' + hit.key + '"]', pos:e.target.selectionStart };
+    hit.apply(hit.key, e.target.value);
+    btRender();
+  });
 }
 
 function btClose() {
@@ -454,7 +500,8 @@ function btRender() {
   BT_MENU.forEach(sec => {
     if (sec.group) nav += '<div class="bt-grp">' + btEsc(sec.group) + '</div>';
     sec.items.forEach(it => {
-      nav += '<div class="bt-mi' + (BT.section === it.id ? ' on' : '') + '" data-bt-go="' + it.id + '">' +
+      const here = BT.section === it.id || BT_PARENT[BT.section] === it.id;
+      nav += '<div class="bt-mi' + (here ? ' on' : '') + '" data-bt-go="' + it.id + '">' +
              '<span class="bt-dot"></span>' + btEsc(it.label) +
              (it.built ? '' : '<span class="bt-soon">soon</span>') + '</div>';
     });
@@ -483,9 +530,21 @@ function btRender() {
     '</div>';
 
   /* body */
-  if (BT.section === 'bt-products')      view.innerHTML = btViewProducts();
-  else if (BT.section === 'bt-accounts') view.innerHTML = btViewAccounts();
-  else                                   view.innerHTML = btViewSoon();
+  const render = BT_VIEWS[BT.section];
+  view.innerHTML = render ? render() : btViewSoon();
+
+  // A filter re-renders the whole view, which would otherwise drop the caret
+  // out of the box being typed in.
+  if (BT.refocus) {
+    const el = view.querySelector(BT.refocus.sel);
+    if (el) {
+      el.focus();
+      if (el.setSelectionRange && el.type !== 'date') {
+        try { el.setSelectionRange(BT.refocus.pos, BT.refocus.pos); } catch (e) { /* not text */ }
+      }
+    }
+    BT.refocus = null;
+  }
 }
 
 function btLabel(id) {
@@ -513,7 +572,7 @@ function btViewProducts() {
   const n    = tp => all.filter(p => tp === 'all' || p.accountType === tp).length;
   const tabs = [['all','All'],['current','Current'],['savings','Savings'],['term_deposit','Term deposits']];
 
-  let h = '<div class="bt-h"><div><h1>Account Product Definition</h1>' +
+  let h = '<div class="bt-h"><div><h1>Accounts Product Definition</h1>' +
     '<p>One catalog for current, savings and term deposit products. ' +
     '<b>Account type</b> is the discriminator — it decides which field group applies.</p></div></div>';
 
@@ -761,8 +820,23 @@ function btValidateAccount(d) {
 /* ── events ──────────────────────────────────────────────────────────────── */
 
 function btClick(e) {
-  const el = e.target.closest('[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
+  const el = e.target.closest('[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
   if (!el) return;
+
+  const cust = el.getAttribute('data-bt-cust');
+  if (cust) { e.preventDefault(); BT.custId = cust; BT.section = 'bt-cust-detail'; btRender();
+              const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0; return; }
+
+  const run = el.getAttribute('data-bt-run');
+  if (run) { BT.runId = run; BT.section = 'bt-run-detail'; btRender();
+             const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0; return; }
+
+  const tog = el.getAttribute('data-bt-jobtoggle');
+  if (tog) { BT.jobOpen = (BT.jobOpen === tog) ? null : tog; btRender(); return; }
+
+  const mdel = el.getAttribute('data-bt-mdel');
+  if (mdel) { BT.manual.accounts = BT.manual.accounts.filter(x => String(x) !== String(mdel));
+              btRender(); return; }
 
   if (el.hasAttribute('data-bt-burger')) {
     document.getElementById('bt-app').classList.toggle('bt-open'); return;
@@ -818,6 +892,17 @@ function btClick(e) {
   }
   if (act === 'cancel-account') { BT.opening = false; BT.draft = null; btRender(); return; }
 
+  if (act === 'cust-add')        { btToast('Customer onboarding is not built in this mockup'); return; }
+  if (act === 'sched-new')       { btToast('Schedule row editing is not built in this mockup'); return; }
+  if (act === 'view-schedules')  { BT.section = 'bt-jobs-sched';
+                                   BT.schedQ = el.getAttribute('data-bt-job') || '';
+                                   BT.schedScope = ''; BT.schedStatus = ''; btRender(); return; }
+  if (act === 'manual-reset')    { BT.manual = null; btRender(); btToast('Parameters reset'); return; }
+  if (act === 'manual-add')      { const id = Number(BT.manual.pick);
+                                   if (id && BT.manual.accounts.indexOf(id) < 0) BT.manual.accounts.push(id);
+                                   BT.manual.pick = ''; btRender(); return; }
+  if (act === 'manual-run')      { btManualRun(); return; }
+
   if (act === 'save-account') {
     const d = BT.draft;
     const err = btValidateAccount(d);
@@ -848,7 +933,58 @@ function btClick(e) {
   }
 }
 
+/* A manual run is recorded like any other: it lands at the top of Recent Jobs. */
+function btManualRun() {
+  const d = BT.manual;
+  if (!d.date) { btToast('Pick a batch date', true); return; }
+  const list = btRuns();
+  const scoped = d.accounts.length
+    ? d.accounts.length
+    : btAccounts().filter(a => a.status === 'active' &&
+        (!d.productId || String(a.productId) === String(d.productId))).length;
+  const now = new Date();
+  const hhmmss = [now.getHours(), now.getMinutes(), now.getSeconds()]
+    .map(x => String(x).padStart(2, '0')).join(':');
+  const stamp = btDate(btToday()) + ' ' + hhmmss;
+  list.unshift({
+    id: list.reduce((m, r) => Math.max(m, r.id), 6000) + 1,
+    job: d.job, runDate: btDate(d.date), trigger:'Manual', status:'SUCCEEDED',
+    dur:'0m 12s', started: stamp, completed: stamp,
+    done: scoped, total: scoped, failed: 0
+  });
+  btSave(BT_RUNS_KEY, list);
+  BT.section = 'bt-jobs-recent';
+  btRender();
+  btToast(d.job + ' ran over ' + scoped + (scoped === 1 ? ' account' : ' accounts'));
+}
+
+/* Filter state, one handler per screen's prefix. */
+const BT_FILTERS = {
+  'data-bt-cf': function (k, v) { BT.custFilter = Object.assign({ q:'', type:'', risk:'', emp:'' }, BT.custFilter); BT.custFilter[k] = v; },
+  'data-bt-jf': function (k, v) { if (k === 'q') BT.jobQ = v; else BT.jobDep = v; },
+  'data-bt-sf': function (k, v) { if (k === 'q') BT.schedQ = v; else if (k === 'scope') BT.schedScope = v; else BT.schedStatus = v; },
+  'data-bt-rf': function (k, v) { BT.runFilter = Object.assign({ q:'', status:'', from:'', to:'' }, BT.runFilter); BT.runFilter[k] = v; },
+  'data-bt-mf': function (k, v) { BT.manual = BT.manual || { job:BT_JOBS[1].name, productId:'', date:btToday(), accounts:[], pick:'' };
+                                  BT.manual[k] = v;
+                                  if (k === 'productId') { BT.manual.accounts = []; BT.manual.pick = ''; } }
+};
+
+function btFilterHit(target) {
+  for (const attr in BT_FILTERS) {
+    const k = target.getAttribute(attr);
+    if (k) return { attr, key:k, apply: BT_FILTERS[attr] };
+  }
+  return null;
+}
+
 function btChange(e) {
+  const hit = btFilterHit(e.target);
+  if (hit) {
+    // Text boxes are already handled live by the input listener, which also
+    // puts the caret back; a change on blur here would re-render and steal it.
+    if (e.target.tagName === 'INPUT' && e.target.type !== 'date') return;
+    hit.apply(hit.key, e.target.value); btRender(); return;
+  }
   const k = e.target.getAttribute('data-bt-d');
   if (!k || !BT.draft) return;
   BT.draft[k] = e.target.value;
@@ -859,6 +995,629 @@ function btChange(e) {
   }
   btRender();
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Customers and Background jobs
+
+   Customers ports the Customer Data screens from the Loan Management module
+   into Bancatola's own design language: the same columns, the same filter
+   set, the same list-to-detail move. The detail page lists the customer's
+   ACCOUNTS rather than their loans, since that is what this product holds.
+
+   The four job screens follow the Loan Service Platform screens, with the
+   catalog adapted to an accounts product — interest, fee, capitalisation,
+   end-of-day balance, dormancy — instead of the loan jobs.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const BT_CUST_KEY = 'bancatola.customers';
+const BT_RUNS_KEY = 'bancatola.runs';
+
+/* ── customers ───────────────────────────────────────────────────────────── */
+
+function btSeedCustomers() {
+  const c = (id, ext, name, surname, gender, country, docType, docNo, type, risk, emp, dob, phone, email, created) =>
+    ({ id, extId:ext, name, surname, gender, org:'Bancatola', branch:'Zagreb Centar', country,
+       docType, docNo, custType:type, riskClass:risk, isEmployee:emp, dob, phone, email,
+       createdAt:created, updatedAt:created });
+  return [
+    c(1001,'EXT-88401','Ivana','Marković','Female','Croatia','ID card','112233445','Individual','A','No','14.03.1988','+385 91 123 4567','ivana.markovic@example.com','14.02.2026'),
+    c(1002,'EXT-88402','Luka','Novak','Male','Croatia','ID card','223344556','Individual','A','No','22.07.1992','+385 91 234 5678','luka.novak@example.com','02.03.2026'),
+    c(1003,'EXT-88403','Petra','Horvat','Female','Croatia','Passport','HR9981234','Individual','W','No','05.11.1979','+385 98 345 6789','petra.horvat@example.com','21.04.2026'),
+    c(1004,'EXT-88404','Marko','Babić','Male','Croatia','ID card','334455667','Individual','A','Yes','01.06.1985','+385 98 456 7890','marko.babic@example.com','09.05.2026'),
+    c(1005,'EXT-88405','Sideros','d.o.o.','—','Croatia','Company reg.','OIB 12345678901','Corporate','A','No','—','+385 1 567 8901','office@sideros.hr','17.06.2026'),
+    c(1006,'EXT-88406','Ana','Kovačević','Female','Croatia','ID card','445566778','Individual','W','No','30.04.1994','+385 95 678 9012','ana.kovacevic@example.com','30.11.2025'),
+    c(1007,'EXT-88407','Josip','Jurić','Male','Croatia','ID card','556677889','Individual','A','No','17.09.1990','+385 91 789 0123','josip.juric@example.com','05.08.2026'),
+    c(1008,'EXT-88408','Maja','Vuković','Female','Croatia','Passport','HR9985678','Individual','—','No','23.08.1982','+385 92 890 1234','maja.vukovic@example.com','20.11.2026'),
+    c(1009,'EXT-88409','Tomislav','Perić','Male','Slovenia','ID card','667788990','Individual','A','No','11.01.1976','+386 41 901 2345','tomislav.peric@example.com','03.09.2026'),
+    c(1010,'EXT-88410','Adria Logistika','d.o.o.','—','Croatia','Company reg.','OIB 98765432109','Corporate','W','No','—','+385 1 012 3456','racuni@adrialogistika.hr','28.10.2026')
+  ];
+}
+const btCustomers = () => btStore(BT_CUST_KEY, btSeedCustomers);
+
+/* Accounts are matched to customers by name, which is how the register holds
+   them; a real system would carry customer_id on the account. */
+const btAccountsOf = cust =>
+  btAccounts().filter(a => a.customerName === (cust.name + ' ' + cust.surname) ||
+                           a.customerName === cust.name);
+
+function btViewCustomers() {
+  const all = btCustomers();
+  const f = BT.custFilter || { q:'', type:'', risk:'', emp:'' };
+  const rows = all.filter(c =>
+    (!f.q || [c.id, c.extId, c.name, c.surname].join(' ').toLowerCase().includes(f.q.toLowerCase())) &&
+    (!f.type || c.custType === f.type) &&
+    (!f.risk || c.riskClass === f.risk) &&
+    (!f.emp  || c.isEmployee === f.emp));
+
+  let h = '<div class="bt-h"><div><h1>Customer Data</h1>' +
+    '<p>Search and manage customers. A customer is the party; accounts hang off them, ' +
+    'and the exposure envelope that overdraft limits are checked against is held here, not on the account.</p>' +
+    '</div><div class="bt-sp"><button class="bt-btn pri" data-bt-act="cust-add">+ Add customer</button></div></div>';
+
+  h += '<div class="bt-kpis">' +
+    btKpi('Customers', all.length,
+      all.filter(c => c.custType === 'Individual').length + ' individual · ' +
+      all.filter(c => c.custType === 'Corporate').length + ' corporate') +
+    btKpi('Risk A', all.filter(c => c.riskClass === 'A').length, 'standard classification') +
+    btKpi('Risk W', all.filter(c => c.riskClass === 'W').length, 'watch list', true) +
+    btKpi('With accounts', all.filter(c => btAccountsOf(c).length).length, 'of ' + all.length + ' on file') +
+    '</div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Filters</h2></div><div class="bt-cb"><div class="bt-g">' +
+    '<div class="bt-f"><label>Search</label><input type="text" data-bt-cf="q" value="' + btEsc(f.q) +
+      '" placeholder="Id, external id, name…"></div>' +
+    btSel('Customer type', 'type', f.type, ['Individual','Corporate']) +
+    btSel('Risk classification', 'risk', f.risk, ['A','W','—']) +
+    btSel('Employee', 'emp', f.emp, ['Yes','No']) +
+    '</div></div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Customers</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">customers</span>' +
+    '<div class="bt-sp"><span style="font-size:11.5px;color:var(--bt-subtle)">' + rows.length +
+    ' of ' + all.length + '</span></div></div>';
+
+  if (!rows.length) {
+    return h + '<div class="bt-empty"><b>No customers found</b><p>Clear or widen the filters above.</p></div></div>';
+  }
+
+  h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+    ['Customer ID','External ID','Name','Surname','Gender','Organization','Branch','Country',
+     'Document type','Document number','Type','Risk','']
+      .map(x => '<th>' + btEsc(x) + '</th>').join('') + '</tr></thead><tbody>';
+
+  rows.forEach(c => {
+    h += '<tr>' +
+      '<td class="bt-m"><a href="#" data-bt-cust="' + c.id + '" style="color:var(--bt-accent-ink);font-weight:700;text-decoration:none">' + c.id + '</a></td>' +
+      '<td class="bt-m" style="color:var(--bt-subtle)">' + btEsc(c.extId) + '</td>' +
+      '<td style="font-weight:500">' + btEsc(c.name) + '</td>' +
+      '<td>' + btEsc(c.surname) + '</td>' +
+      '<td>' + btEsc(c.gender) + '</td>' +
+      '<td>' + btEsc(c.org) + '</td>' +
+      '<td>' + btEsc(c.branch) + '</td>' +
+      '<td>' + btEsc(c.country) + '</td>' +
+      '<td>' + btEsc(c.docType) + '</td>' +
+      '<td class="bt-m">' + btEsc(c.docNo) + '</td>' +
+      '<td><span class="bt-tag ' + (c.custType === 'Corporate' ? 'term_deposit' : 'current') + '">' + btEsc(c.custType) + '</span></td>' +
+      '<td>' + btRisk(c.riskClass) + '</td>' +
+      '<td class="bt-a"><button class="bt-btn sm" data-bt-cust="' + c.id + '">Details</button></td>' +
+      '</tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
+
+function btSel(label, key, val, opts) {
+  return '<div class="bt-f"><label>' + btEsc(label) + '</label><select data-bt-cf="' + key + '">' +
+    '<option value="">All</option>' +
+    opts.map(o => '<option value="' + btEsc(o) + '"' + (val === o ? ' selected' : '') + '>' + btEsc(o) + '</option>').join('') +
+    '</select></div>';
+}
+function btRisk(r) {
+  if (r === 'A') return '<span class="bt-tag active">A</span>';
+  if (r === 'W') return '<span class="bt-tag pending">W</span>';
+  return '<span style="color:var(--bt-subtle)">—</span>';
+}
+
+function btViewCustDetail() {
+  const c = btCustomers().find(x => String(x.id) === String(BT.custId));
+  if (!c) return '<div class="bt-card"><div class="bt-empty"><b>Customer not found</b></div></div>';
+  const accs = btAccountsOf(c);
+  const exposure = accs.reduce((s, a) => s + Math.max(0, -Number(a.bookedBalance)), 0);
+  const limits = accs.reduce((s, a) => s + Number(a.overdraftLimit || 0), 0);
+
+  let h = '<div class="bt-h"><div>' +
+    '<button class="bt-btn sm" data-bt-go="bt-cust-list" style="margin-bottom:9px">&larr; Customer Data</button>' +
+    '<h1>' + btEsc(c.name + ' ' + c.surname) + '</h1>' +
+    '<p>Customer ' + c.id + ' &middot; ' + btEsc(c.custType) + ' &middot; opened ' + btEsc(c.createdAt) + '</p>' +
+    '</div></div>';
+
+  h += '<div class="bt-kpis">' +
+    btKpi('Accounts', accs.length, accs.filter(a => a.status === 'active').length + ' active') +
+    btKpi('Limits granted', btAmt(limits) + ' EUR', 'sum of overdraft limits') +
+    btKpi('Drawn exposure', btAmt(exposure) + ' EUR', 'debit balances only', exposure > 0) +
+    btKpi('Risk class', c.riskClass, c.isEmployee === 'Yes' ? 'employee' : 'not an employee') +
+    '</div>';
+
+  const fld = (l, v) => '<div class="bt-f"><label>' + btEsc(l) + '</label>' +
+    '<div style="font-size:13px;font-weight:500">' + btEsc(v || '—') + '</div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Customer information</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">customers</span></div>' +
+    '<div class="bt-cb"><div class="bt-g">' +
+      fld('Customer ID', c.id) + fld('External ID', c.extId) +
+      fld('Name', c.name) + fld('Surname', c.surname) +
+      fld('Gender', c.gender) + fld('Date of birth', c.dob) +
+      fld('Country', c.country) + fld('Organization', c.org) + fld('Branch', c.branch) +
+      fld('Document type', c.docType) + fld('Document number', c.docNo) +
+      fld('Phone', c.phone) + fld('E-mail', c.email) +
+      fld('Customer type', c.custType) + fld('Employee', c.isEmployee) +
+      fld('Created', c.createdAt) + fld('Last updated', c.updatedAt) +
+    '</div></div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Risk classification</h2>' +
+    '<div class="bt-sp"><button class="bt-btn sm">Reclassify</button></div></div>' +
+    '<div class="bt-cb"><div class="bt-g">' +
+      '<div class="bt-f"><label>Current classification</label><div style="font-size:13px">' + btRisk(c.riskClass) + '</div></div>' +
+      fld('Classified on', c.updatedAt) +
+      fld('Basis', c.riskClass === 'W' ? 'Watch list — manual review' : 'Standard scorecard') +
+      fld('Next review due', c.riskClass === 'W' ? 'Within 12 months' : 'Within 5 years') +
+    '</div>' +
+    '<div class="hint" style="margin-top:12px;font-size:11.5px;color:var(--bt-subtle);line-height:1.6">' +
+    'Classification drives the review cycle, not the pricing. Customer data for a higher-risk customer ' +
+    'is refreshed at most every year and for others every five years.</div>' +
+    '</div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Customer accounts</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">accounts</span></div>';
+  if (!accs.length) {
+    h += '<div class="bt-empty"><b>No accounts</b><p>This customer has none open yet.</p>' +
+      '<button class="bt-btn pri" data-bt-act="new-account">Open account</button></div></div>';
+    return h;
+  }
+  h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+    '<th>Account</th><th>IBAN</th><th>Product</th><th>Ccy</th>' +
+    '<th style="text-align:right">Booked</th><th style="text-align:right">Limit</th>' +
+    '<th>Segment</th><th>Opened</th><th>Status</th></tr></thead><tbody>';
+  accs.forEach(a => {
+    const p = btProduct(a.productId);
+    const bal = Number(a.bookedBalance);
+    h += '<tr>' +
+      '<td class="bt-m">' + btEsc(a.accountNumber) + '</td>' +
+      '<td class="bt-m" style="color:var(--bt-subtle)">' + btEsc(a.iban || '—') + '</td>' +
+      '<td>' + btEsc(p ? p.name : '—') + '</td>' +
+      '<td class="bt-m">' + btEsc(a.currency) + '</td>' +
+      '<td class="bt-n' + (bal < 0 ? ' bt-neg' : '') + '">' + btEsc(btAmt(bal)) + '</td>' +
+      '<td class="bt-n">' + btEsc(btAmt(a.overdraftLimit)) + '</td>' +
+      '<td><span class="bt-seg ' + btSegment(a) + '">' + btSegment(a) + '</span></td>' +
+      '<td class="bt-m" style="color:var(--bt-subtle)">' + btEsc(btDate(a.openedDate)) + '</td>' +
+      '<td><span class="bt-tag ' + btEsc(a.status) + '">' + btEsc(btHuman(a.status)) + '</span></td>' +
+      '</tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
+
+/* ── background jobs: shared data ────────────────────────────────────────── */
+
+const BT_JOBS = [
+  { name:'BatchDateAdvance', cat:'Batch control', enabled:true,
+    desc:'Advances the effective batch date once Interest Accrual, Fee Accrual, Capitalisation and EoD Balance are all complete for the day.',
+    deps:['InterestAccrual','FeeAccrual','CapitalisationPosting','EodBalance'],
+    runs:[ { org:'Bancatola', branch:'All branches', product:'All products', last:'15.11.2026 17:28', state:'ok' },
+           { org:'Bancatola', branch:'Zagreb Centar', product:'All products', last:'15.11.2026 17:31', state:'ok' } ] },
+  { name:'InterestAccrual', cat:'Accrual', enabled:true,
+    desc:'Calculates and posts daily interest accruals for active accounts, split by balance segment.',
+    deps:[],
+    runs:[ { org:'Bancatola', branch:'All branches', product:'All products', last:'15.11.2026 15:21', state:'ok' } ] },
+  { name:'FeeAccrual', cat:'Accrual', enabled:true,
+    desc:'Calculates and posts daily fee accruals for scheduled account fees.',
+    deps:[],
+    runs:[ { org:'Bancatola', branch:'All branches', product:'All products', last:'15.11.2026 15:57', state:'ok' } ] },
+  { name:'CapitalisationPosting', cat:'Accrual', enabled:true,
+    desc:'Capitalises accrued interest to the account on the product’s capitalisation cycle, rounding once at posting.',
+    deps:['InterestAccrual'],
+    runs:[ { org:'Bancatola', branch:'All branches', product:'Standard Savings Account', last:'30.09.2026 16:04', state:'ok' } ] },
+  { name:'EodBalance', cat:'End of day', enabled:true,
+    desc:'Creates end-of-day account balance snapshots after the daily accrual jobs complete.',
+    deps:['InterestAccrual','FeeAccrual'],
+    runs:[ { org:'Bancatola', branch:'All branches', product:'All products', last:'15.11.2026 17:26', state:'warn' } ] },
+  { name:'DormancySweep', cat:'Lifecycle', enabled:false,
+    desc:'Flags accounts with no customer-initiated activity for the product’s dormancy period.',
+    deps:['EodBalance'],
+    runs:[ { org:'Bancatola', branch:'All branches', product:'All products', last:'01.11.2026 02:10', state:'ok' } ] }
+];
+
+const BT_LAGGING = [
+  { id:1513, no:'1000000061', interest:'—', fee:'—', eod:'—', parts:'interest, eod' },
+  { id:1520, no:'1000000087', interest:'13.11.2026', fee:'—', eod:'14.11.2026', parts:'fee' }
+];
+
+const BT_SCHED = [
+  { id:1, job:'InterestAccrual',       scope:'ORGANIZATION', scopeName:'Bancatola', product:'All products',
+    cron:'0 14 * * *', run:'Runs per organization', mode:'Inherited', rt:'60m max runtime · inherited retries',
+    deps:'Inherited', enabled:true },
+  { id:2, job:'FeeAccrual',            scope:'ORGANIZATION', scopeName:'Bancatola', product:'All products',
+    cron:'45 14 * * *', run:'Runs per organization', mode:'Inherited', rt:'60m max runtime · inherited retries',
+    deps:'Inherited', enabled:true },
+  { id:3, job:'CapitalisationPosting', scope:'ORGANIZATION', scopeName:'Bancatola', product:'Standard Savings Account',
+    cron:'30 15 1 * *', run:'Runs per organization', mode:'Inherited', rt:'60m max runtime · inherited retries',
+    deps:'Own set · 1 rule', enabled:true },
+  { id:4, job:'EodBalance',            scope:'ORGANIZATION', scopeName:'Bancatola', product:'All products',
+    cron:'0 16 * * *', run:'Runs per organization', mode:'Inherited', rt:'60m max runtime · inherited retries',
+    deps:'Own set · 3 rules', enabled:true },
+  { id:5, job:'BatchDateAdvance',      scope:'SYSTEM', scopeName:'All organizations', product:'All products',
+    cron:'30 1 * * *', run:'Runs per branch', mode:'Sequential', rt:'30m max runtime · 0 retries',
+    deps:'Own set · 4 rules', enabled:true },
+  { id:6, job:'DormancySweep',         scope:'BRANCH', scopeName:'Zagreb Centar', product:'All products',
+    cron:'0 3 1 * *', run:'Runs per branch', mode:'Inherited', rt:'60m max runtime · inherited retries',
+    deps:'Inherited', enabled:false }
+];
+
+function btSeedRuns() {
+  const r = (id, job, runDate, trigger, status, dur, started, completed, done, total, failed) =>
+    ({ id, job, runDate, trigger, status, dur, started, completed, done, total, failed });
+  return [
+    r(6348,'EodBalance',           '15.11.2026','Scheduled','PARTIALLY SUCCEEDED','22m 49s','15.11.2026 17:03:39','15.11.2026 17:26:29',727,750,0),
+    r(6347,'EodBalance',           '14.11.2026','Scheduled','FAILED',              '59m 58s','14.11.2026 20:18:22','14.11.2026 21:18:20',0,763,0),
+    r(6346,'CapitalisationPosting','30.09.2026','Scheduled','SUCCEEDED',           '26m 48s','30.09.2026 16:18:35','30.09.2026 16:45:24',412,412,0),
+    r(6345,'FeeAccrual',           '14.11.2026','Scheduled','SKIPPED',             '8m 49s', '14.11.2026 15:48:59','14.11.2026 15:57:49',740,740,0),
+    r(6344,'InterestAccrual',      '14.11.2026','Scheduled','PARTIALLY SUCCEEDED','19m 18s','14.11.2026 15:02:04','14.11.2026 15:21:22',740,740,0),
+    r(6343,'BatchDateAdvance',     '14.11.2026','Scheduled','SUCCEEDED',           '37m 52s','14.11.2026 16:15:40','14.11.2026 16:53:32',1,1,0),
+    r(6342,'FeeAccrual',           '13.11.2026','Scheduled','SKIPPED',             '8m 54s', '13.11.2026 15:49:57','13.11.2026 15:58:51',740,740,0),
+    r(6341,'InterestAccrual',      '13.11.2026','Scheduled','PARTIALLY SUCCEEDED','25m 6s',  '13.11.2026 15:01:52','13.11.2026 15:26:59',740,740,0),
+    r(6340,'DormancySweep',        '01.11.2026','Manual',   'FAILED',              '0.02s',   '12.11.2026 19:41:28','12.11.2026 19:41:28',0,0,0),
+    r(6339,'DormancySweep',        '01.11.2026','Manual',   'FAILED',              '0.04s',   '12.11.2026 19:40:00','12.11.2026 19:40:00',0,0,0),
+    r(6338,'EodBalance',           '12.11.2026','Scheduled','SUCCEEDED',           '21m 3s',  '12.11.2026 17:02:10','12.11.2026 17:23:13',758,758,0),
+    r(6337,'InterestAccrual',      '12.11.2026','Scheduled','SUCCEEDED',           '18m 40s','12.11.2026 15:02:00','12.11.2026 15:20:40',738,738,0)
+  ];
+}
+const btRuns = () => btStore(BT_RUNS_KEY, btSeedRuns);
+
+function btRunBadge(s) {
+  const cls = { 'SUCCEEDED':'active', 'PARTIALLY SUCCEEDED':'pending', 'FAILED':'closed',
+                'SKIPPED':'dormant', 'RUNNING':'current' }[s] || 'dormant';
+  return '<span class="bt-tag ' + cls + '">' + btEsc(s) + '</span>';
+}
+
+/* ── Jobs Catalogue ──────────────────────────────────────────────────────── */
+
+function btViewJobsCat() {
+  const q = (BT.jobQ || '').toLowerCase();
+  const dep = BT.jobDep || 'all';
+  const jobs = BT_JOBS.filter(j =>
+    (!q || j.name.toLowerCase().includes(q) || j.desc.toLowerCase().includes(q)) &&
+    (dep === 'all' || (dep === 'with' ? j.deps.length : !j.deps.length)));
+
+  let h = '<div class="bt-h"><div><h1>Jobs Catalogue</h1>' +
+    '<p>The code-owned jobs. Expand a job to see where and when it runs — one row per organization, ' +
+    'branch and product — with its dependencies and last run.</p></div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Filters</h2></div><div class="bt-cb"><div class="bt-g">' +
+    '<div class="bt-f"><label>Organization</label><select><option>Bancatola</option></select></div>' +
+    '<div class="bt-f"><label>Branch</label><select><option>All branches</option><option>Zagreb Centar</option></select></div>' +
+    '<div class="bt-f"><label>Dependencies</label><select data-bt-jf="dep">' +
+      ['all','with','without'].map(k => '<option value="' + k + '"' + (dep === k ? ' selected' : '') + '>' +
+        ({all:'All jobs', with:'With dependencies', without:'Without dependencies'}[k]) + '</option>').join('') +
+    '</select></div>' +
+    '<div class="bt-f"><label>Search</label><input type="text" data-bt-jf="q" value="' + btEsc(BT.jobQ || '') +
+      '" placeholder="Search by job name…"></div>' +
+    '</div></div></div>';
+
+  if (!jobs.length) {
+    h += '<div class="bt-card"><div class="bt-empty"><b>No jobs found</b><p>Clear the filters above.</p></div></div>';
+  }
+
+  jobs.forEach(j => {
+    const open = BT.jobOpen === j.name;
+    h += '<div class="bt-card"><div class="bt-ch" data-bt-jobtoggle="' + btEsc(j.name) + '" style="cursor:pointer">' +
+      '<span style="font-family:var(--bt-mono);font-size:11px;color:var(--bt-subtle);width:10px;display:inline-block">' +
+        (open ? '▾' : '▸') + '</span>' +
+      '<h2>' + btEsc(j.name) + '</h2>' +
+      '<span class="bt-pill">' + j.runs.length + (j.runs.length === 1 ? ' RUN' : ' RUNS') + '</span>' +
+      '<span style="font-size:10.5px;font-weight:600;color:var(--bt-subtle)">' + btEsc(j.cat) + '</span>' +
+      '<div class="bt-sp">' +
+        '<span style="font-size:11px;font-weight:700;color:' + (j.enabled ? 'var(--bt-ok)' : 'var(--bt-subtle)') + '">' +
+          (j.enabled ? '● Enabled' : '○ Disabled') + '</span>' +
+        '<button class="bt-btn sm" data-bt-act="view-schedules" data-bt-job="' + btEsc(j.name) + '">View schedules</button>' +
+      '</div></div>' +
+      '<div class="bt-cb" style="padding-top:12px;padding-bottom:' + (open ? '0' : '14px') + '">' +
+        '<div style="font-size:12.5px;color:var(--bt-subtle);line-height:1.55">' + btEsc(j.desc) + '</div></div>';
+
+    if (open) {
+      h += '<div class="bt-tscroll" style="border-top:1px solid var(--bt-rule-2);margin-top:12px">' +
+        '<table class="bt-t"><thead><tr><th>Organization</th><th>Branch</th><th>Product</th>' +
+        '<th>Dependencies</th><th>Last run</th></tr></thead><tbody>';
+      j.runs.forEach(r => {
+        h += '<tr><td>' + btEsc(r.org) + '</td><td>' + btEsc(r.branch) + '</td><td>' + btEsc(r.product) + '</td>' +
+          '<td>' + (j.deps.length
+            ? j.deps.map(d => '<span class="bt-seg credit" style="margin-right:4px">' + btEsc(d) + '</span>').join('')
+            : '<span style="color:var(--bt-subtle)">none</span>') + '</td>' +
+          '<td class="bt-m"' + (r.state === 'warn' ? ' style="color:var(--bt-warn)"' : '') + '>' + btEsc(r.last) + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+    h += '</div>';
+  });
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Lagging accrual accounts</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle)">accounts whose last accrual is behind the batch date</span></div>' +
+    '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+    '<th>Account</th><th>Account number</th><th>Last interest</th><th>Last fee</th><th>Last EoD</th><th>Components</th>' +
+    '</tr></thead><tbody>';
+  BT_LAGGING.forEach(l => {
+    h += '<tr><td class="bt-m">' + l.id + '</td><td class="bt-m">' + btEsc(l.no) + '</td>' +
+      '<td class="bt-m">' + btEsc(l.interest) + '</td><td class="bt-m">' + btEsc(l.fee) + '</td>' +
+      '<td class="bt-m">' + btEsc(l.eod) + '</td>' +
+      '<td><span class="bt-seg overdraft_within_limit">' + btEsc(l.parts) + '</span></td></tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
+
+/* ── Jobs Scheduler ──────────────────────────────────────────────────────── */
+
+function btViewSched() {
+  const sc = BT.schedScope || '';
+  const st = BT.schedStatus || '';
+  const q  = (BT.schedQ || '').toLowerCase();
+  const rows = BT_SCHED.filter(r =>
+    (!sc || r.scope === sc) &&
+    (!st || (st === 'enabled') === r.enabled) &&
+    (!q || r.job.toLowerCase().includes(q)));
+
+  let h = '<div class="bt-h"><div><h1>Jobs Scheduler</h1>' +
+    '<p>Schedule rows at system, organization and branch scope, each optionally for one product, ' +
+    'with the dependency set that applies at that scope.</p></div>' +
+    '<div class="bt-sp"><button class="bt-btn pri" data-bt-act="sched-new">+ New schedule row</button></div></div>';
+
+  h += '<div class="bt-kpis">' +
+    btKpi('Schedule rows', BT_SCHED.length, 'across all scopes') +
+    btKpi('Enabled', BT_SCHED.filter(r => r.enabled).length, BT_SCHED.filter(r => !r.enabled).length + ' disabled') +
+    btKpi('Overrides', BT_SCHED.filter(r => r.deps !== 'Inherited').length, 'rows with their own dependency set', true) +
+    btKpi('Per-product rows', BT_SCHED.filter(r => r.product !== 'All products').length, 'the rest apply to all') +
+    '</div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Filters</h2></div><div class="bt-cb"><div class="bt-g">' +
+    '<div class="bt-f"><label>Organization</label><select><option>Bancatola</option></select></div>' +
+    '<div class="bt-f"><label>Branch</label><select><option>All branches</option><option>Zagreb Centar</option></select></div>' +
+    '<div class="bt-f"><label>Scope</label><select data-bt-sf="scope">' +
+      '<option value="">All scopes</option>' +
+      ['SYSTEM','ORGANIZATION','BRANCH'].map(x => '<option value="' + x + '"' + (sc === x ? ' selected' : '') + '>' +
+        btHuman(x.toLowerCase()) + '</option>').join('') + '</select></div>' +
+    '<div class="bt-f"><label>Status</label><select data-bt-sf="status">' +
+      '<option value="">Enabled and disabled</option>' +
+      '<option value="enabled"' + (st === 'enabled' ? ' selected' : '') + '>Enabled</option>' +
+      '<option value="disabled"' + (st === 'disabled' ? ' selected' : '') + '>Disabled</option></select></div>' +
+    '<div class="bt-f"><label>Search</label><input type="text" data-bt-sf="q" value="' + btEsc(BT.schedQ || '') +
+      '" placeholder="Search by job name…"></div>' +
+    '</div></div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Schedule rows</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">job_schedules</span></div>';
+  if (!rows.length) return h + '<div class="bt-empty"><b>No schedule rows</b><p>Clear the filters above.</p></div></div>';
+
+  h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+    '<th>Job / scope</th><th>Product</th><th>Schedule</th><th>Runtime</th><th>Dependencies</th><th>Status</th><th></th>' +
+    '</tr></thead><tbody>';
+  rows.forEach(r => {
+    const badge = { SYSTEM:'term_deposit', ORGANIZATION:'current', BRANCH:'savings' }[r.scope];
+    h += '<tr>' +
+      '<td style="min-width:190px"><div style="font-weight:600">' + btEsc(r.job) + '</div>' +
+        '<div style="margin:4px 0 2px"><span class="bt-tag ' + badge + '">' + r.scope + '</span></div>' +
+        '<div style="font-size:11px;color:var(--bt-subtle)">' + btEsc(r.scopeName) + ' &middot; id ' + r.id + '</div></td>' +
+      '<td>' + btEsc(r.product) + '</td>' +
+      '<td><div class="bt-m" style="font-weight:600">' + btEsc(r.cron) + '</div>' +
+        '<div style="font-size:11px;color:var(--bt-subtle)">UTC</div></td>' +
+      '<td style="min-width:200px"><div style="font-weight:600;font-size:12px">' + btEsc(r.run) + '</div>' +
+        '<div style="font-size:11px;color:var(--bt-subtle)">' + btEsc(r.mode) + '</div>' +
+        '<div style="font-size:11px;color:var(--bt-subtle)">' + btEsc(r.rt) + '</div></td>' +
+      '<td>' + (r.deps === 'Inherited'
+        ? '<span style="color:var(--bt-subtle)">Inherited</span>'
+        : '<span style="font-weight:600">' + btEsc(r.deps) + '</span>') + '</td>' +
+      '<td><span class="bt-tag ' + (r.enabled ? 'active' : 'dormant') + '">' + (r.enabled ? 'ENABLED' : 'DISABLED') + '</span></td>' +
+      '<td class="bt-a"><button class="bt-btn sm">Edit</button></td>' +
+      '</tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
+
+/* ── Batch jobs manual run ───────────────────────────────────────────────── */
+
+function btViewManual() {
+  const d = BT.manual || (BT.manual = { job:BT_JOBS[1].name, productId:'', date:btToday(), accounts:[], pick:'' });
+  const prods = btProducts();
+  const accs = btAccounts().filter(a => a.status === 'active' &&
+    (!d.productId || String(a.productId) === String(d.productId)));
+  const free = accs.filter(a => d.accounts.indexOf(a.id) < 0);
+
+  let h = '<div class="bt-h"><div><h1>Batch jobs manual run</h1>' +
+    '<p>Run one job for one batch date, optionally narrowed to a product and to named accounts. ' +
+    'Leave the account list empty to run the whole population the job would normally cover.</p></div>' +
+    '<div class="bt-sp"><button class="bt-btn" data-bt-act="manual-reset">Reset</button>' +
+    '<button class="bt-btn pri" data-bt-act="manual-run">Run</button></div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Run parameters</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">job_runs</span></div>' +
+    '<div class="bt-cb"><div class="bt-g">' +
+    '<div class="bt-f"><label>Job type</label><select data-bt-mf="job">' +
+      BT_JOBS.map(j => '<option value="' + btEsc(j.name) + '"' + (d.job === j.name ? ' selected' : '') +
+        '>' + btEsc(j.name) + '</option>').join('') + '</select></div>' +
+    '<div class="bt-f"><label>Product</label><select data-bt-mf="productId">' +
+      '<option value="">All products</option>' +
+      prods.map(p => '<option value="' + p.id + '"' + (String(d.productId) === String(p.id) ? ' selected' : '') +
+        '>' + btEsc(p.code + ' — ' + p.name) + '</option>').join('') + '</select></div>' +
+    '<div class="bt-f"><label>Batch date</label><input type="date" data-bt-mf="date" value="' + btEsc(d.date) + '"></div>' +
+    '<div class="bt-f"><label>Trigger type</label><input type="text" value="Manual" disabled>' +
+      '<span class="hint">A run started here is always recorded as manual, whatever the schedule says.</span></div>' +
+    '</div></div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Accounts</h2>' +
+    '<div class="bt-sp"><select data-bt-mf="pick" style="width:auto;min-width:230px">' +
+      '<option value="">Select an account…</option>' +
+      free.map(a => '<option value="' + a.id + '"' + (String(d.pick) === String(a.id) ? ' selected' : '') + '>' +
+        btEsc(a.accountNumber + ' — ' + a.customerName) + '</option>').join('') + '</select>' +
+    '<button class="bt-btn' + (d.pick ? ' pri' : '') + '" data-bt-act="manual-add"' + (d.pick ? '' : ' disabled') + '>Add</button>' +
+    '</div></div>';
+
+  if (!d.accounts.length) {
+    h += '<div class="bt-empty"><b>Whole population</b>' +
+      '<p>No accounts named, so the job runs across every account the product filter leaves in scope — ' +
+      accs.length + ' right now.</p></div></div>';
+    return h;
+  }
+  h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+    '<th>ID</th><th>Account number</th><th>Customer</th><th>Product</th><th></th></tr></thead><tbody>';
+  d.accounts.forEach(id => {
+    const a = btAccounts().find(x => x.id === id); if (!a) return;
+    const p = btProduct(a.productId);
+    h += '<tr><td class="bt-m">' + a.id + '</td><td class="bt-m">' + btEsc(a.accountNumber) + '</td>' +
+      '<td>' + btEsc(a.customerName) + '</td><td>' + btEsc(p ? p.name : '—') + '</td>' +
+      '<td class="bt-a"><button class="bt-btn sm danger" data-bt-mdel="' + a.id + '">Remove</button></td></tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
+
+/* ── Recent Jobs ─────────────────────────────────────────────────────────── */
+
+function btViewRuns() {
+  const all = btRuns();
+  const f = BT.runFilter || { q:'', status:'', from:'', to:'' };
+  const rows = all.filter(r =>
+    (!f.q || r.job.toLowerCase().includes(f.q.toLowerCase()) || String(r.id).includes(f.q)) &&
+    (!f.status || r.status === f.status));
+
+  let h = '<div class="bt-h"><div><h1>Recent Jobs</h1>' +
+    '<p>Scheduled, manual and retry executions. Items counts what the run actually touched, ' +
+    'which is not the same as the population it was given.</p></div></div>';
+
+  h += '<div class="bt-kpis">' +
+    btKpi('Runs', all.length, 'most recent first') +
+    btKpi('Succeeded', all.filter(r => r.status === 'SUCCEEDED').length, 'clean completions') +
+    btKpi('Partial', all.filter(r => r.status === 'PARTIALLY SUCCEEDED').length, 'finished with gaps', true) +
+    btKpi('Failed', all.filter(r => r.status === 'FAILED').length, 'need a retry') +
+    '</div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Filters</h2></div><div class="bt-cb"><div class="bt-g">' +
+    '<div class="bt-f"><label>Organization</label><select><option>Bancatola</option></select></div>' +
+    '<div class="bt-f"><label>Search</label><input type="text" data-bt-rf="q" value="' + btEsc(f.q) +
+      '" placeholder="Job name or run id…"></div>' +
+    '<div class="bt-f"><label>From date</label><input type="date" data-bt-rf="from" value="' + btEsc(f.from) + '"></div>' +
+    '<div class="bt-f"><label>To date</label><input type="date" data-bt-rf="to" value="' + btEsc(f.to) + '"></div>' +
+    '<div class="bt-f"><label>Status</label><select data-bt-rf="status"><option value="">All statuses</option>' +
+      ['SUCCEEDED','PARTIALLY SUCCEEDED','FAILED','SKIPPED'].map(s =>
+        '<option value="' + s + '"' + (f.status === s ? ' selected' : '') + '>' + s + '</option>').join('') +
+    '</select></div>' +
+    '</div></div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Runs</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">job_runs</span>' +
+    '<div class="bt-sp"><span style="font-size:11.5px;color:var(--bt-subtle)">' + rows.length +
+    ' of ' + all.length + '</span></div></div>';
+  if (!rows.length) return h + '<div class="bt-empty"><b>No runs found</b><p>Clear the filters above.</p></div></div>';
+
+  h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+    '<th>Run</th><th>Status</th><th>Timing</th><th>Items</th><th></th></tr></thead><tbody>';
+  rows.forEach(r => {
+    h += '<tr>' +
+      '<td style="min-width:200px"><div style="font-weight:600">' + r.id + ' &middot; ' + btEsc(r.job) + '</div>' +
+        '<div style="font-size:11px;color:var(--bt-subtle)">' + btEsc(r.runDate) + ' &middot; ' + btEsc(r.trigger) + '</div></td>' +
+      '<td>' + btRunBadge(r.status) + '</td>' +
+      '<td style="min-width:220px"><div style="font-weight:600;font-size:12px">' + btEsc(r.dur) + '</div>' +
+        '<div class="bt-m" style="font-size:11px;color:var(--bt-subtle)">started: ' + btEsc(r.started) + '</div>' +
+        '<div class="bt-m" style="font-size:11px;color:var(--bt-subtle)">completed: ' + btEsc(r.completed) + '</div></td>' +
+      '<td><div style="font-weight:600;font-size:12px;font-family:var(--bt-mono)">' + r.done + ' / ' + r.total + '</div>' +
+        '<div style="font-size:11px;color:' + (r.failed ? 'var(--bt-bad)' : 'var(--bt-subtle)') + '">' +
+        r.failed + ' failed</div></td>' +
+      '<td class="bt-a"><button class="bt-btn sm" data-bt-run="' + r.id + '">View</button></td>' +
+      '</tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
+
+/* Processed entities are derived from the run rather than stored, so the
+   detail page cannot disagree with the list it was opened from. */
+function btRunEntities(r) {
+  const accs = btAccounts();
+  const n = Math.min(12, Math.max(1, r.total));
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = accs[i % accs.length];
+    const failed = r.status === 'FAILED';
+    out.push({
+      id: 80 + i * 37, type:'Account', ref: a ? a.accountNumber : '—',
+      status: failed ? 'NOT PROCESSED' : 'PROCESSED',
+      attempt: failed ? 1 : 1,
+      recorded: r.started.replace(/:\d\d$/, ':' + String(22 + i).padStart(2, '0')),
+      error: failed ? 'Batch date not advanced for branch' : '—'
+    });
+  }
+  return out;
+}
+
+function btViewRunDetail() {
+  const r = btRuns().find(x => String(x.id) === String(BT.runId));
+  if (!r) return '<div class="bt-card"><div class="bt-empty"><b>Run not found</b></div></div>';
+  const ents = btRunEntities(r);
+  const pct = r.total ? Math.round(r.done / r.total * 100) : 0;
+
+  let h = '<div class="bt-h"><div>' +
+    '<button class="bt-btn sm" data-bt-go="bt-jobs-recent" style="margin-bottom:9px">&larr; Recent Jobs</button>' +
+    '<h1>Run ' + r.id + '</h1>' +
+    '<p>' + btEsc(r.job) + ' &middot; batch date ' + btEsc(r.runDate) + '</p></div></div>';
+
+  h += '<div class="bt-kpis">' +
+    btKpi('Status', r.status, r.trigger.toLowerCase() + ' trigger', r.status !== 'SUCCEEDED') +
+    btKpi('Duration', r.dur, 'wall clock') +
+    btKpi('Items', r.done + ' / ' + r.total, r.failed + ' failed') +
+    btKpi('Completion', pct + '%', 'of the population given') +
+    '</div>';
+
+  const row = (l, v) => '<div class="bt-f"><label>' + btEsc(l) + '</label>' +
+    '<div style="font-size:13px;font-weight:500;font-family:var(--bt-mono)">' + btEsc(v) + '</div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Timing</h2></div><div class="bt-cb"><div class="bt-g">' +
+    row('Batch date', r.runDate + ' 00:00:00') + row('Started', r.started) +
+    row('Completed', r.completed) + row('Duration', r.dur) +
+    '</div>' +
+    '<div style="margin-top:16px">' +
+      '<div style="height:7px;border-radius:4px;background:var(--bt-rule);overflow:hidden">' +
+      '<div style="height:100%;width:' + pct + '%;background:' +
+        (r.status === 'FAILED' ? 'var(--bt-bad)' : r.status === 'SUCCEEDED' ? 'var(--bt-ok)' : 'var(--bt-accent)') +
+      '"></div></div>' +
+      '<div style="display:flex;gap:22px;margin-top:9px;font-size:12px">' +
+        '<span><b style="font-family:var(--bt-mono)">' + r.total + '</b> <span style="color:var(--bt-subtle)">total</span></span>' +
+        '<span><b style="font-family:var(--bt-mono);color:var(--bt-ok)">' + r.done + '</b> <span style="color:var(--bt-subtle)">succeeded</span></span>' +
+        '<span><b style="font-family:var(--bt-mono);color:' + (r.failed ? 'var(--bt-bad)' : 'inherit') + '">' + r.failed + '</b> <span style="color:var(--bt-subtle)">failed</span></span>' +
+      '</div>' +
+    '</div></div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Processed entities</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle)">first ' + ents.length + ' of ' + r.total + '</span></div>' +
+    '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+    '<th>Entity</th><th>Account</th><th>Status</th><th>Attempt</th><th>Recorded</th><th>Error</th>' +
+    '</tr></thead><tbody>';
+  ents.forEach(e => {
+    h += '<tr><td><div class="bt-m" style="font-weight:600">' + e.id + '</div>' +
+      '<div style="font-size:11px;color:var(--bt-subtle)">' + btEsc(e.type) + '</div></td>' +
+      '<td class="bt-m">' + btEsc(e.ref) + '</td>' +
+      '<td><span class="bt-tag ' + (e.status === 'PROCESSED' ? 'active' : 'closed') + '">' + e.status + '</span></td>' +
+      '<td class="bt-n">' + e.attempt + '</td>' +
+      '<td class="bt-m" style="color:var(--bt-subtle)">' + btEsc(e.recorded) + '</td>' +
+      '<td style="color:' + (e.error === '—' ? 'var(--bt-subtle)' : 'var(--bt-bad)') + '">' + btEsc(e.error) + '</td></tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
+
+/* ── view table ──────────────────────────────────────────────────────────── */
+
+const BT_VIEWS = {
+  'bt-products':     btViewProducts,
+  'bt-accounts':     btViewAccounts,
+  'bt-cust-list':    btViewCustomers,
+  'bt-cust-detail':  btViewCustDetail,
+  'bt-jobs-cat':     btViewJobsCat,
+  'bt-jobs-sched':   btViewSched,
+  'bt-jobs-run':     btViewManual,
+  'bt-jobs-recent':  btViewRuns,
+  'bt-run-detail':   btViewRunDetail
+};
 
 /* ── exports ─────────────────────────────────────────────────────────────── */
 
