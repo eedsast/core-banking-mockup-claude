@@ -1817,7 +1817,21 @@ const BT_FILTERS = {
       const cc = pr && (pr.currencies || []).find(x => x.currency === v);
       if (pr && pr.accountType === 'term_deposit') d.term = (cc && cc.defTerm) || pr.dep.defTerm || '';
     }
-    if (k === 'customerId' && v) { d.custRef = ''; d.custName = ''; }
+    if (k === 'customerId' && v) {
+      d.custRef = ''; d.custName = '';
+      d.payoutAccountId = '';          /* the nominated account must be this customer's */
+    }
+    if (k === 'productId') {
+      /* both halves of the payout question start from the product and may be
+         overridden here: the frequency from its capitalisation, the
+         destination from its payout target. */
+      const pr = v ? btProduct(v) : null;
+      d.payout = pr ? (pr.capFreq || 'at_maturity') : '';
+      d.payoutTarget = pr ? (pr.interestPayoutTarget || 'capitalise') : '';
+      d.payoutAccountId = ''; d.payoutIban = '';
+    }
+    if (k === 'payoutTarget' && v !== 'nominated_account') { d.payoutAccountId = ''; d.payoutIban = ''; }
+    if (k === 'payoutAccountId' && v) d.payoutIban = '';
   },
   'data-bt-oh': function (k, v, el) {
     const r = (BT.opening2.holders || [])[Number(k)];
@@ -3064,7 +3078,8 @@ function btBlankOpening() {
            overdraft:'', joint:false,
            holders:[], ownershipType:'sole', mandate:'any_one',
            holderAge:'', preferential:'',
-           term:'', renewal:'none', payout:'at_maturity', err:'' };
+           term:'', renewal:'none', payout:'',
+           payoutTarget:'', payoutAccountId:'', payoutIban:'', err:'' };
 }
 
 /* A holder is a customer of the bank with a role on this account, not a name
@@ -3263,6 +3278,22 @@ function btViewOpening() {
   const introEnd = btIntroEnds(intro, d.openingDate);
   const total    = btTotalInterest(board, intro, d.preferential);
   const bearing  = !!(prod && prod.interestBearing);
+  /* an account the interest may be swept to: this customer's, open, and not a
+     placement of its own — a term deposit cannot receive someone's interest */
+  const payoutCands = (function () {
+    if (!picked) return [];
+    const full = picked.name + ' ' + picked.surname;
+    return btAccounts().filter(a => {
+      /* accounts opened here carry customerId; the seeded register predates it
+         and carries only the name, so both are accepted. */
+      const mine = a.customerId
+        ? String(a.customerId) === String(picked.id)
+        : String(a.customerName || '').trim() === full;
+      if (!mine || a.status === 'closed') return false;
+      const ap = btProduct(a.productId);
+      return !ap || ap.accountType !== 'term_deposit';
+    });
+  })();
 
   const fld = (label, inner, hint, help) =>
     '<div class="bt-f"><label>' + btEsc(label) + btHelpBtn(help) + '</label>' + inner +
@@ -3393,6 +3424,42 @@ function btViewOpening() {
                 'The uplift the customer brings from their package or VIP tier. Added to the rate above.',
                 'preferential-rate') +
             ro('Total interest', total == null ? '' : btPct(total), 'total-interest') +
+
+            /* when */
+            fld('Interest paid', sel('payout', isTerm
+                  ? AP_ENUM.payoutFreq
+                  : AP_ENUM.payoutFreq.filter(o => o[0] !== 'at_maturity')),
+                'How often accrued interest is settled. The product capitalises ' +
+                (prod.capFreq ? btHuman(prod.capFreq).toLowerCase() : 'not at all') +
+                ' \u2014 change it here only for this account.', 'interest-payout-target') +
+
+            /* where */
+            fld('Interest paid to', sel('payoutTarget', AP_ENUM.payoutTarget),
+                d.payoutTarget === 'capitalise'
+                  ? 'Added to the balance, and earning interest itself from then on.'
+                  : (d.payoutTarget === 'same_account'
+                      ? 'Credited to this account as its own movement, and not compounded.'
+                      : 'Paid out to another account the customer holds.'),
+                'interest-payout-target') +
+
+            /* which account */
+            (d.payoutTarget === 'nominated_account'
+              ? fld('Nominated account',
+                  sel('payoutAccountId',
+                      payoutCands.map(a => [a.id, a.accountNumber + ' \u00b7 ' + a.currency +
+                        ' \u00b7 ' + (btProduct(a.productId) || {}).name]),
+                      payoutCands.length ? 'Select an account\u2026'
+                                         : 'This customer holds no other open account',
+                      !payoutCands.length) +
+                  (payoutCands.length ? '' :
+                    '<input type="text" data-bt-of2="payoutIban" value="' + btEsc(d.payoutIban) +
+                    '" placeholder="or key an IBAN at another bank" style="margin-top:8px">'),
+                  payoutCands.length
+                    ? 'Only this customer\u2019s own open accounts are offered. A different currency ' +
+                      'means the payout is converted at the rate of the day.'
+                    : 'Key an IBAN, or capitalise instead.',
+                  'interest-payout-target')
+              : '') +
           '</div>' +
           '<p style="margin:10px 0 0;font-size:11.5px;color:var(--bt-subtle);line-height:1.6">' +
             'Resolved once, here, and written onto the account. The accrual engine reads that one figure ' +
@@ -3417,8 +3484,6 @@ function btViewOpening() {
                      ['principal_interest','Renew principal and interest']]
                   : [['none','Pay out principal and interest']], '', !prod.dep.renewalAllowed),
                 prod.dep.renewalAllowed ? '' : 'This product does not allow renewal.') +
-            fld('Interest payout', sel('payout',
-                  [['at_maturity','At maturity'],['periodic','Periodically to a current account']])) +
             ro('Early withdrawal', prod.dep.earlyWithdrawal
                  ? 'Allowed' + (prod.dep.penaltyId ? ', break cost applies' : '') : 'Not allowed') +
           '</div></section>'
@@ -3506,6 +3571,10 @@ function btValidateOpening(d) {
   if (d.preferential !== '' && Number(d.preferential) < 0)
     return 'A preferential rate is an uplift, so it cannot be negative.';
 
+  if (prod.interestBearing && d.payoutTarget === 'nominated_account'
+      && !d.payoutAccountId && !String(d.payoutIban || '').trim())
+    return 'Interest is set to be paid to a nominated account, so name the account it goes to.';
+
   if (prod.accountType === 'term_deposit') {
     const t = Number(d.term || 0);
     if (!t) return 'Enter the term in days.';
@@ -3548,6 +3617,7 @@ function btOpenAccount() {
     iban: (prod.acc && prod.acc.ibanRequired) ? btIban(no) : '',
     productId: d.productId,
     currency: d.currency,
+    customerId: d.customerId || '',
     customerName: picked ? (picked.name + ' ' + picked.surname) : String(d.custName).trim(),
     customerType: (picked ? picked.custType : d.custType).toLowerCase(),
     accountName: String(d.accountName).trim(),
@@ -3583,7 +3653,11 @@ function btOpenAccount() {
     term: isTerm ? Number(d.term) : '',
     maturityDate: isTerm ? btMaturity(d.openingDate, d.term) : '',
     renewal: isTerm ? d.renewal : '',
-    payout: isTerm ? d.payout : '',
+    /* the three answers kept apart: how often, where to, and which account */
+    payoutFreq: d.payout || '',
+    payoutTarget: d.payoutTarget || 'capitalise',
+    payoutAccountId: d.payoutTarget === 'nominated_account' ? (d.payoutAccountId || '') : '',
+    payoutIban: d.payoutTarget === 'nominated_account' ? String(d.payoutIban || '').trim() : '',
     holderAge: d.holderAge === '' ? '' : Number(d.holderAge),
     /* the rate, resolved once here and read by the accrual engine thereafter */
     boardRate: board == null ? '' : board,
@@ -3648,8 +3722,10 @@ const AP_ENUM = {
   rateType:     [['fixed','Fixed'],['reference','Reference rate + margin']],
   wdPeriod:     [['month','Month'],['quarter','Quarter'],['half_year','Half-year'],['year','Year']],
   payoutTarget: [['capitalise','Capitalise into the balance'],
-                 ['same_account','Pay to the same account'],
-                 ['nominated_account','Sweep to a nominated account']],
+                 ['same_account','Pay to this account'],
+                 ['nominated_account','Pay to a nominated account']],
+  payoutFreq:   [['at_maturity','At maturity'],['monthly','Monthly'],['quarterly','Quarterly'],
+                 ['semi_annually','Semi-annually'],['annually','Annually']],
   holderRole:   [['primary','Primary holder'],['joint','Joint holder'],
                  ['authorised_signatory','Authorised signatory'],['beneficiary','Beneficiary']],
   ownershipType:[['sole','Sole'],['joint_and_several','Joint and several'],
@@ -3907,15 +3983,6 @@ function btViewProductForm() {
       apTxt('', 'maxAge', d.maxAge, { help:'holder-age', label:'Maximum holder age', type:'number',
         hint:'Checked at opening, and by the age-out job thereafter.' })) +
 
-    apGroup('sav', 'Savings withdrawal rules', isSav ? 'savings' : 'null unless savings', !isSav,
-      apTxt('sav', 'noticeDays', d.sav.noticeDays, { help:'withdrawal-notice', label:'Withdrawal notice (days)', type:'number',
-        hint:'Zero is instant access. 32 and 95 are the usual notice tenors.' }) +
-      apTxt('sav', 'freeWithdrawals', d.sav.freeWithdrawals, { help:'free-withdrawals', label:'Free withdrawals per period', type:'number' }) +
-      apSel('sav', 'wdPeriod', d.sav.wdPeriod, AP_ENUM.wdPeriod, { help:'withdrawal-deposit-period', label:'Withdrawal / deposit period',
-        hint:'One window: it resets the free-withdrawal count and measures the pay-in ceiling.' }) +
-      apSel('sav', 'excessFeeId', d.sav.excessFeeId, btFeeOptions(), { help:'excess-withdrawal-fee', label:'Excess withdrawal fee',
-        hint:'Charged beyond the free allowance. A reference — the fee carries its own versioned value.' })) +
-
     apGroup('acc', 'Account behaviour', isTD ? 'null for term deposit' : 'current · savings · overdraft', isTD,
       apChk('acc', 'overdraftAllowed', d.acc.overdraftAllowed, 'Overdraft allowed',
         d.accountType === 'current'
@@ -3942,6 +4009,15 @@ function btViewProductForm() {
       apSel('acc', 'statementFreq', d.acc.statementFreq, AP_ENUM.stmtFreq, { help:'statement-frequency', label:'Statement frequency' }) +
       apTxt('acc', 'dormancyDays', d.acc.dormancyDays, { help:'dormancy', label:'Dormancy after (days)', type:'number' }) +
       apTxt('acc', 'closureNoticeDays', d.acc.closureNoticeDays, { help:'closure-notice', label:'Closure notice (days)', type:'number' })) +
+
+    apGroup('sav', 'Savings withdrawal rules', isSav ? 'savings' : 'null unless savings', !isSav,
+      apTxt('sav', 'noticeDays', d.sav.noticeDays, { help:'withdrawal-notice', label:'Withdrawal notice (days)', type:'number',
+        hint:'Zero is instant access. 32 and 95 are the usual notice tenors.' }) +
+      apTxt('sav', 'freeWithdrawals', d.sav.freeWithdrawals, { help:'free-withdrawals', label:'Free withdrawals per period', type:'number' }) +
+      apSel('sav', 'wdPeriod', d.sav.wdPeriod, AP_ENUM.wdPeriod, { help:'withdrawal-deposit-period', label:'Withdrawal / deposit period',
+        hint:'One window: it resets the free-withdrawal count and measures the pay-in ceiling.' }) +
+      apSel('sav', 'excessFeeId', d.sav.excessFeeId, btFeeOptions(), { help:'excess-withdrawal-fee', label:'Excess withdrawal fee',
+        hint:'Charged beyond the free allowance. A reference — the fee carries its own versioned value.' })) +
 
     apGroup('dep', 'Term & tenor rules', isTD ? 'term deposit' : 'null unless term deposit', !isTD,
       apTxt('dep', 'minTerm', d.dep.minTerm, { help:'term-rules', label:'Minimum term (days)', type:'number' }) +
@@ -4093,8 +4169,9 @@ function btCurrencyEditor(c, i, d) {
         'No bands yet, so nothing would price. Add at least one.</p>';
     } else {
       h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
-        '<th>#</th><th>Amount from</th><th>Amount to</th>' +
-        (isTD ? '<th>Term from</th><th>Term to</th>' : '') + '<th>Rate %</th><th></th>' +
+        '<th>#</th><th>Amount from' + (c.currency ? ' (' + btEsc(c.currency) + ')' : '') + '</th>' +
+        '<th>Amount to' + (c.currency ? ' (' + btEsc(c.currency) + ')' : '') + '</th>' +
+        (isTD ? '<th>Term from (days)</th><th>Term to (days)</th>' : '') + '<th>Rate %</th><th></th>' +
         '</tr></thead><tbody>';
       c.tiers.forEach((t, j) => {
         const tp = 'tier' + i + '_' + j;
@@ -4110,7 +4187,10 @@ function btCurrencyEditor(c, i, d) {
       h += '</tbody></table></div>' +
         '<p style="margin:10px 0 0;font-size:11.5px;color:var(--bt-subtle);line-height:1.6">' +
         'Leave <b>Amount to</b> empty on the top band so it has no ceiling. Bands should meet without ' +
-        'gaps or overlaps' + (isTD ? ', within each tenor range' : '') + '.</p>';
+        'gaps or overlaps' + (isTD ? ', within each tenor range' : '') + '.' +
+        (isTD ? ' Terms are in <b>days</b>, the same unit as the product\u2019s term rules, and the bands ' +
+                'should cover the whole range between the minimum and maximum term \u2014 a placement ' +
+                'falling in a gap will not price.' : '') + '</p>';
     }
   }
   return h + '</div>';
