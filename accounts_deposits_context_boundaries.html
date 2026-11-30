@@ -240,6 +240,142 @@
     margin-bottom: 7px;
   }
   .summary-item::before { content: '→'; color: #9FE1CB; flex-shrink: 0; }
+
+  /* ── Change marks: everything added in this revision is red ── */
+  .new, .new strong, .new span, .new code { color: #c62828; }
+  .item.new { background: #fdf0f0; border: 0.5px solid #f2c0c0; }
+  .item.new strong::after {
+    content: 'added';
+    float: right;
+    font-size: 9px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: #c62828;
+    color: #fff;
+    border-radius: 3px;
+    padding: 1px 5px;
+    margin-left: 8px;
+  }
+  .revbar {
+    background: #fdf0f0;
+    border: 1px solid #f2c0c0;
+    border-left: 3px solid #c62828;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #7a1e1e;
+    margin-bottom: 24px;
+  }
+  .revbar strong { color: #c62828; font-weight: 500; }
+  .gone, .gone code { color: #c62828; text-decoration: line-through; text-decoration-thickness: 1px; }
+  .gone-tag {
+    text-decoration: none;
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: #7a1e1e;
+    color: #fff;
+    border-radius: 3px;
+    padding: 1px 5px;
+    margin-left: 6px;
+    vertical-align: 1px;
+  }
+  .decided {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: #085041;
+    color: #9FE1CB;
+    border-radius: 3px;
+    padding: 1px 5px;
+    margin-left: 6px;
+    vertical-align: 1px;
+  }
+
+  /* ── Parameter tables ── */
+  .param-section { margin-bottom: 24px; }
+  .param-header {
+    background: #1a1a18;
+    color: #f1efe8;
+    border-radius: 10px 10px 0 0;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .param-header em { color: #cfc9bd; font-style: normal; font-weight: 400; font-size: 11.5px; }
+  .param-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 12px;
+    background: #fff;
+    border: 1px solid #d3d1c7;
+    border-top: none;
+  }
+  .param-table.last { border-radius: 0 0 10px 10px; overflow: hidden; }
+  .param-table th {
+    padding: 8px 14px;
+    text-align: left;
+    font-weight: 500;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: #f1efe8;
+    color: #444441;
+    border-bottom: 1px solid #ece9e0;
+  }
+  .param-table td {
+    padding: 8px 14px;
+    border-bottom: 0.5px solid #ece9e0;
+    vertical-align: top;
+    line-height: 1.5;
+  }
+  .param-table tr:last-child td { border-bottom: none; }
+  .param-table code {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 11.5px;
+    overflow-wrap: anywhere;
+  }
+  .param-table td:nth-child(2) { font-size: 11.5px; }
+  .tbl-sub {
+    background: #f8f7f3;
+    font-size: 11px;
+    color: #5f5e5a;
+    padding: 7px 14px;
+    border-bottom: 0.5px solid #ece9e0;
+  }
+  .tbl-sub code { color: #2c2c2a; font-size: 11px; }
+  .sc { font-size: 10.5px; color: #5f5e5a; white-space: nowrap; }
+  .open-section {
+    background: #fffdf2;
+    border: 1px solid #e3dcc0;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+  }
+  .open-title {
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #8a7b3a;
+    margin-bottom: 10px;
+  }
+  .open-item { font-size: 12px; line-height: 1.6; color: #2c2c2a; margin-bottom: 9px; }
+  .open-item:last-child { margin-bottom: 0; }
+  .open-item b { font-weight: 500; }
+  .open-item code { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: #c62828; }
+
+  @media (max-width: 800px) {
+    .compare-grid { grid-template-columns: 1fr; }
+    .param-table, .diff-table { display: block; overflow-x: auto; }
+  }
 </style>
 </head>
 <body>
@@ -247,6 +383,17 @@
 
   <h1>Accounts vs Deposits — Context Boundaries</h1>
   <p class="subtitle">Domain analysis for: Current accounts · Savings · Term deposits · Overdraft</p>
+
+  <div class="revbar">
+    <strong>Revision — savings product parameters.</strong>
+    Everything <strong>in red</strong> is new in this revision. The savings side of the product
+    catalogue had no way to express withdrawal control, age eligibility, introductory pricing or a
+    negotiated rate, so a youth savings product could be defined but not actually governed.
+    The additions are grouped by the table they belong to: amounts sit on the per-currency row,
+    rules sit on the product, introductory rates become a child collection because a product may
+    run several of them in sequence, and the negotiated rate sits on the account because it is
+    agreed with one customer, not with the product. Open points are listed at the foot of the page.
+  </div>
 
   <!-- ══ VERDICT ══ -->
   <div class="verdict-banner">
@@ -273,6 +420,11 @@
           <div class="item"><strong>Overdraft parameters</strong><span>Limit, interest rate on overdraft, grace period, penalty</span></div>
           <div class="item"><strong>Interest configuration</strong><span>Savings interest tiers, calculation method, crediting frequency</span></div>
           <div class="item"><strong>Transaction limits</strong><span>Daily limits, single transaction cap, channel restrictions</span></div>
+          <div class="item new"><strong>Withdrawal control</strong><span>Notice days, free withdrawals per period, excess withdrawal fee, minimum withdrawal amount</span></div>
+          <div class="item new"><strong>Pay-in / pay-out shape</strong><span>Whether the product accepts repeated pay-ins and repeated pay-outs, and the deposit ceiling per period</span></div>
+          <div class="item new"><strong>Eligibility</strong><span>Minimum and maximum holder age — youth, student and pensioner products</span></div>
+          <div class="item new"><strong>Introductory rate periods</strong><span>Several dated intro rates per product; the board rate resumes when the last one lapses</span></div>
+          <div class="item new"><strong>Interest payout target</strong><span>Capitalise, pay to the same account, or sweep to a nominated account</span></div>
         </div>
       </div>
 
@@ -313,6 +465,10 @@
           <div class="item"><strong>Rollover rules</strong><span>Auto-rollover, principal-only, principal+interest, manual</span></div>
           <div class="item"><strong>Early withdrawal policy</strong><span>Penalty calculation method, notice period requirements</span></div>
           <div class="item"><strong>Maturity instructions</strong><span>Default action on maturity, sweep-to-account rules</span></div>
+          <div class="item new"><strong>Top-ups and partial payouts</strong><span>Whether the placement accepts further pay-ins and repeated pay-outs before maturity</span></div>
+          <div class="item new"><strong>Introductory rate periods</strong><span>Same dated intro-rate collection as savings — promotional tenors priced for a window</span></div>
+          <div class="item new"><strong>Negotiated rate</strong><span>Preferential rate held on the placement itself, not on the product</span></div>
+          <div class="item new"><strong>Eligibility and ceiling</strong><span>Holder age bounds and a maximum placement amount per currency</span></div>
         </div>
       </div>
 
@@ -378,6 +534,11 @@
           <td>No concept · customer can withdraw freely <span class="tag tag-diff">different</span></td>
           <td>Early withdrawal penalty · notice period · partial breakage rules <span class="tag tag-diff">different</span></td>
         </tr>
+        <tr class="new">
+          <td>Withdrawal control</td>
+          <td>Savings: notice days, a free-withdrawal allowance per period and a fee beyond it. Current: none. <span class="tag tag-diff">different</span></td>
+          <td>Governed by the term itself — partial withdrawal flag and break cost, not an allowance <span class="tag tag-diff">different</span></td>
+        </tr>
         <tr>
           <td>Transaction posting</td>
           <td>Real-time debit/credit · high frequency <span class="tag tag-diff">different</span></td>
@@ -417,6 +578,10 @@
       <div class="shared-card">
         <div class="shared-card-title">Customer service</div>
         <div class="shared-card-sub">Both services link to the same customer_id from the Customer / CRM service. Neither owns customer data — they consume it. KYC status checked via Customer service before account or deposit opening.</div>
+      </div>
+      <div class="shared-card new">
+        <div class="shared-card-title">Package &amp; VIP entitlement</div>
+        <div class="shared-card-sub">The preferential rate is granted by the customer's package or VIP tier, which the Customer service owns. Neither Accounts nor Deposits defines packages — they read the entitlement at account opening, resolve it into <code>total_interest</code> and keep a copy of the rate for audit. A package change fires an event from Customer service; it does not reach into either schema.</div>
       </div>
       <div class="shared-card">
         <div class="shared-card-title">Currency &amp; rates</div>
@@ -459,6 +624,396 @@
         <div class="event-name">customer.kyc.updated</div>
         <div class="event-sub">Both services update account/deposit status if KYC expires or is revoked</div>
       </div>
+    </div>
+  </div>
+
+
+  <!-- ══ NEW PRODUCT PARAMETERS ══ -->
+  <div class="param-section">
+    <div class="param-header">Savings product parameters — what is being added <em>&nbsp;·&nbsp; red = new in this revision</em></div>
+
+    <div class="tbl-sub">A. <code>account_product</code> — rules that belong to the product, one value for every currency it opens in</div>
+    <table class="param-table">
+      <thead>
+        <tr><th style="width:24%">Column</th><th style="width:13%">Type</th><th style="width:15%">Applies to</th><th>What it governs</th></tr>
+      </thead>
+      <tbody>
+        <tr class="new">
+          <td><code>multiple_payin_allowed</code></td>
+          <td>boolean</td>
+          <td class="sc">current · savings · term deposit</td>
+          <td>Whether the account accepts pay-ins after the opening credit. Off means a single funding event and nothing further — the classic fixed placement. On a savings product this is what separates a regular-saver from a one-shot bonus account. <b>Defaults to true</b> — on current and savings it is almost always on, and the interesting savings constraint is not whether but how much, which is <code>max_deposit_per_period</code>.</td>
+        </tr>
+        <tr class="new">
+          <td><code>multiple_payout_allowed</code></td>
+          <td>boolean</td>
+          <td class="sc">current · savings · term deposit</td>
+          <td>Whether funds may be taken out more than once before closure or maturity. Off with a term deposit means one payout at maturity or breakage; on means repeated partial withdrawals.
+            <br><span class="gone">account_product.partial_withdrawal<span class="gone-tag">dropped</span></span>
+            — this flag replaces it. One flag over all three product types; the break-cost definition continues to say what an early withdrawal costs.</td>
+        </tr>
+        <tr class="new">
+          <td><code>withdrawal_notice_days</code></td>
+          <td>integer</td>
+          <td class="sc">savings</td>
+          <td>Calendar days of notice the customer must give before funds are released. Zero is an instant-access account; 32 or 95 days are the usual notice-account tenors. The engine holds the request and releases on notice date.</td>
+        </tr>
+        <tr class="new">
+          <td><code>free_withdrawals_per_period</code></td>
+          <td>integer</td>
+          <td class="sc">savings</td>
+          <td>How many withdrawals are free of charge inside one period. The counter resets at the start of each period; the n+1st withdrawal attracts the excess fee.</td>
+        </tr>
+        <tr class="new">
+          <td><code>withdrawal_deposit_period</code><br><span class="sc gone">withdrawal_period<span class="gone-tag">renamed</span></span></td>
+          <td style="font-size:11px;line-height:1.5">enum: month · quarter ·<br>half_year · year</td>
+          <td class="sc">savings</td>
+          <td>One window, governing both counters: how often the free-withdrawal allowance resets, and the window <code>max_deposit_per_period</code> is measured over. The name says the sharing out loud, so nobody later adds a second period field by accident. A product needing different in and out windows cannot be expressed — accepted deliberately.</td>
+        </tr>
+        <tr class="new">
+          <td><code>excess_withdrawal_fee_id</code></td>
+          <td class="sc">FK → fee_definition</td>
+          <td class="sc">savings</td>
+          <td>Which fee is charged once the free allowance is used up. A reference, not an amount — the fee carries its own versioned value, so repricing does not touch the product.</td>
+        </tr>
+        <tr class="new">
+          <td><code>interest_payout_target</code></td>
+          <td style="font-size:11px;line-height:1.5">enum:<br>capitalise<br>same_account<br>nominated_account</td>
+          <td class="sc">current · savings · term deposit</td>
+          <td>Where credit interest goes at capitalisation. <code>capitalise</code> adds it to the balance and it earns interest from then on; <code>same_account</code> credits it as a separate movement; <code>nominated_account</code> sweeps it to another account held by the customer — the usual shape for a monthly-income deposit.</td>
+        </tr>
+        <tr class="new">
+          <td><code>min_age</code> / <code>max_age</code></td>
+          <td>integer, nullable</td>
+          <td class="sc">current · savings · term deposit</td>
+          <td>Holder age bounds, checked at opening and on the age-out job. This is what the seeded youth savings product has no way to express today. Null means no bound. Maximum age also drives the migration rule — what the account becomes when the holder passes it.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tbl-sub">B. <code>account_product_currency</code> — amounts, which are meaningless without a currency</div>
+    <table class="param-table">
+      <thead>
+        <tr><th style="width:24%">Column</th><th style="width:13%">Type</th><th style="width:15%">Applies to</th><th>What it governs</th></tr>
+      </thead>
+      <tbody>
+        <tr class="new">
+          <td><code>min_withdrawal_amount</code></td>
+          <td>decimal</td>
+          <td class="sc">savings</td>
+          <td>Smallest single withdrawal the product accepts. Stops a notice account being drained in one-euro slices and keeps the free-withdrawal allowance meaningful.</td>
+        </tr>
+        <tr class="new">
+          <td><code>max_amount</code></td>
+          <td>decimal</td>
+          <td class="sc">current · savings · term deposit</td>
+          <td>Ceiling on the balance, or on the placement for a term deposit. Rejects the credit that would breach it. This is how a promotional rate is capped without capping the rate itself.</td>
+        </tr>
+        <tr class="new">
+          <td><code>max_deposit_per_period</code></td>
+          <td>decimal</td>
+          <td class="sc">savings</td>
+          <td>Most that may be paid in within one <code>withdrawal_deposit_period</code> — the regular-saver shape, where the bonus rate is only affordable because the inflow is bounded.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tbl-sub">C. <code>account_product_intro_rate</code> — <span class="new">new child table</span>, because a product may run several introductory periods in sequence</div>
+    <table class="param-table">
+      <thead>
+        <tr><th style="width:24%">Column</th><th style="width:13%">Type</th><th style="width:15%">Applies to</th><th>What it governs</th></tr>
+      </thead>
+      <tbody>
+        <tr class="new">
+          <td><code>id</code></td><td>uuid, PK</td><td class="sc">—</td>
+          <td>One row is one introductory period.</td>
+        </tr>
+        <tr class="new">
+          <td><code>product_id</code></td><td class="sc">FK → account_product</td><td class="sc">—</td>
+          <td>Owning product. Cascade on delete.</td>
+        </tr>
+        <tr class="new">
+          <td><code>currency</code></td><td class="sc">char(3), nullable</td><td class="sc">savings · term deposit</td>
+          <td>Null means the intro rate applies in every currency the product opens in; set means this currency only.</td>
+        </tr>
+        <tr class="new">
+          <td><code>intro_rate</code></td><td>decimal</td><td class="sc">savings · term deposit</td>
+          <td>The rate that replaces the board rate while the promotion is live. An explicit figure — 4.00% is 4.00% whatever the board does, so a repricing during the promotion does not reach the customer.</td>
+        </tr>
+        <tr class="new">
+          <td><code>intro_rate_valid_from</code></td><td>date</td><td class="sc">savings · term deposit</td>
+          <td><b>Offer window — who qualifies.</b> First day an account may be opened on this promotion.</td>
+        </tr>
+        <tr class="new">
+          <td><code>intro_rate_valid_to</code></td><td>date, nullable</td><td class="sc">savings · term deposit</td>
+          <td>Last day an account may be opened on it. Null is an open-ended offer — allowed, but only one such row per product and currency. Note what these two dates do <b>not</b> say: they decide which accounts get the promotion, not how long each one keeps it. That is the next two fields.</td>
+        </tr>
+        <tr class="new">
+          <td><code>duration_type</code></td>
+          <td style="font-size:11px;line-height:1.5">enum:<br>offer_window<br>months_from_opening<br>account_lifetime</td>
+          <td class="sc">savings · term deposit</td>
+          <td><b>Entitlement — how long each account keeps it.</b>
+            <b>offer_window</b>: everyone drops back to the board rate on <code>intro_rate_valid_to</code>, the same calendar day for all — so an account opened a week before the window shuts gets one week of it.
+            <b>months_from_opening</b>: each account keeps it for its own N months counted from its own opening date — the usual "4% for the first 12 months" promotion, where every account has a different end date.
+            <b>account_lifetime</b>: an account opened inside the window keeps the rate for as long as it exists, and the board rate never resumes.</td>
+        </tr>
+        <tr class="new">
+          <td><code>duration_months</code></td><td class="sc">integer, nullable</td><td class="sc">savings · term deposit</td>
+          <td>Required when <code>duration_type = months_from_opening</code>, null otherwise. The account's intro period runs from its opening date to opening date + N months, and the history row below is closed on that date — which is why the end date has to be computed per account rather than read off the product.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tbl-sub">Constraint: no two rows for the same product and currency may have overlapping offer windows, and
+      <code>duration_months</code> is populated if and only if <code>duration_type = months_from_opening</code>.
+      <br><b>How the two dates work together.</b> The offer window is matched once, at account opening: an account opened
+      inside it is stamped with the promotion, an account opened outside it never was on one and nothing changes for it later.
+      The entitlement is then evaluated per account, which is what decides when the intro history row closes —
+      <code>intro_rate_valid_to</code> for <code>offer_window</code>, opening date + <code>duration_months</code> for
+      <code>months_from_opening</code>, and never for <code>account_lifetime</code>.
+      <br>Keeping these apart is what lets one promotion be described without ambiguity. "4% during March" and
+      "4% for twelve months, to anyone joining in March" differ only in <code>duration_type</code>, and a single pair of
+      dates cannot tell them apart — which is the gap you spotted.
+      <br><b>One consequence worth naming:</b> because the rate is explicit, a board repricing does <i>not</i> reach an
+      account while its entitlement runs. The recompute job must skip those accounts rather than rewrite them, and pick
+      them up on the day the entitlement ends. With <code>account_lifetime</code> it never picks them up at all — the
+      intended behaviour, and also a book of accounts priced off an old board that is worth being able to report on.</div>
+    <div class="tbl-sub">D. <code>account</code> / <code>deposit</code> — <span class="new">account level, not product level</span></div>
+    <table class="param-table">
+      <thead>
+        <tr><th style="width:24%">Column</th><th style="width:13%">Type</th><th style="width:15%">Applies to</th><th>What it governs</th></tr>
+      </thead>
+      <tbody>
+        <tr class="new">
+          <td><code>preferential_rate</code></td>
+          <td>decimal, nullable</td>
+          <td class="sc">savings · term deposit</td>
+          <td>The uplift the customer is entitled to through their package or VIP tier, copied onto the account at opening. It is <b>added to</b> the product rate, not an override: product matrix 10% + entitlement 2% = 12%. It is not negotiated per account and carries no dates of its own — the package that grants it carries those. <b>Credit interest only.</b> It is never applied to a debit or overdraft rate, so there is no sign question: the value is always in the customer's favour. Stored on the account as well as resolved into the field below, so the account records <i>why</i> its rate is what it is.</td>
+        </tr>
+        <tr class="new">
+          <td><code>total_interest</code></td>
+          <td>decimal</td>
+          <td class="sc">savings · term deposit</td>
+          <td>The rate the accrual engine uses for today. It is the <code>total_interest</code> of the open row in the history below, denormalised onto the account so that daily accrual is one column read with no joins to the rate history, the intro-rate table or the customer's package. Written at opening and rewritten only when a new history row opens.</td>
+        </tr>
+        <tr class="gone">
+          <td><code>total_interest_as_of</code><span class="gone-tag">withdrawn</span></td>
+          <td>date</td>
+          <td class="sc">—</td>
+          <td>A single date records only the <i>last</i> recomputation. It cannot say what rate applied between two changes, a second change overwrites the evidence of the first, and a backdated change has nowhere to live. Replaced by the dated history in table E.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tbl-sub">The full arithmetic, in one line:
+      <code>total_interest = board_rate + intro_adjustment + preferential_rate</code>, where
+      <code>intro_adjustment</code> is the gap between the intro rate and the board rate while the account's entitlement
+      runs, and zero once it ends. Resolved at opening, which also opens the first history row.
+      Day to day it reads <code>account.total_interest</code> and nothing else — the efficiency is unchanged.
+      Every later change closes the open row and opens a new one, so the account always carries its current rate
+      <i>and</i> the full record of what it has paid.</div>
+
+    <div class="tbl-sub">E. <code>account_interest</code> — <span class="new">new child table</span>: one row per period the account's rate was unchanged</div>
+    <table class="param-table">
+      <thead>
+        <tr><th style="width:24%">Column</th><th style="width:13%">Type</th><th style="width:15%">Applies to</th><th>What it governs</th></tr>
+      </thead>
+      <tbody>
+        <tr class="new">
+          <td><code>account_id</code></td><td class="sc">FK → account</td><td class="sc">—</td>
+          <td>Owning account or placement.</td>
+        </tr>
+        <tr class="new">
+          <td><code>valid_from</code> / <code>valid_to</code></td><td class="sc">date / date, nullable</td><td class="sc">savings · term deposit</td>
+          <td>The period this rate was in force, in <b>business</b> time. <code>valid_to</code> null is the open row, and its <code>total_interest</code> is what sits on the account. Rows never overlap and never leave a gap, so any past day resolves to exactly one rate.</td>
+        </tr>
+        <tr class="new">
+          <td><code>board_rate</code></td><td>decimal</td><td class="sc">savings · term deposit</td>
+          <td>The board rate in force for that period, stored whether or not a promotion was running. It is what the account <i>would</i> have earned, which is the only way to say afterwards what a promotion cost.</td>
+        </tr>
+        <tr class="new">
+          <td><code>intro_adjustment</code></td><td class="sc">decimal, signed, nullable</td><td class="sc">savings · term deposit</td>
+          <td>The difference between the intro rate and the board rate for that period, null when no promotion was running. Derivable, but stored so the cost of a promotion can be totalled across the portfolio with one sum rather than a join back to rate versions that may themselves have moved.</td>
+        </tr>
+        <tr class="gone">
+          <td><code>product_rate</code><span class="gone-tag">dropped</span></td><td>decimal</td><td class="sc">—</td>
+          <td>It was <code>board_rate + intro_adjustment</code>, both of which sit beside it, and table F now records the resolved figure for every single day. Three places holding the same number is three places to disagree.</td>
+        </tr>
+        <tr class="new">
+          <td><code>preferential_rate</code></td><td>decimal</td><td class="sc">savings · term deposit</td>
+          <td>The entitlement in force for that period. A package upgrade and a board repricing are now distinguishable instead of appearing as one unexplained change in the total.</td>
+        </tr>
+        <tr class="new">
+          <td><code>total_interest</code></td><td>decimal</td><td class="sc">savings · term deposit</td>
+          <td>The sum actually used for accrual in that period. Stored rather than re-added, so a rounding or sign convention that changes later cannot silently restate what the account was paid.</td>
+        </tr>
+        <tr class="new">
+          <td><code>change_reason</code></td>
+          <td style="font-size:11px;line-height:1.5">enum:<br>account_opening<br>board_rate_version<br>intro_start<br>intro_entitlement_end<br>package_change<br>manual_correction</td>
+          <td class="sc">savings · term deposit</td>
+          <td>Why the rate moved. This is what turns the table from a log into something a product owner or an auditor can read.</td>
+        </tr>
+        <tr class="new">
+          <td><code>source_ref</code></td><td class="sc">uuid, nullable</td><td class="sc">savings · term deposit</td>
+          <td>The rate version, intro period or package change that caused it. Lets a repricing be traced forward: which accounts did version 7 of the board rate actually reach?</td>
+        </tr>
+        <tr class="new">
+          <td><code>recorded_at</code></td><td>timestamp</td><td class="sc">savings · term deposit</td>
+          <td>When the row was <b>written</b>, as distinct from when it took <b>effect</b>. The two differ whenever a change is backdated, and without both there is no way to explain why an accrual posted on the 15th did not reflect a change effective from the 1st.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tbl-sub"><b>Backdating.</b> A change whose <code>valid_from</code> precedes today does not only open a row — accrual has already posted for those days at the old rate. The engine recomputes the affected days and posts the difference as a dated adjustment rather than rewriting history: the original postings stand, the correction is visible, and the GL stays reconcilable. Worth agreeing a backdating window beyond which a correction needs approval rather than running automatically.</div>
+
+    <div class="tbl-sub">F. <code>account_eod_balance</code> — <span class="new">the end-of-day snapshot</span>: one row per account per day</div>
+    <table class="param-table">
+      <thead>
+        <tr><th style="width:24%">Column</th><th style="width:13%">Type</th><th style="width:15%">Applies to</th><th>What it governs</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>account_id</code> · <code>business_date</code></td><td class="sc">FK · date</td><td class="sc">—</td>
+          <td>The natural key. One row per account per business date, written by the EodBalance job.</td>
+        </tr>
+        <tr>
+          <td><code>booked_balance</code> · <code>available_balance</code></td><td>decimal</td><td class="sc">all</td>
+          <td>Balance as at close, and what was actually drawable after holds and the overdraft limit.</td>
+        </tr>
+        <tr>
+          <td><code>accrued_interest</code></td><td>decimal</td><td class="sc">all</td>
+          <td>Interest accrued for that day, and the figure the GL entry was raised from.</td>
+        </tr>
+        <tr class="new">
+          <td><code>product_rate</code></td><td>decimal</td><td class="sc">savings · term deposit</td>
+          <td>The board rate, or the introductory rate where the account's entitlement was still running on that date. The snapshot does not say which — the next column does.</td>
+        </tr>
+        <tr class="new">
+          <td><code>intro_rate</code></td><td class="sc">decimal, nullable</td><td class="sc">savings · term deposit</td>
+          <td>Populated only where a promotion was live for this account on this date, so the day a promotion lapsed is visible as the day this column goes null. Totalling it across the portfolio gives the cost of promotions for a day without joining anything.</td>
+        </tr>
+        <tr class="new">
+          <td><code>preferential_rate</code></td><td class="sc">decimal, nullable</td><td class="sc">savings · term deposit</td>
+          <td>The package or VIP uplift in force on that date. Separated from the product rate because the two move for different reasons and are reported on separately — one is pricing, the other is a customer entitlement.</td>
+        </tr>
+        <tr class="new">
+          <td><code>total_interest</code></td><td>decimal</td><td class="sc">savings · term deposit</td>
+          <td>The rate the accrual actually used that day. Stored rather than re-added, so the day's accrual can be reproduced exactly from this one row — no rate history, no product tables, no package lookup. This is what makes a disputed interest posting answerable in one query.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tbl-sub"><b>Why this does not make table E redundant.</b> The snapshot answers <i>what rate applied on a given day</i>,
+      and answers it better than the history does, which is why <code>product_rate</code> has been dropped from table E above.
+      What it cannot answer is <i>why the rate changed</i>: a snapshot has no <code>change_reason</code>, no <code>source_ref</code>
+      and no <code>recorded_at</code>, so a backdated correction is invisible in it — the rows simply change, with nothing to say
+      when or by whose authority. The two also differ in cost: the snapshot is accounts × days and gets partitioned and archived,
+      so reconstructing a two-year rate history from it is a scan, while table E holds one row per actual change.
+      Keep both, and keep them for different questions: <b>F reproduces an accrual, E explains a change.</b></div>
+
+    <div class="tbl-sub">G. <code>account_holder</code> — <span class="new">new child table</span>: who the account belongs to. Replaces the single <span class="gone">joint_holder</span> name field, which could hold one person and nothing about them</div>
+    <table class="param-table">
+      <thead>
+        <tr><th style="width:24%">Column</th><th style="width:13%">Type</th><th style="width:15%">Applies to</th><th>What it governs</th></tr>
+      </thead>
+      <tbody>
+        <tr class="new">
+          <td><code>account_id</code> · <code>customer_id</code></td><td class="sc">FK · FK</td><td class="sc">all</td>
+          <td>Each holder is a real customer of the bank, not a name typed onto the account. That is what makes a joint holder KYC-checked, sanction-screened, reachable for statements and countable towards their own exposure. The pair is the natural key.</td>
+        </tr>
+        <tr class="new">
+          <td><code>role</code></td>
+          <td style="font-size:11px;line-height:1.5">enum:<br>primary<br>joint<br>authorised_signatory<br>beneficiary</td>
+          <td class="sc">all</td>
+          <td>Exactly one <b>primary</b> per account — the holder the account is reported under and whose address it is sent to. <b>joint</b> holders own it. An <b>authorised_signatory</b> may instruct but owns nothing (a company's finance clerk, a parent on a youth account), and a <b>beneficiary</b> owns nothing and may not instruct, but receives on death. Collapsing these into one list is the mistake: ownership, authority and entitlement are three different things.</td>
+        </tr>
+        <tr class="new">
+          <td><code>ownership_share</code></td><td class="sc">decimal, nullable</td><td class="sc">all</td>
+          <td>Each owner's share, summing to 100. Null where ownership is joint and several and no share is defined. This is not decoration: deposit-guarantee cover is <b>per depositor</b>, so a €180,000 joint balance with two holders is two covered €90,000 shares rather than one balance €80,000 over the limit, and withholding tax is deducted per holder.</td>
+        </tr>
+        <tr class="new">
+          <td><code>valid_from</code> / <code>valid_to</code></td><td class="sc">date / date, nullable</td><td class="sc">all</td>
+          <td>Holders join and leave. Dated rows mean a statement for March can name the holders as they were in March, and a closed row survives for the audit rather than being deleted.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tbl-sub">H. <code>account</code> — <span class="new">two columns the holder table needs beside it</span></div>
+    <table class="param-table">
+      <thead>
+        <tr><th style="width:24%">Column</th><th style="width:13%">Type</th><th style="width:15%">Applies to</th><th>What it governs</th></tr>
+      </thead>
+      <tbody>
+        <tr class="new">
+          <td><code>ownership_type</code></td>
+          <td style="font-size:11px;line-height:1.5">enum:<br>sole<br>joint_and_several<br>tenants_in_common</td>
+          <td class="sc">all</td>
+          <td>What happens on death, which is the question that separates the two joint forms. <b>joint_and_several</b>: the survivor takes the whole balance, the account carries on. <b>tenants_in_common</b>: the deceased's share goes to their estate and the account is frozen to that extent. A bank that cannot tell these apart cannot act on a death notification without legal advice every time.</td>
+        </tr>
+        <tr class="new">
+          <td><code>signing_mandate</code></td>
+          <td style="font-size:11px;line-height:1.5">enum:<br>any_one<br>all_holders<br>any_two</td>
+          <td class="sc">all</td>
+          <td>Who must authorise an instruction. Separate from ownership because they genuinely differ: two people may own an account jointly and still require both signatures on a payment. The Payments service reads this before accepting a debit, which is why it belongs on the account and not in a document in a drawer.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tbl-sub"><b>What this replaces.</b> The account carried a single <code>joint_holder</code> text field. One extra person,
+      no customer link, no share, no mandate, no dates — so a joint account could be opened but not operated: the second holder
+      had no KYC, could not be screened, received no statement, and counted towards nobody's exposure. Deposit-guarantee reporting
+      and withholding tax both had to assume a single owner. Three holders could not be expressed at all.</div>
+
+    <div class="tbl-sub">I. <span class="new">Multi-currency accounts</span> — a flag is needed, and here is why</div>
+    <table class="param-table last">
+      <thead>
+        <tr><th style="width:24%">Column</th><th style="width:13%">Type</th><th style="width:15%">Applies to</th><th>What it governs</th></tr>
+      </thead>
+      <tbody>
+        <tr class="new">
+          <td><code>account_product.multi_currency</code></td><td>boolean</td><td class="sc">current · savings</td>
+          <td>Off: an account is opened <b>in one</b> of the product's currencies and holds that one balance. On: one account holds a balance <b>in each</b> currency, under one account number and one IBAN, with FX between them. The flag is what tells the service which of those two things <code>account_product_currency</code> means — the same table reads as <i>"pick one of these"</i> or <i>"you get all of these"</i> depending on it, and nothing else in the model distinguishes them.</td>
+        </tr>
+        <tr class="new">
+          <td><code>account.base_currency</code></td><td class="sc">char(3)</td><td class="sc">all</td>
+          <td>The currency the account is reported, charged and limit-checked in. On a single-currency account it is the account's only currency; on a multi-currency one it is the one the statement totals, the overdraft limit is denominated in, and the exposure is measured against.</td>
+        </tr>
+        <tr class="new">
+          <td><code>account_balance</code></td><td class="sc">new child table</td><td class="sc">all</td>
+          <td>One row per account per currency: <code>currency</code>, <code>booked_balance</code>, <code>available_balance</code>, <code>status</code>, <code>opened_on</code>, <code>closed_on</code>. A single-currency account has exactly one row, so the shape is the same either way and no code branches on the flag to find a balance. This is the change the current model needs most: <code>account.currency</code> is one column, so there is physically nowhere for a second balance to go.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tbl-sub"><b>What the flag drags behind it.</b> Turning it on is not a display preference, it changes four engines.
+      <b>Interest</b> accrues per currency row, each against its own board rate, so <code>total_interest</code> and the whole of
+      table E become per currency rather than per account. <b>Overdraft</b> has to be denominated somewhere — a limit in EUR
+      against a balance in USD needs a revaluation rule and a frequency, or the limit is meaningless. <b>Deposit guarantee</b>
+      cover is per depositor per institution across all currencies, so the balances must be converted and summed before the
+      cap is applied. <b>Accounting</b> gains an FX revaluation posting that single-currency accounts never raise.
+      None of this is reachable from the Accounts service alone, which is the argument for the flag rather than a second
+      product type: it is one switch that the service reads, and the FX position monitoring behind it already belongs to its
+      own microservice.</div>
+  </div>
+
+  <!-- ══ OPEN POINTS ══ -->
+  <div class="open-section">
+    <div class="open-title">Open points — parameters settled, two processing rules to confirm</div>
+    <div class="open-item">
+      <b>Settled in this revision.<span class="decided">decided</span></b>
+      <code>partial_withdrawal</code> dropped, <code>multiple_payout_allowed</code> is the single flag across all three types.
+      <code>withdrawal_period</code> renamed <code>withdrawal_deposit_period</code> and governs both the free-withdrawal
+      allowance and the pay-in ceiling. <code>preferential_rate</code> comes from the customer's package or VIP tier,
+      is additive, applies to credit interest only, and needs no dates of its own.
+      <code>total_interest</code> is resolved at opening and read by the accrual engine thereafter;
+      <code>total_interest_as_of</code> is withdrawn in favour of the dated history in table E.
+    </div>
+    <div class="open-item">
+      <b>Still open — which accounts the history applies to.</b>
+      A <b>term deposit</b> is contractually fixed at placement, so it should have exactly one row for its whole life and
+      any second row is a defect worth alerting on. A <b>savings account</b> gets a new row on every board version,
+      intro boundary and package change. Confirm that split, or say that term deposits should carry the table too
+      purely for uniformity — at the cost of losing that defect check.
+    </div>
+    <div class="open-item">
+      <b>Still open — the backdating window.</b>
+      How far back a change may take effect before it stops running automatically and needs approval. Thirty days is
+      common; what matters is that a figure exists, because without one a package granted with effect from two years
+      ago would quietly regenerate two years of adjustment postings.
     </div>
   </div>
 

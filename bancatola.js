@@ -246,10 +246,13 @@ function btSeedProducts() {
     interestBearing:true, calcMethod:'act_365', calcFreq:'daily', accrualPostFreq:'daily',
     capFreq:'monthly', interestTiming:'end_of_period', accountingMethod:'accrual',
     rounding:'round_to_nearest', nwdAdj:'no_adjustment', whtApplicable:false, taxDefId:'', dgsEligible:true,
+    interestPayoutTarget:'capitalise', multiPayin:true, multiPayout:true, minAge:'', maxAge:'',
     acc:{ interestBalanceBasis:'daily_closing_balance', overdraftAllowed:false, debitInterest:false,
           ibanRequired:true, statementFreq:'monthly', dormancyDays:'730', closureNoticeDays:'30' },
+    sav:{ noticeDays:'', freeWithdrawals:'', wdPeriod:'month', excessFeeId:'' },
     dep:{ minTerm:'', maxTerm:'', defTerm:'', renewalAllowed:false, renewalType:'none',
-          partialWithdrawal:false, earlyWithdrawal:false, penaltyId:'' },
+          earlyWithdrawal:false, penaltyId:'' },
+    introRates:[],
     audit:{ createdAt:'15.01.2026 09:12', createdBy:'m.horvat', updatedAt:'02.11.2026 14:40', updatedBy:'s.stanic' }
   }, o);
   return [
@@ -267,7 +270,11 @@ function btSeedProducts() {
       whtApplicable:true, taxDefId:'1',
       acc:{ interestBalanceBasis:'minimum_period_balance', overdraftAllowed:false, debitInterest:false,
             ibanRequired:false, statementFreq:'quarterly', dormancyDays:'730', closureNoticeDays:'' },
+      sav:{ noticeDays:'0', freeWithdrawals:'3', wdPeriod:'month', excessFeeId:'7' },
+      introRates:[ { currency:'', rate:'2.75', validFrom:'2026-10-01', validTo:'2026-12-31',
+                     durationType:'months_from_opening', durationMonths:'12' } ],
       currencies:[ ccy({ currency:'EUR', hasChart:true, tierTreatment:'banded', minOpening:'50.00',
+        minWithdrawal:'20.00', maxAmount:'250000.00', maxDepositPerPeriod:'5000.00',
         tiers:[ {order:1, from:'0', to:'10000', rate:'0.75'},
                 {order:2, from:'10000', to:'100000', rate:'1.40'},
                 {order:3, from:'100000', to:'', rate:'2.10'} ] }) ] }),
@@ -275,8 +282,9 @@ function btSeedProducts() {
       capFreq:'at_maturity', whtApplicable:true, taxDefId:'1',
       acc:{ interestBalanceBasis:'', overdraftAllowed:false, debitInterest:false, ibanRequired:false,
             statementFreq:'none', dormancyDays:'', closureNoticeDays:'' },
+      multiPayin:false, multiPayout:false,
       dep:{ minTerm:'90', maxTerm:'1095', defTerm:'365', renewalAllowed:true, renewalType:'principal_only',
-            partialWithdrawal:false, earlyWithdrawal:true, penaltyId:'1' },
+            earlyWithdrawal:true, penaltyId:'1' },
       currencies:[ ccy({ currency:'EUR', hasChart:true, tierTreatment:'whole_balance',
         minOpening:'1000.00', defDeposit:'5000.00', minTerm:'90', maxTerm:'1095', defTerm:'365',
         tiers:[ {order:1, from:'0', to:'50000', fromTerm:'90',  toTerm:'364',  rate:'1.90'},
@@ -559,6 +567,16 @@ td.bt-a{text-align:right;white-space:nowrap}
 .bt-f{display:flex;flex-direction:column;gap:6px;min-width:0}
 .bt-f.wide{grid-column:1/-1}
 .bt-f label{font-size:12px;font-weight:600;color:var(--bt-ink)}
+#bt-app .bt-help-q{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:15px;height:15px;min-width:15px;padding:0;margin-left:6px;
+  border:none;border-radius:50%;cursor:pointer;
+  background:var(--bt-accent);color:#fff;
+  font-size:10px;font-weight:700;line-height:1;vertical-align:1px;
+  opacity:.55;transition:opacity .12s}
+#bt-app .bt-help-q:hover{opacity:1}
+#bt-app .bt-manual{display:inline-flex;align-items:center;gap:6px}
+#bt-app .bt-manual svg{width:14px;height:14px}
 .bt-f .hint{font-size:10.5px;color:var(--bt-subtle);line-height:1.4}
 #bt-app input,#bt-app select{font-family:inherit;font-size:14px;color:var(--bt-ink);height:36px;
   background:var(--opening-surface);border:1px solid var(--border);border-radius:var(--radius-md);
@@ -1133,6 +1151,12 @@ function btRender() {
         '<circle cx="10" cy="7.8" r="1.1" fill="currentColor"/>' +
         '<circle cx="15" cy="8.2" r="1.1" fill="currentColor"/></svg></button>' +
         btPaletteMenu() + '</div>' +
+      '<button class="bt-btn sm bt-manual" data-bt-help="ad-overview" ' +
+        'title="Open the Accounts &amp; Deposits manual">' +
+        '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" ' +
+        'stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M2 3.2h4.2A1.8 1.8 0 0 1 8 5v8a1.4 1.4 0 0 0-1.4-1.4H2z"/>' +
+        '<path d="M14 3.2H9.8A1.8 1.8 0 0 0 8 5v8a1.4 1.4 0 0 1 1.4-1.4H14z"/></svg>Help</button>' +
       (BT.section === 'bt-accounts'
         ? '<button class="bt-btn pri" data-bt-act="new-account">Open account</button>' : '') +
       (BT.user
@@ -1341,7 +1365,7 @@ function btViewAccounts() {
 
 function btClick(e) {
   if (BT.palMenu && !e.target.closest('.bt-pal-wrap')) { BT.palMenu = false; btRender(); }
-  const el = e.target.closest('[data-bt-ptype],[data-bt-prodrow],[data-bt-prodedit],[data-bt-proddel],[data-bt-pccyedit],[data-bt-pccydel],[data-bt-ptierdel],[data-bt-pctype],[data-bt-pc],[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
+  const el = e.target.closest('[data-bt-ptype],[data-bt-prodrow],[data-bt-prodedit],[data-bt-proddel],[data-bt-pccyedit],[data-bt-pccydel],[data-bt-ptierdel],[data-bt-pintrodel],[data-bt-ohdel],[data-bt-help],[data-bt-pctype],[data-bt-pc],[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
   if (!el) return;
 
   if (el.hasAttribute('data-bt-orgext')) {
@@ -1349,7 +1373,16 @@ function btClick(e) {
   }
   if (el.hasAttribute('data-bt-of2joint')) {
     BT.opening2.joint = el.checked;
-    if (!el.checked) BT.opening2.jointName = '';
+    if (el.checked) {
+      /* a joint account needs at least one more owner to be joint at all */
+      const d = BT.opening2;
+      if (!(d.holders || []).length) d.holders = [btBlankHolder()];
+      if (d.ownershipType === 'sole') d.ownershipType = 'joint_and_several';
+    } else {
+      BT.opening2.holders = [];
+      BT.opening2.ownershipType = 'sole';
+      BT.opening2.mandate = 'any_one';
+    }
     btRender(); return;
   }
 
@@ -1393,6 +1426,17 @@ function btClick(e) {
   const tierDel = el.getAttribute('data-bt-ptierdel');
   if (tierDel) { BT.prodDraft.currencies[BT.ccyIdx].tiers.splice(Number(tierDel), 1);
                  btRender(); return; }
+  const help = el.getAttribute('data-bt-help');
+  if (help) {
+    /* The manual is a separate page, as it is for Loan Management, so it can be
+       read beside the screen rather than on top of it. */
+    window.open(BT_HELP_FILE + '#' + help, 'bt-help');
+    return;
+  }
+  const introDel = el.getAttribute('data-bt-pintrodel');
+  if (introDel) { BT.prodDraft.introRates.splice(Number(introDel), 1); btRender(); return; }
+  const holdDel = el.getAttribute('data-bt-ohdel');
+  if (holdDel) { BT.opening2.holders.splice(Number(holdDel), 1); btRender(); return; }
 
   const ptype = el.getAttribute('data-bt-ptype');
   if (ptype) {
@@ -1603,6 +1647,14 @@ function btClick(e) {
                                d.currencies = d.currencies || [];
                                d.currencies.push(btBlankCurrency());
                                BT.ccyIdx = d.currencies.length - 1; btRender(); return; }
+  if (act === 'holder-add') { const d = BT.opening2;
+                              d.holders = d.holders || [];
+                              d.holders.push(btBlankHolder()); btRender(); return; }
+  if (act === 'pintro-add')  { const d = BT.prodDraft;
+                               d.introRates = d.introRates || [];
+                               d.introRates.push({ currency:'', rate:'', validFrom:btToday(), validTo:'',
+                                                   durationType:'offer_window', durationMonths:'' });
+                               btRender(); return; }
   if (act === 'ptier-add')   { const c = BT.prodDraft.currencies[BT.ccyIdx];
                                c.tiers = c.tiers || [];
                                c.tiers.push({ order:c.tiers.length + 1, from:'', to:'', rate:'' });
@@ -1727,13 +1779,22 @@ const BT_FILTERS = {
   'data-bt-pf2':function (k, v, el) { btProdSet(k, el.getAttribute('data-k'), v); },
   'data-bt-of2':function (k, v) {
     const d = BT.opening2; d[k] = v; d.err = '';
-    if (k === 'productId') { d.currency = ''; d.term = ''; d.overdraft = ''; d.joint = false; d.jointName = ''; }
+    if (k === 'productId') { d.currency = ''; d.term = ''; d.overdraft = '';
+                             d.joint = false; d.holders = []; d.ownershipType = 'sole'; d.mandate = 'any_one'; }
     if (k === 'currency' && v && !d.term) {
       const pr = d.productId ? btProduct(d.productId) : null;
       const cc = pr && (pr.currencies || []).find(x => x.currency === v);
       if (pr && pr.accountType === 'term_deposit') d.term = (cc && cc.defTerm) || pr.dep.defTerm || '';
     }
     if (k === 'customerId' && v) { d.custRef = ''; d.custName = ''; }
+  },
+  'data-bt-oh': function (k, v, el) {
+    const r = (BT.opening2.holders || [])[Number(k)];
+    if (!r) return;
+    r[el.getAttribute('data-k')] = v;
+    /* only owners hold a share, so clearing the role clears the share with it */
+    if (r.role !== 'joint') r.share = '';
+    BT.opening2.err = '';
   },
   'data-bt-gf': function (k, v) { BT.orgFilter = BT.orgFilter || { q:'', byExt:false, status:'' }; BT.orgFilter[k] = v; },
   'data-bt-of': function (k, v) { BT.orgDraft[k] = v; },
@@ -1759,8 +1820,12 @@ function btProdSet(path, key, value) {
   const d = BT.prodDraft;
   if (!d || !key) return;
   if (path === '') { d[key] = value; return; }
-  if (path === 'acc' || path === 'dep') { d[path][key] = value; return; }
-  let m = /^ccy(\d+)$/.exec(path);
+  if (path === 'acc' || path === 'dep' || path === 'sav') {
+    d[path] = d[path] || {}; d[path][key] = value; return;
+  }
+  let m = /^intro(\d+)$/.exec(path);
+  if (m) { const r = (d.introRates || [])[Number(m[1])]; if (r) r[key] = value; return; }
+  m = /^ccy(\d+)$/.exec(path);
   if (m) { const c = d.currencies[Number(m[1])]; if (c) c[key] = value; return; }
   m = /^tier(\d+)_(\d+)$/.exec(path);
   if (m) { const c = d.currencies[Number(m[1])];
@@ -2965,8 +3030,166 @@ const BT_ICON_FILE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none
 function btBlankOpening() {
   return { customerId:'', custRef:'', custName:'', custType:'Individual', branch:'',
            productId:'', currency:'', openingDate:btToday(), accountName:'', initial:'',
-           overdraft:'', joint:false, jointName:'',
+           overdraft:'', joint:false,
+           holders:[], ownershipType:'sole', mandate:'any_one',
+           holderAge:'', preferential:'',
            term:'', renewal:'none', payout:'at_maturity', err:'' };
+}
+
+/* A holder is a customer of the bank with a role on this account, not a name
+   typed into a box: that is what makes them KYC-checked, screened, reachable
+   for statements, and countable towards their own exposure and guarantee cover. */
+/* The holders section of the opening screen. The primary holder is the
+   customer keyed above and is shown read-only; the rows below are the others.
+   Role, share and mandate are asked separately because they are separate
+   rights: who owns it, who may instruct, and who receives on death. */
+function btOpenHolders(d, custs) {
+  const rows = d.holders || [];
+  const pc = d.customerId ? custs.find(x => String(x.id) === String(d.customerId)) : null;
+  const primaryName = pc ? (pc.name + ' ' + pc.surname) : String(d.custName || '').trim();
+
+  const owners = 1 + rows.filter(r => r.role === 'joint').length;
+  const shareSum = rows.reduce((t, r) => t + (r.role === 'joint' ? Number(r.share || 0) : 0), 0);
+  const tic = d.ownershipType === 'tenants_in_common';
+
+  let h = '<section class="bt-sect"><h2>' + BT_ICON_USER + 'Holders' +
+    btHelpBtn('joint-account') + '</h2>' +
+    '<div class="bt-open-grid2">' +
+      '<div class="bt-f"><label>Ownership type</label>' +
+        '<select data-bt-of2="ownershipType">' +
+        AP_ENUM.ownershipType.filter(o => o[0] !== 'sole').map(o =>
+          '<option value="' + o[0] + '"' + (d.ownershipType === o[0] ? ' selected' : '') + '>' +
+          btEsc(o[1]) + '</option>').join('') + '</select>' +
+        '<span class="hint">' + (tic
+          ? 'A deceased holder\u2019s share passes to their estate, so shares must be stated.'
+          : 'The survivor takes the whole balance and the account continues.') + '</span></div>' +
+      '<div class="bt-f"><label>Signing mandate</label>' +
+        '<select data-bt-of2="mandate">' +
+        AP_ENUM.mandate.map(o => '<option value="' + o[0] + '"' +
+          (d.mandate === o[0] ? ' selected' : '') + '>' + btEsc(o[1]) + '</option>').join('') +
+        '</select><span class="hint">Read by Payments before a debit is accepted. ' +
+        'Owning jointly and signing jointly are different things.</span></div>' +
+      '<div class="bt-f"><label>Deposit guarantee</label>' +
+        '<input type="text" readonly value="Cover applies per depositor \u00b7 ' + owners +
+        (owners === 1 ? ' owner' : ' owners') +
+        '" style="background:var(--bt-chrome-2);color:var(--bt-subtle)">' +
+        '<span class="hint">Each owner\u2019s share counts towards their own cap, not the account\u2019s.</span></div>' +
+    '</div>';
+
+  h += '<div class="bt-tscroll" style="margin-top:4px"><table class="bt-t"><thead><tr>' +
+    '<th>Holder</th><th>Role</th>' + (tic ? '<th>Share %</th>' : '') + '<th></th>' +
+    '</tr></thead><tbody>' +
+    '<tr><td><b>' + btEsc(primaryName || '\u2014 key the customer above first \u2014') + '</b></td>' +
+    '<td><span class="bt-seg credit">Primary holder</span></td>' +
+    (tic ? '<td class="bt-n">' + (100 - shareSum).toFixed(2) + '</td>' : '') +
+    '<td class="bt-a" style="color:var(--bt-subtle);font-size:11.5px">' +
+    'the account is reported under this holder</td></tr>';
+
+  rows.forEach((r, j) => {
+    h += '<tr>' +
+      '<td><select data-bt-oh="' + j + '" data-k="customerId">' +
+        '<option value="">Select a customer\u2026</option>' +
+        custs.filter(c => String(c.id) !== String(d.customerId)).map(c =>
+          '<option value="' + c.id + '"' + (String(r.customerId) === String(c.id) ? ' selected' : '') +
+          '>' + btEsc(c.name + ' ' + c.surname + ' \u00b7 ' + c.extId) + '</option>').join('') +
+        '</select></td>' +
+      '<td><select data-bt-oh="' + j + '" data-k="role">' +
+        AP_ENUM.holderRole.filter(o => o[0] !== 'primary').map(o =>
+          '<option value="' + o[0] + '"' + (r.role === o[0] ? ' selected' : '') + '>' +
+          btEsc(o[1]) + '</option>').join('') + '</select></td>' +
+      (tic ? '<td><input type="number" data-bt-oh="' + j + '" data-k="share" value="' +
+             btEsc(r.share) + '" style="height:30px;font-size:12.5px"' +
+             (r.role === 'joint' ? '' : ' disabled') + '></td>' : '') +
+      '<td class="bt-a"><button class="bt-btn sm danger" data-bt-ohdel="' + j + '">Remove</button></td>' +
+      '</tr>';
+  });
+
+  h += '</tbody></table></div>' +
+    '<div style="margin-top:10px"><button class="bt-btn sm" data-bt-act="holder-add">+ Add holder</button></div>' +
+    '<p style="margin:10px 0 0;font-size:11.5px;color:var(--bt-subtle);line-height:1.6">' +
+    'A holder is an existing customer, so they are already KYC-checked and screened. ' +
+    '<b>Joint holders</b> own the account. An <b>authorised signatory</b> may instruct but owns ' +
+    'nothing \u2014 a company\u2019s finance clerk, or a parent on a youth account. A <b>beneficiary</b> ' +
+    'owns nothing and may not instruct, but receives on death.' +
+    (tic ? ' Shares must total 100; the primary holder takes the remainder.' : '') +
+    '</p></section>';
+  return h;
+}
+
+function btBlankHolder() {
+  return { customerId:'', name:'', role:'joint', share:'' };
+}
+
+/* ── rate resolution ──────────────────────────────────────────────────────
+   Three inputs, resolved in one place so the screen and the saved account can
+   never disagree: the board rate from the currency row, the introductory rate
+   if a period's offer window covers the opening date, and the entitlement the
+   customer brings from their package. */
+
+let _btFeesPending = false;
+function btEnsureFees() {
+  if (typeof window.sdFees === 'function') return true;
+  if (!_btFeesPending && typeof window.loadSharedDefsModule === 'function') {
+    _btFeesPending = true;
+    window.loadSharedDefsModule().then(() => { _btFeesPending = false; btRender(); })
+                                 .catch(() => { _btFeesPending = false; });
+  }
+  return false;
+}
+
+function btFeeLabel(id) {
+  if (!id) return 'No fee';
+  if (!btEnsureFees()) return 'Loading\u2026';
+  const f = window.sdFees().find(x => String(x.id) === String(id));
+  return f ? f.name : 'Fee ' + id + ' \u2014 not found';
+}
+
+function btBoardRate(cur, amount, term) {
+  if (!cur) return null;
+  if (!cur.hasChart) return cur.creditRate === '' ? null : Number(cur.creditRate);
+  const amt = Number(amount || 0), t = Number(term || 0);
+  const inBand = b => {
+    const from = Number(b.from || 0);
+    const to   = b.to === '' || b.to == null ? Infinity : Number(b.to);
+    if (amt < from || amt >= to) return false;
+    if (b.fromTerm == null || b.fromTerm === '') return true;
+    return t >= Number(b.fromTerm) && t <= Number(b.toTerm || Infinity);
+  };
+  const band = (cur.tiers || []).find(inBand) || (cur.tiers || [])[0];
+  return band && band.rate !== '' ? Number(band.rate) : null;
+}
+
+/* The offer window is matched once, on the opening date. */
+function btIntroFor(prod, currency, onDate) {
+  if (!prod || !onDate) return null;
+  return (prod.introRates || []).find(r => {
+    if (r.currency && r.currency !== currency) return false;
+    if (r.validFrom && onDate < r.validFrom) return false;
+    if (r.validTo   && onDate > r.validTo)   return false;
+    return r.rate !== '' && r.rate != null;
+  }) || null;
+}
+
+/* When the account drops back to the board rate. Empty means never. */
+function btIntroEnds(intro, openingDate) {
+  if (!intro) return '';
+  if (intro.durationType === 'account_lifetime') return '';
+  if (intro.durationType === 'months_from_opening') {
+    const n = Number(intro.durationMonths || 0);
+    if (!n || !openingDate) return '';
+    const dt = new Date(openingDate + 'T00:00:00Z');
+    dt.setUTCMonth(dt.getUTCMonth() + n);
+    return dt.toISOString().slice(0, 10);
+  }
+  return intro.validTo || '';
+}
+
+/* total_interest = board rate (or the intro rate that replaces it) + entitlement */
+function btTotalInterest(board, intro, pref) {
+  const base = intro && intro.rate !== '' ? Number(intro.rate)
+                                          : (board == null ? null : Number(board));
+  if (base == null) return null;
+  return base + Number(pref || 0);
 }
 
 /* Opening date plus the term, in days. */
@@ -3004,9 +3227,14 @@ function btViewOpening() {
   const picked  = d.customerId ? custs.find(c => String(c.id) === String(d.customerId)) : null;
   const branches = ((btOrgs()[0] || {}).branches || []).map(b => b.name);
   const maturity = isTerm ? btMaturity(d.openingDate, d.term) : '';
+  const board    = btBoardRate(cur, d.initial, d.term);
+  const intro    = btIntroFor(prod, d.currency, d.openingDate);
+  const introEnd = btIntroEnds(intro, d.openingDate);
+  const total    = btTotalInterest(board, intro, d.preferential);
+  const bearing  = !!(prod && prod.interestBearing);
 
-  const fld = (label, inner, hint) =>
-    '<div class="bt-f"><label>' + btEsc(label) + '</label>' + inner +
+  const fld = (label, inner, hint, help) =>
+    '<div class="bt-f"><label>' + btEsc(label) + btHelpBtn(help) + '</label>' + inner +
     (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
   const txt = (key, ph, type2, ro) => '<input type="' + (type2 || 'text') + '" data-bt-of2="' + key +
     '" value="' + btEsc(d[key]) + '"' + (ph ? ' placeholder="' + btEsc(ph) + '"' : '') +
@@ -3016,9 +3244,9 @@ function btViewOpening() {
     opts.map(o => { const v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o;
       return '<option value="' + btEsc(v) + '"' + (String(d[key]) === String(v) ? ' selected' : '') +
              '>' + btEsc(l) + '</option>'; }).join('') + '</select>';
-  const ro = (label, value) => fld(label,
+  const ro = (label, value, help) => fld(label,
     '<input type="text" value="' + btEsc(value || '—') + '" readonly ' +
-    'style="background:var(--bt-chrome-2);color:var(--bt-subtle)">');
+    'style="background:var(--bt-chrome-2);color:var(--bt-subtle)">', '', help);
 
   let h = '<div class="bt-h"><div><h1>Account opening</h1></div></div>';
 
@@ -3048,6 +3276,14 @@ function btViewOpening() {
                      'style="background:var(--bt-chrome-2);color:var(--bt-subtle)">'
                    : sel('custType', ['Individual','Corporate','SME'])) +
         fld('Branch', sel('branch', branches, 'Select a branch')) +
+        (prod && (prod.minAge !== '' || prod.maxAge !== '')
+          ? fld('Holder age', txt('holderAge', 'Years', 'number'),
+              'This product is restricted to ' +
+              (prod.minAge !== '' && prod.maxAge !== ''
+                ? 'ages ' + prod.minAge + ' to ' + prod.maxAge
+                : (prod.minAge !== '' ? prod.minAge + ' and over' : prod.maxAge + ' and under')) + '.',
+              'holder-age')
+          : '') +
       '</div></section>' +
 
     /* ── account ────────────────────────────────────────────────────── */
@@ -3057,22 +3293,23 @@ function btViewOpening() {
             'Select a product')) +
         fld('Currency', sel('currency', ccys.map(c => c.currency),
             prod ? 'Select a currency' : 'Select a product first', !prod)) +
-        fld('Opening date', txt('openingDate', '', 'date')) +
+        fld('Opening date', txt('openingDate', '', 'date'), '', 'opening-date') +
         fld('Account name (optional)', txt('accountName', 'Shown on statements')) +
         fld(isTerm ? 'Deposit amount' : 'Initial deposit' + (cur && Number(cur.minOpening) ? '' : ' (optional)'),
             txt('initial', '', 'number'),
             cur && Number(cur.minOpening)
               ? 'Minimum ' + btAmt(cur.minOpening, d.currency) + ' on this product.'
-              : (prod ? 'No minimum on this product.' : '')) +
+              : (prod ? 'No minimum on this product.' : ''), 'initial-deposit') +
         (prod && prod.jointAllowed
           ? fld('Joint account',
               '<label style="display:flex;align-items:center;gap:8px;font-size:13px;height:36px">' +
               '<input type="checkbox" data-bt-of2joint="1"' + (d.joint ? ' checked' : '') +
-              ' style="width:auto;height:auto"> Second holder</label>')
+              ' style="width:auto;height:auto"> More than one holder</label>', '', 'joint-account')
           : '') +
-        (prod && prod.jointAllowed && d.joint
-          ? fld('Second holder name', txt('jointName', 'Full name')) : '') +
       '</div></section>' +
+
+    /* ── holders ───────────────────────────── */
+    (prod && prod.jointAllowed && d.joint ? btOpenHolders(d, custs) : '') +
 
     /* ── whichever type-specific block applies ──────────────────────── */
     (type === 'current' && odOk
@@ -3080,9 +3317,9 @@ function btViewOpening() {
           '<div class="bt-open-grid2">' +
             fld('Overdraft limit requested', txt('overdraft', '0.00', 'number'),
                 'Product ceiling ' + btAmt(cur && cur.maxOverdraft, d.currency) +
-                '. Granting one consults the customer’s exposure envelope.') +
-            ro('Within-limit debit rate', cur ? btPct(cur.debitRate) : '') +
-            ro('Excess rate', cur ? btPct(cur.excessRate) : '') +
+                '. Granting one consults the customer’s exposure envelope.', 'overdraft-request') +
+            ro('Within-limit debit rate', cur ? btPct(cur.debitRate) : '', 'overdraft-rates') +
+            ro('Excess rate', cur ? btPct(cur.excessRate) : '', 'overdraft-rates') +
           '</div></section>'
       : '') +
 
@@ -3090,18 +3327,59 @@ function btViewOpening() {
       ? '<section class="bt-sect"><h2>' + BT_ICON_FILE + 'Savings terms</h2>' +
           '<div class="bt-open-grid2">' +
             ro('Balance used for interest', prod.acc.interestBalanceBasis
-                 ? btHuman(prod.acc.interestBalanceBasis) : '') +
+                 ? btHuman(prod.acc.interestBalanceBasis) : '', 'balance-basis') +
             ro('Capitalisation', prod.capFreq ? btHuman(prod.capFreq) : '') +
             ro('Withholding tax', prod.whtApplicable ? 'Applies' : 'No') +
+            ro('Withdrawal notice', prod.sav && prod.sav.noticeDays !== ''
+                 ? (Number(prod.sav.noticeDays) ? prod.sav.noticeDays + ' days' : 'Instant access') : '',
+                 'withdrawal-notice') +
+            ro('Free withdrawals', prod.sav && prod.sav.freeWithdrawals !== ''
+                 ? prod.sav.freeWithdrawals + ' per ' + btHuman(prod.sav.wdPeriod).toLowerCase() : '',
+                 'free-withdrawals') +
+            ro('Beyond the allowance', btFeeLabel(prod.sav && prod.sav.excessFeeId),
+                 'excess-withdrawal-fee') +
+            ro('Minimum withdrawal', cur && cur.minWithdrawal ? btAmt(cur.minWithdrawal, d.currency) : '') +
+            ro('Pay-in ceiling', cur && cur.maxDepositPerPeriod
+                 ? btAmt(cur.maxDepositPerPeriod, d.currency) + ' per ' +
+                   btHuman((prod.sav || {}).wdPeriod || 'month').toLowerCase() : '') +
+            ro('Repeated pay-in', prod.multiPayin ? 'Allowed' : 'Single funding event only') +
+            ro('Repeated pay-out', prod.multiPayout ? 'Allowed' : 'One payout only') +
           '</div></section>'
+      : '') +
+
+    /* ── how this account's rate is arrived at ────────────────── */
+    (prod && bearing
+      ? '<section class="bt-sect"><h2>' + BT_ICON_FILE + 'Interest</h2>' +
+          '<div class="bt-open-grid2">' +
+            ro('Board rate', board == null ? '' : btPct(board), 'rate-resolution') +
+            (intro
+              ? ro('Introductory rate', btPct(intro.rate) +
+                   (introEnd ? ' until ' + btDate(introEnd)
+                             : (intro.durationType === 'account_lifetime'
+                                 ? ' for the life of the account' : '')), 'entitlement')
+              : ro('Introductory rate', 'None \u2014 opened outside every offer window', 'intro-rates')) +
+            fld('Preferential rate (%)', txt('preferential', '0.00', 'number'),
+                'The uplift the customer brings from their package or VIP tier. Added to the rate above.',
+                'preferential-rate') +
+            ro('Total interest', total == null ? '' : btPct(total), 'total-interest') +
+          '</div>' +
+          '<p style="margin:10px 0 0;font-size:11.5px;color:var(--bt-subtle);line-height:1.6">' +
+            'Resolved once, here, and written onto the account. The accrual engine reads that one figure ' +
+            'afterwards rather than re-deriving it every day' +
+            (intro && introEnd ? ', until ' + btDate(introEnd) + ' when the board rate resumes' : '') +
+            (intro && !introEnd && intro.durationType === 'account_lifetime'
+              ? '. This account keeps the introductory rate permanently \u2014 the board rate never resumes' : '') +
+            '.</p>' +
+        '</section>'
       : '') +
 
     (isTerm
       ? '<section class="bt-sect"><h2>' + BT_ICON_FILE + 'Term &amp; maturity</h2>' +
           '<div class="bt-open-grid2">' +
             fld('Term (days)', txt('term', 'e.g. 365', 'number'),
-                prod.dep.minTerm ? 'Between ' + prod.dep.minTerm + ' and ' + prod.dep.maxTerm + ' days.' : '') +
-            ro('Maturity date', maturity ? btDate(maturity) : '') +
+                prod.dep.minTerm ? 'Between ' + prod.dep.minTerm + ' and ' + prod.dep.maxTerm + ' days.' : '',
+                'term') +
+            ro('Maturity date', maturity ? btDate(maturity) : '', 'term') +
             fld('At maturity', sel('renewal', prod.dep.renewalAllowed
                   ? [['none','Pay out principal and interest'],
                      ['principal_only','Renew principal, pay out interest'],
@@ -3156,13 +3434,46 @@ function btValidateOpening(d) {
   if (!prod)       return 'Select a product.';
   if (!d.currency) return 'Select a currency.';
   if (!d.openingDate) return 'Set the opening date.';
-  if (d.joint && !String(d.jointName).trim()) return 'Enter the second holder’s name.';
+  if (d.joint) {
+    const rows = d.holders || [];
+    if (!rows.length) return 'Add at least one further holder, or untick the joint account box.';
+    for (const r of rows) {
+      if (!r.customerId) return 'Every holder must be an existing customer — one row has none selected.';
+    }
+    const ids = rows.map(r => String(r.customerId));
+    if (new Set(ids).size !== ids.length) return 'The same customer is listed twice as a holder.';
+    if (ids.includes(String(d.customerId)))
+      return 'The primary holder is already on the account and cannot be added again.';
+    if (!rows.some(r => r.role === 'joint'))
+      return 'A joint account needs at least one further owner. Signatories and beneficiaries own nothing.';
+    if (d.ownershipType === 'tenants_in_common') {
+      const sum = rows.reduce((t, r) => t + (r.role === 'joint' ? Number(r.share || 0) : 0), 0);
+      if (sum <= 0)  return 'State each owner’s share — tenants in common means the shares are defined.';
+      if (sum >= 100) return 'The other owners’ shares total ' + sum.toFixed(2) +
+                             '%, leaving nothing for the primary holder.';
+    }
+    if (d.mandate === 'any_two' && rows.filter(r => r.role !== 'beneficiary').length < 2)
+      return 'A two-signature mandate needs at least two holders who may instruct, besides the primary.';
+  }
 
   const cur = (prod.currencies || []).find(c => c.currency === d.currency);
   const init = Number(d.initial || 0);
   if (init < 0) return 'The deposit cannot be negative.';
   if (cur && cur.minOpening !== '' && init < Number(cur.minOpening))
     return 'This product needs a minimum opening amount of ' + btAmt(cur.minOpening, d.currency) + '.';
+  if (cur && cur.maxAmount !== '' && cur.maxAmount != null && init > Number(cur.maxAmount))
+    return 'This product caps the balance at ' + btAmt(cur.maxAmount, d.currency) + '.';
+
+  if (prod.minAge !== '' || prod.maxAge !== '') {
+    const age = Number(d.holderAge || 0);
+    if (!d.holderAge) return 'Enter the holder age \u2014 this product has an age restriction.';
+    if (prod.minAge !== '' && age < Number(prod.minAge))
+      return 'This product is for holders of ' + prod.minAge + ' and over.';
+    if (prod.maxAge !== '' && age > Number(prod.maxAge))
+      return 'This product is for holders of ' + prod.maxAge + ' and under.';
+  }
+  if (d.preferential !== '' && Number(d.preferential) < 0)
+    return 'A preferential rate is an uplift, so it cannot be negative.';
 
   if (prod.accountType === 'term_deposit') {
     const t = Number(d.term || 0);
@@ -3193,6 +3504,13 @@ function btOpenAccount() {
   const no = btNextAccountNo();
   const isTerm = prod.accountType === 'term_deposit';
 
+  /* the same three inputs the screen showed, resolved through the same helpers */
+  const curR  = (prod.currencies || []).find(c => c.currency === d.currency) || null;
+  const board = prod.interestBearing ? btBoardRate(curR, d.initial, d.term) : null;
+  const intro = prod.interestBearing ? btIntroFor(prod, d.currency, d.openingDate) : null;
+  const introEnd = btIntroEnds(intro, d.openingDate);
+  const total = prod.interestBearing ? btTotalInterest(board, intro, d.preferential) : null;
+
   list.unshift({
     id: list.reduce((m, a) => Math.max(m, Number(a.id) || 0), 0) + 1,
     accountNumber: no,
@@ -3207,11 +3525,55 @@ function btOpenAccount() {
     openedDate: d.openingDate,
     bookedBalance: Number(d.initial || 0),
     overdraftLimit: Number(d.overdraft || 0),
-    jointHolder: d.joint ? String(d.jointName).trim() : '',
+    /* every holder is a customer reference with a role, a dated row of its own */
+    ownershipType: d.joint ? d.ownershipType : 'sole',
+    signingMandate: d.joint ? d.mandate : 'any_one',
+    holders: (function () {
+      const sum = (d.holders || []).reduce(
+        (t, r) => t + (r.role === 'joint' ? Number(r.share || 0) : 0), 0);
+      const tic = d.joint && d.ownershipType === 'tenants_in_common';
+      const primary = {
+        customerId: d.customerId || '',
+        name: picked ? (picked.name + ' ' + picked.surname) : String(d.custName).trim(),
+        role: 'primary',
+        share: tic ? Number((100 - sum).toFixed(2)) : '',
+        validFrom: d.openingDate, validTo: ''
+      };
+      if (!d.joint) return [primary];
+      return [primary].concat((d.holders || []).map(r => {
+        const c = btCustomers().find(x => String(x.id) === String(r.customerId));
+        return { customerId: r.customerId,
+                 name: c ? (c.name + ' ' + c.surname) : '',
+                 role: r.role,
+                 share: tic && r.role === 'joint' ? Number(r.share || 0) : '',
+                 validFrom: d.openingDate, validTo: '' };
+      }));
+    })(),
     term: isTerm ? Number(d.term) : '',
     maturityDate: isTerm ? btMaturity(d.openingDate, d.term) : '',
     renewal: isTerm ? d.renewal : '',
     payout: isTerm ? d.payout : '',
+    holderAge: d.holderAge === '' ? '' : Number(d.holderAge),
+    /* the rate, resolved once here and read by the accrual engine thereafter */
+    boardRate: board == null ? '' : board,
+    introRate: intro ? Number(intro.rate) : '',
+    introEndsOn: introEnd,
+    preferentialRate: d.preferential === '' ? 0 : Number(d.preferential),
+    totalInterest: total == null ? '' : total,
+    /* one row per period the rate was unchanged; the open row is the one the
+       account carries. A term deposit should never gain a second row. */
+    interestHistory: total == null ? [] : [{
+      validFrom: d.openingDate,
+      validTo: '',
+      boardRate: board == null ? '' : board,
+      introAdjustment: intro && board != null ? Number(intro.rate) - board : '',
+      productRate: intro ? Number(intro.rate) : (board == null ? '' : board),
+      preferentialRate: d.preferential === '' ? 0 : Number(d.preferential),
+      totalInterest: total,
+      changeReason: 'account_opening',
+      sourceRef: '',
+      recordedAt: btToday()
+    }],
     lastActivity: d.openingDate
   });
   btSave(BT_ACC_KEY, list);
@@ -3252,10 +3614,33 @@ const AP_ENUM = {
   renewalType:  [['none','None'],['principal_only','Principal only'],
                  ['principal_interest','Principal and interest']],
   tierTreat:    [['whole_balance','Whole balance'],['banded','Banded']],
-  rateType:     [['fixed','Fixed'],['reference','Reference rate + margin']]
+  rateType:     [['fixed','Fixed'],['reference','Reference rate + margin']],
+  wdPeriod:     [['month','Month'],['quarter','Quarter'],['half_year','Half-year'],['year','Year']],
+  payoutTarget: [['capitalise','Capitalise into the balance'],
+                 ['same_account','Pay to the same account'],
+                 ['nominated_account','Sweep to a nominated account']],
+  holderRole:   [['primary','Primary holder'],['joint','Joint holder'],
+                 ['authorised_signatory','Authorised signatory'],['beneficiary','Beneficiary']],
+  ownershipType:[['sole','Sole'],['joint_and_several','Joint and several'],
+                 ['tenants_in_common','Tenants in common']],
+  mandate:      [['any_one','Any one holder may instruct'],['any_two','Any two holders together'],
+                 ['all_holders','All holders together']],
+  durationType: [['offer_window','Until the offer window closes'],
+                 ['months_from_opening','N months from account opening'],
+                 ['account_lifetime','For the life of the account']]
 };
 
 const AP_CUST_TYPES = [['individual','Individual'],['sme','SME'],['corporate','Corporate']];
+
+/* The excess-withdrawal fee is picked from the shared fee definitions rather
+   than keyed here, so repricing it never touches a product. */
+function btFeeOptions() {
+  if (!btEnsureFees() || typeof window.sdFeesForScope !== 'function') {
+    return [['', 'No fee'], ['__wait', 'Loading fee definitions\u2026']];
+  }
+  const list = window.sdFeesForScope('account');
+  return [['', 'No fee']].concat(list.map(f => [String(f.id), f.code + ' \u2014 ' + f.name]));
+}
 
 function btBlankProduct() {
   return { id:null, code:'', name:'', accountType:'current', categoryId:1, initialState:'pending',
@@ -3264,13 +3649,15 @@ function btBlankProduct() {
     interestBearing:false, calcMethod:'act_365', calcFreq:'daily', accrualPostFreq:'daily',
     capFreq:'', interestTiming:'end_of_period', accountingMethod:'accrual',
     rounding:'round_to_nearest', nwdAdj:'no_adjustment', whtApplicable:false, taxDefId:'',
-    dgsEligible:true,
+    dgsEligible:true, interestPayoutTarget:'capitalise',
+    multiPayin:true, multiPayout:true, minAge:'', maxAge:'',
     acc:{ interestBalanceBasis:'daily_closing_balance', overdraftAllowed:false, debitInterest:false,
           maxOverdraft:'', debitRate:'', excessRate:'',
           ibanRequired:true, statementFreq:'monthly', dormancyDays:'730', closureNoticeDays:'' },
+    sav:{ noticeDays:'', freeWithdrawals:'', wdPeriod:'month', excessFeeId:'' },
     dep:{ minTerm:'', maxTerm:'', defTerm:'', renewalAllowed:false, renewalType:'none',
-          partialWithdrawal:false, earlyWithdrawal:false, penaltyId:'' },
-    currencies:[],
+          earlyWithdrawal:false, penaltyId:'' },
+    currencies:[], introRates:[],
     audit:{ createdAt:'—', createdBy:'—', updatedAt:'—', updatedBy:'—' } };
 }
 
@@ -3280,14 +3667,25 @@ function btBlankCurrency() {
     debitType:'fixed', debitRate:'', debitRefId:'',
     excessType:'fixed', excessRate:'', excessRefId:'',
     minOpening:'0.00', minBalance:'0.00', maxBalance:'', defDeposit:'', maxOverdraft:'',
+    minWithdrawal:'', maxAmount:'', maxDepositPerPeriod:'',
     minTerm:'', maxTerm:'', defTerm:'', validFrom:btToday(), validTo:'', status:'active', fees:[] };
 }
 
 /* ── small field helpers, shared by the product form ─────────────────────── */
 
+/* The question mark that sits beside a label and deep-links into the
+   Accounts & Deposits manual, the same way the Loan Management card does. */
+const BT_HELP_FILE = 'help-accounts.html';
+
+function btHelpBtn(anchor) {
+  if (!anchor) return '';
+  return '<button type="button" class="bt-help-q" data-bt-help="' + btEsc(anchor) +
+    '" title="What does this mean?" aria-label="Help on this field">?</button>';
+}
+
 function apTxt(path, key, value, opts) {
   opts = opts || {};
-  return '<div class="bt-f"><label>' + btEsc(opts.label) + '</label>' +
+  return '<div class="bt-f"><label>' + btEsc(opts.label) + btHelpBtn(opts.help) + '</label>' +
     '<input type="' + (opts.type || 'text') + '" data-bt-pf2="' + path + '" data-k="' + key + '"' +
     ' value="' + btEsc(value == null ? '' : value) + '"' +
     (opts.placeholder ? ' placeholder="' + btEsc(opts.placeholder) + '"' : '') + '>' +
@@ -3295,14 +3693,14 @@ function apTxt(path, key, value, opts) {
 }
 function apSel(path, key, value, options, opts) {
   opts = opts || {};
-  return '<div class="bt-f"><label>' + btEsc(opts.label) + '</label>' +
+  return '<div class="bt-f"><label>' + btEsc(opts.label) + btHelpBtn(opts.help) + '</label>' +
     '<select data-bt-pf2="' + path + '" data-k="' + key + '">' +
     options.map(o => '<option value="' + btEsc(o[0]) + '"' +
       (String(value) === String(o[0]) ? ' selected' : '') + '>' + btEsc(o[1]) + '</option>').join('') +
     '</select>' + (opts.hint ? '<span class="hint">' + opts.hint + '</span>' : '') + '</div>';
 }
-function apChk(path, key, value, label, hint) {
-  return '<div class="bt-f"><label>' + btEsc(label) + '</label>' +
+function apChk(path, key, value, label, hint, help) {
+  return '<div class="bt-f"><label>' + btEsc(label) + btHelpBtn(help) + '</label>' +
     '<label style="display:flex;align-items:center;gap:8px;height:36px;font-size:13px;font-weight:400">' +
     '<input type="checkbox" data-bt-pc="' + path + '" data-k="' + key + '"' + (value ? ' checked' : '') +
     ' style="width:auto;height:auto"> Yes</label>' +
@@ -3320,6 +3718,7 @@ function btViewProductForm() {
   const d = BT.prodDraft || (BT.prodDraft = btBlankProduct());
   const isNew = !d.id;
   const isTD  = d.accountType === 'term_deposit';
+  const isSav = d.accountType === 'savings';
   const inUse = d.id ? btAccounts().filter(a => String(a.productId) === String(d.id)).length : 0;
 
   let h = '<div class="bt-h"><div>' +
@@ -3359,7 +3758,7 @@ function btViewProductForm() {
       apSel('', 'initialState', d.initialState, AP_ENUM.initialState, { label:'Accounts open in' }) +
       apTxt('', 'validFrom', d.validFrom, { label:'Valid from', type:'date' }) +
       apTxt('', 'validTo', d.validTo, { label:'Valid to', type:'date' }) +
-      apChk('', 'jointAllowed', d.jointAllowed, 'Joint holders allowed') +
+      apChk('', 'jointAllowed', d.jointAllowed, 'Joint holders allowed', '', 'joint-account') +
       '<div class="bt-f wide"><label>Customer types</label>' +
         '<div style="display:flex;gap:16px;flex-wrap:wrap;height:36px;align-items:center">' +
         AP_CUST_TYPES.map(t =>
@@ -3376,58 +3775,151 @@ function btViewProductForm() {
   /* ── 2. currencies, before the behaviour groups ────────────────────── */
   h += btProductCurrencies(d);
 
+  /* introductory rates, wherever a credit rate exists to be beaten */
+  if (d.interestBearing) h += btProductIntroRates(d);
+
   /* ── 3. the behaviour groups ───────────────────────────────────────── */
   h += '<div class="bt-card"><div class="bt-cb">' +
     apGroup('com', 'Interest, accounting & tax', 'every account type', false,
-      apChk('', 'interestBearing', d.interestBearing, 'Interest bearing') +
+      apChk('', 'interestBearing', d.interestBearing, 'Interest bearing', '', 'interest-bearing') +
       (d.interestBearing
         ? apSel('acc', 'interestBalanceBasis', d.acc.interestBalanceBasis, AP_ENUM.basis,
             { label:'Balance used for interest',
               hint:'Which balance the daily accrual is taken on.' })
         : '') +
-      apSel('', 'calcMethod', d.calcMethod, AP_ENUM.calcMethod, { label:'Day count' }) +
-      apSel('', 'calcFreq', d.calcFreq, AP_ENUM.calcFreq, { label:'Calculation frequency' }) +
-      apSel('', 'capFreq', d.capFreq, AP_ENUM.capFreq, { label:'Capitalisation' }) +
-      apSel('', 'interestTiming', d.interestTiming, AP_ENUM.timing, { label:'Interest timing' }) +
-      apSel('', 'accountingMethod', d.accountingMethod, AP_ENUM.accounting, { label:'Accounting method' }) +
+      apSel('', 'calcMethod', d.calcMethod, AP_ENUM.calcMethod, { help:'day-count', label:'Day count' }) +
+      apSel('', 'calcFreq', d.calcFreq, AP_ENUM.calcFreq, { help:'calculation-frequency', label:'Calculation frequency' }) +
+      apSel('', 'capFreq', d.capFreq, AP_ENUM.capFreq, { help:'capitalisation', label:'Capitalisation' }) +
+      apSel('', 'interestTiming', d.interestTiming, AP_ENUM.timing, { help:'interest-timing', label:'Interest timing' }) +
+      apSel('', 'interestPayoutTarget', d.interestPayoutTarget, AP_ENUM.payoutTarget,
+        { label:'Interest payout target',
+          hint:'Where credit interest goes at capitalisation. Capitalised interest earns interest from then on.' }) +
+      apSel('', 'accountingMethod', d.accountingMethod, AP_ENUM.accounting, { help:'accounting-method', label:'Accounting method' }) +
       (d.accountingMethod === 'accrual'
         ? apSel('', 'accrualPostFreq', d.accrualPostFreq, AP_ENUM.postFreq,
             { label:'Accrual posting', hint:'How often accrued interest is posted to the ledger.' })
-        : '') +
-      apSel('', 'rounding', d.rounding, AP_ENUM.rounding, { label:'Rounding mode',
+        : '')) +
+
+    apGroup('com', 'Other flags', 'every account type', false,
+      apSel('', 'rounding', d.rounding, AP_ENUM.rounding, { help:'rounding-mode', label:'Rounding mode',
         hint:'Round up: any remainder increases the amount. Round to nearest: exact halves go up.' }) +
-      apSel('', 'nwdAdj', d.nwdAdj, AP_ENUM.nwdAdj, { label:'Non-working day' }) +
-      apChk('', 'whtApplicable', d.whtApplicable, 'Withholding tax') +
-      apChk('', 'dgsEligible', d.dgsEligible, 'Deposit guarantee eligible')) +
+      apSel('', 'nwdAdj', d.nwdAdj, AP_ENUM.nwdAdj, { help:'non-working-day', label:'Non-working day',
+        hint:'How an accrual or posting date falling on a closed day is moved.' }) +
+      apChk('', 'whtApplicable', d.whtApplicable, 'Withholding tax',
+        'Interest is taxed at source before it reaches the customer.', 'withholding-tax') +
+      apChk('', 'dgsEligible', d.dgsEligible, 'Deposit guarantee eligible',
+        'Balances count towards the deposit guarantee scheme.', 'deposit-guarantee')) +
+
+    apGroup('com', 'Pay-in, pay-out & eligibility', 'every account type', false,
+      apChk('', 'multiPayin', d.multiPayin, 'Multiple pay-in allowed',
+        'Off means a single funding event and nothing after it — a fixed placement, or a one-shot bonus saver.',
+        'multiple-payin') +
+      apChk('', 'multiPayout', d.multiPayout, 'Multiple pay-out allowed',
+        'Off on a term deposit means one payout, at maturity or breakage. Replaces the old partial-withdrawal flag.',
+        'multiple-payout') +
+      apTxt('', 'minAge', d.minAge, { help:'holder-age', label:'Minimum holder age', type:'number',
+        hint:'Checked at opening. Empty means no bound.' }) +
+      apTxt('', 'maxAge', d.maxAge, { help:'holder-age', label:'Maximum holder age', type:'number',
+        hint:'Checked at opening, and by the age-out job thereafter.' })) +
+
+    apGroup('sav', 'Savings withdrawal rules', isSav ? 'savings' : 'null unless savings', !isSav,
+      apTxt('sav', 'noticeDays', d.sav.noticeDays, { help:'withdrawal-notice', label:'Withdrawal notice (days)', type:'number',
+        hint:'Zero is instant access. 32 and 95 are the usual notice tenors.' }) +
+      apTxt('sav', 'freeWithdrawals', d.sav.freeWithdrawals, { help:'free-withdrawals', label:'Free withdrawals per period', type:'number' }) +
+      apSel('sav', 'wdPeriod', d.sav.wdPeriod, AP_ENUM.wdPeriod, { help:'withdrawal-deposit-period', label:'Withdrawal / deposit period',
+        hint:'One window: it resets the free-withdrawal count and measures the pay-in ceiling.' }) +
+      apSel('sav', 'excessFeeId', d.sav.excessFeeId, btFeeOptions(), { help:'excess-withdrawal-fee', label:'Excess withdrawal fee',
+        hint:'Charged beyond the free allowance. A reference — the fee carries its own versioned value.' })) +
 
     apGroup('acc', 'Account behaviour', isTD ? 'null for term deposit' : 'current · savings · overdraft', isTD,
       apChk('acc', 'overdraftAllowed', d.acc.overdraftAllowed, 'Overdraft allowed',
-        d.accountType === 'current' ? '' : 'Overdrafts belong to current accounts.') +
-      (d.acc.overdraftAllowed ? (
-        apTxt('acc', 'maxOverdraft', d.acc.maxOverdraft, { label:'Overdraft ceiling', type:'number',
-          hint:'The most that may be granted on one account.' }) +
-        apTxt('acc', 'debitRate', d.acc.debitRate, { label:'Overdraft interest (%)', type:'number',
-          hint:'On a debit balance within the granted limit \u2014 segment overdraft_within_limit.' }) +
-        apTxt('acc', 'excessRate', d.acc.excessRate, { label:'Excess overdraft interest (%)', type:'number',
-          hint:'On the part beyond the granted limit \u2014 segment overdraft_excess.' })
+        d.accountType === 'current'
+          ? 'Whether a negative limit may be granted on the account.'
+          : 'Overdrafts belong to current accounts.', 'overdraft-allowed') +
+      (d.acc.overdraftAllowed
+        ? apTxt('acc', 'maxOverdraft', d.acc.maxOverdraft, { help:'overdraft-ceiling', label:'Overdraft ceiling', type:'number',
+            hint:'The most that may be granted on one account.' })
+        : '') +
+      apChk('acc', 'debitInterest', d.acc.debitInterest, 'Debit interest',
+        'Charge interest on a debit balance however it arose \u2014 granted facility, fee posted on an empty '
+        + 'account, FX settlement difference or a card authorisation settling higher.', 'debit-interest') +
+      (d.acc.debitInterest ? (
+        (d.acc.overdraftAllowed
+          ? apTxt('acc', 'debitRate', d.acc.debitRate, { help:'overdraft-rates', label:'Overdraft interest (%)', type:'number',
+              hint:'On a debit balance within the granted limit \u2014 segment overdraft_within_limit.' })
+          : '') +
+        apTxt('acc', 'excessRate', d.acc.excessRate, { help:'overdraft-rates', label:'Excess overdraft interest (%)', type:'number',
+          hint: d.acc.overdraftAllowed
+            ? 'On the part beyond the granted limit \u2014 segment overdraft_excess.'
+            : 'No limit is granted, so every debit balance is overdraft_excess and this rate applies to all of it.' })
       ) : '') +
-      apChk('acc', 'debitInterest', d.acc.debitInterest, 'Debit interest') +
-      apChk('acc', 'ibanRequired', d.acc.ibanRequired, 'IBAN required') +
-      apSel('acc', 'statementFreq', d.acc.statementFreq, AP_ENUM.stmtFreq, { label:'Statement frequency' }) +
-      apTxt('acc', 'dormancyDays', d.acc.dormancyDays, { label:'Dormancy after (days)', type:'number' }) +
-      apTxt('acc', 'closureNoticeDays', d.acc.closureNoticeDays, { label:'Closure notice (days)', type:'number' })) +
+      apChk('acc', 'ibanRequired', d.acc.ibanRequired, 'IBAN required', '', 'iban-required') +
+      apSel('acc', 'statementFreq', d.acc.statementFreq, AP_ENUM.stmtFreq, { help:'statement-frequency', label:'Statement frequency' }) +
+      apTxt('acc', 'dormancyDays', d.acc.dormancyDays, { help:'dormancy', label:'Dormancy after (days)', type:'number' }) +
+      apTxt('acc', 'closureNoticeDays', d.acc.closureNoticeDays, { help:'closure-notice', label:'Closure notice (days)', type:'number' })) +
 
     apGroup('dep', 'Term & tenor rules', isTD ? 'term deposit' : 'null unless term deposit', !isTD,
-      apTxt('dep', 'minTerm', d.dep.minTerm, { label:'Minimum term (days)', type:'number' }) +
-      apTxt('dep', 'maxTerm', d.dep.maxTerm, { label:'Maximum term (days)', type:'number' }) +
-      apTxt('dep', 'defTerm', d.dep.defTerm, { label:'Default term (days)', type:'number' }) +
-      apChk('dep', 'renewalAllowed', d.dep.renewalAllowed, 'Renewal allowed') +
-      apSel('dep', 'renewalType', d.dep.renewalType, AP_ENUM.renewalType, { label:'Renewal type' }) +
-      apChk('dep', 'partialWithdrawal', d.dep.partialWithdrawal, 'Partial withdrawal') +
-      apChk('dep', 'earlyWithdrawal', d.dep.earlyWithdrawal, 'Early withdrawal') +
-      apTxt('dep', 'penaltyId', d.dep.penaltyId, { label:'Break cost definition' })) +
+      apTxt('dep', 'minTerm', d.dep.minTerm, { help:'term-rules', label:'Minimum term (days)', type:'number' }) +
+      apTxt('dep', 'maxTerm', d.dep.maxTerm, { help:'term-rules', label:'Maximum term (days)', type:'number' }) +
+      apTxt('dep', 'defTerm', d.dep.defTerm, { help:'term-rules', label:'Default term (days)', type:'number' }) +
+      apChk('dep', 'renewalAllowed', d.dep.renewalAllowed, 'Renewal allowed', '', 'renewal') +
+      apSel('dep', 'renewalType', d.dep.renewalType, AP_ENUM.renewalType, { help:'renewal', label:'Renewal type' }) +
+      apChk('dep', 'earlyWithdrawal', d.dep.earlyWithdrawal, 'Early withdrawal', '', 'early-withdrawal') +
+      apTxt('dep', 'penaltyId', d.dep.penaltyId, { help:'break-cost', label:'Break cost definition' })) +
     '</div></div>';
 
+  return h;
+}
+
+/* Introductory rates. An explicit rate, an offer window saying which accounts
+   qualify, and an entitlement saying how long each one keeps it — the two are
+   separate because "4% during March" and "4% for twelve months to anyone
+   joining in March" share the same dates and differ only in the entitlement. */
+function btProductIntroRates(d) {
+  const rows = d.introRates || [];
+  let h = '<div class="bt-card"><div class="bt-ch"><h2>Introductory rates</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle)">' + rows.length +
+    (rows.length === 1 ? ' period' : ' periods') + '</span>' +
+    '<div class="bt-sp"><button class="bt-btn pri" data-bt-act="pintro-add">+ Add period</button></div></div>';
+
+  if (!rows.length) {
+    h += '<div class="bt-empty"><b>No introductory rates</b>' +
+      '<p>Accounts opened on this product start on the board rate.</p></div>';
+    return h + '</div>';
+  }
+
+  h += '<div class="bt-cb"><div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+    '<th>Currency</th><th>Rate %</th><th>Offer from</th><th>Offer to</th>' +
+    '<th>Entitlement</th><th>Months</th><th></th></tr></thead><tbody>';
+
+  rows.forEach((r, j) => {
+    const px = 'intro' + j;
+    const cell = (k, v, type) => '<td><input type="' + (type || 'text') + '" data-bt-pf2="' + px +
+      '" data-k="' + k + '" value="' + btEsc(v == null ? '' : v) +
+      '" style="height:30px;font-size:12.5px"></td>';
+    h += '<tr>' +
+      '<td><input type="text" data-bt-pf2="' + px + '" data-k="currency" value="' + btEsc(r.currency || '') +
+        '" placeholder="All" style="height:30px;font-size:12.5px;width:70px"></td>' +
+      cell('rate', r.rate, 'number') +
+      cell('validFrom', r.validFrom, 'date') +
+      cell('validTo', r.validTo, 'date') +
+      '<td><select data-bt-pf2="' + px + '" data-k="durationType" style="height:30px;font-size:12.5px">' +
+        AP_ENUM.durationType.map(o => '<option value="' + o[0] + '"' +
+          (r.durationType === o[0] ? ' selected' : '') + '>' + btEsc(o[1]) + '</option>').join('') +
+      '</select></td>' +
+      (r.durationType === 'months_from_opening' ? cell('durationMonths', r.durationMonths, 'number')
+                                                : '<td class="bt-n">\u2014</td>') +
+      '<td class="bt-a"><button class="bt-btn sm danger" data-bt-pintrodel="' + j + '">Remove</button></td>' +
+      '</tr>';
+  });
+
+  h += '</tbody></table></div>' +
+    '<p style="margin:10px 0 0;font-size:11.5px;color:var(--bt-subtle);line-height:1.6">' +
+    'Leave <b>Currency</b> empty to apply the rate in every currency the product opens in. ' +
+    'The <b>offer window</b> decides which accounts qualify \u2014 it is matched once, at opening. ' +
+    'The <b>entitlement</b> decides how long each one keeps it: until the window closes, for its own ' +
+    'number of months from its own opening date, or for the life of the account. Offer windows for the ' +
+    'same currency must not overlap.</p></div></div>';
   return h;
 }
 
@@ -3440,8 +3932,7 @@ function btProductCurrencies(d) {
 
   if (!(d.currencies || []).length) {
     h += '<div class="bt-empty"><b>No currencies</b>' +
-      '<p>A product cannot be opened in any currency until one is added here.</p>' +
-      '<button class="bt-btn pri" data-bt-act="pccy-add">+ Add currency</button></div>';
+      '<p>A product cannot be opened in any currency until one is added here.</p></div>';
   } else {
     h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
       '<th>Currency</th><th>Credit interest</th>' +
@@ -3473,6 +3964,7 @@ function btProductCurrencies(d) {
 
 function btCurrencyEditor(c, i, d) {
   const isTD = d.accountType === 'term_deposit';
+  const isSavCcy = d.accountType === 'savings';
   const px = 'ccy' + i;
 
   let h = '<div class="bt-cb" style="border-top:1px solid var(--bt-rule)">' +
@@ -3480,16 +3972,24 @@ function btCurrencyEditor(c, i, d) {
     ' — pricing and limits</div><div class="bt-g">' +
     apTxt(px, 'currency', c.currency, { label:'Currency code', placeholder:'EUR' }) +
     apSel(px, 'status', c.status, AP_ENUM.status, { label:'Status' }) +
-    apTxt(px, 'minOpening', c.minOpening, { label:'Minimum opening', type:'number' }) +
-    apTxt(px, 'minBalance', c.minBalance, { label:'Minimum balance', type:'number' }) +
-    apTxt(px, 'maxBalance', c.maxBalance, { label:'Maximum balance', type:'number' }) +
+    apTxt(px, 'minOpening', c.minOpening, { help:'min-opening', label:'Minimum opening', type:'number' }) +
+    apTxt(px, 'minBalance', c.minBalance, { help:'min-opening', label:'Minimum balance', type:'number' }) +
+    apTxt(px, 'maxBalance', c.maxBalance, { help:'min-opening', label:'Maximum balance', type:'number' }) +
+    apTxt(px, 'maxAmount', c.maxAmount, { help:'max-amount', label:isTD ? 'Maximum placement' : 'Maximum amount', type:'number',
+      hint:'Rejects the credit that would breach it. Caps a promotion without capping the rate.' }) +
+    (isSavCcy
+      ? apTxt(px, 'minWithdrawal', c.minWithdrawal, { help:'min-withdrawal', label:'Minimum withdrawal', type:'number',
+          hint:'Keeps the free-withdrawal allowance meaningful.' }) +
+        apTxt(px, 'maxDepositPerPeriod', c.maxDepositPerPeriod, { help:'max-deposit-period', label:'Maximum deposit per period',
+          type:'number', hint:'Measured over the product\u2019s withdrawal / deposit period.' })
+      : '') +
     apChk(px, 'hasChart', c.hasChart, 'Use a rate chart',
-      'Off: one fixed credit rate. On: rates banded by amount, and by tenor for a term deposit.');
+      'Off: one fixed credit rate. On: rates banded by amount, and by tenor for a term deposit.', 'rate-chart');
 
   if (!c.hasChart) {
     h += apTxt(px, 'creditRate', c.creditRate, { label:'Credit interest rate (%)', type:'number' });
   } else {
-    h += apSel(px, 'tierTreatment', c.tierTreatment, AP_ENUM.tierTreat, { label:'Tier treatment',
+    h += apSel(px, 'tierTreatment', c.tierTreatment, AP_ENUM.tierTreat, { help:'rate-chart', label:'Tier treatment',
       hint:'Whole balance: one rate on everything. Banded: each slice at its own rate.' });
   }
   if (isTD) {
@@ -3578,11 +4078,11 @@ function btSaveProduct() {
   (d.currencies || []).forEach(c => (c.tiers || []).forEach((t, j) => { t.order = j + 1; }));
   // mirror the product-level overdraft pricing onto every currency row
   (d.currencies || []).forEach(c => {
-    if (d.acc.overdraftAllowed) {
-      c.maxOverdraft = d.acc.maxOverdraft; c.debitRate = d.acc.debitRate; c.excessRate = d.acc.excessRate;
-    } else {
-      c.maxOverdraft = ''; c.debitRate = ''; c.excessRate = '';
-    }
+    // the ceiling follows the facility flag; the two rates follow the debit-interest flag
+    c.maxOverdraft = d.acc.overdraftAllowed ? d.acc.maxOverdraft : '';
+    if (!d.acc.debitInterest) { c.debitRate = ''; c.excessRate = ''; return; }
+    c.debitRate  = d.acc.overdraftAllowed ? d.acc.debitRate : '';
+    c.excessRate = d.acc.excessRate;
   });
 
   const list = btProducts();
