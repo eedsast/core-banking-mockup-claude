@@ -91,7 +91,7 @@
 <div class="container">
 
   <h1>Payment Processors &amp; IBAN Sponsorship — Competitive Analysis</h1>
-  <p class="subtitle">9 routes to EUR and GBP rails for European EMIs · agency banking, vIBAN providers and direct participation</p>
+  <p class="subtitle">7 routes to EUR and GBP rails for European EMIs · agency banking, vIBAN providers and direct participation</p>
 
   <div class="questions">
     <div class="q-box q1">
@@ -115,7 +115,7 @@
       <div class="verdict-cell vc-q1">
         <div class="vc-label">The routes</div>
         <span class="verdict-badge vb-mixed">Bank · EMI · NCB · Direct</span>
-        <div class="verdict-detail"><strong>1. Agency banking</strong> through a licensed bank (ClearBank, Banking Circle). <strong>2. vIBAN provision</strong> through another EMI (Clear Junction, OpenPayd, Modulr, ConnectPay). <strong>3. Direct participation</strong> in T2, TIPS, RT1 or STEP2-T — open to non-bank PSPs since October 2025.</div>
+        <div class="verdict-detail"><strong>1. Agency banking</strong> through a licensed bank (ClearBank, Banking Circle). <strong>2. vIBAN provision</strong> through another EMI (OpenPayd, Modulr, ConnectPay). <strong>3. Direct participation</strong> in T2, TIPS, RT1 or STEP2-T — open to non-bank PSPs since October 2025.</div>
       </div>
       <div class="verdict-cell vc-q2">
         <div class="vc-label">Why this document matters more than it used to</div>
@@ -205,44 +205,6 @@
   </div>
 
   <div class="section-head"><h2>Route 2 — vIBAN provision from another EMI or PI</h2><span>Faster, cheaper, more flexible — and one more intermediary between your customer and the scheme.</span></div>
-
-  <!-- ══ CLEAR JUNCTION ══ -->
-  <div class="platform">
-    <div class="platform-header">
-      <div class="platform-identity">
-        <div class="platform-name">Clear Junction <span class="gen-tag gen-baas">UK EMI</span></div>
-        <div class="platform-type">Correspondent + vIBAN infrastructure for regulated firms</div>
-        <div class="platform-target">PIs, EMIs, PSPs, remittance providers and digital-asset platforms</div>
-      </div>
-      <div class="verdict-cell vc-q1">
-        <div class="vc-label">Q1 — Licence &amp; rail access</div>
-        <span class="verdict-badge vb-both">FCA EMI · GBP and EUR domestic rails</span>
-        <div class="verdict-detail">An FCA-authorised EMI providing correspondent accounts, collection accounts, GBP and EUR domestic rails, SEPA, Faster Payments and CHAPS access, plus fiat and stablecoin payouts.</div>
-      </div>
-      <div class="verdict-cell vc-q2">
-        <div class="vc-label">Q2 — IBAN model</div>
-        <span class="verdict-badge vb-sep">vIBAN issuance for your customers</span>
-        <div class="verdict-detail">Virtual IBAN infrastructure built specifically for regulated institutions, including issuing vIBANs for the client's own end customers, with an explicit safeguarding-partner proposition for EMIs.</div>
-      </div>
-    </div>
-    <div class="platform-body">
-      <div class="body-col">
-        <div class="body-col-label">Licence, rails &amp; coverage</div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">Compliance-first positioning aimed squarely at firms that mainstream banks decline — EMIs, PSPs and digital-asset businesses</div></div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">Explicit emphasis on identifying the specific bank involved in each transaction, which matters for nested-correspondent AML scrutiny</div></div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">Supports both fiat and stablecoin payouts — relevant to your Tier 3 digital-asset proposition</div></div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">EMI, not a bank: safeguarding ultimately sits at a credit institution further down the chain</div></div>
-      </div>
-      <div class="body-col">
-        <div class="body-col-label">Implications for your platform</div>
-        <div class="point"><div class="point-dot"></div><div class="point-text"><strong>Nesting is the risk to surface.</strong> An EMI whose rails come from another EMI adds a layer; regulators and correspondent banks increasingly scrutinise those chains</div></div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">Your platform should record and expose the full settlement chain per payment — who settled, through whom, at which institution</div></div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">Good fit for customers that larger banks reject, which is a meaningful share of the EMI market</div></div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">Stablecoin payout capability pairs naturally with the multi-asset ledger decision</div></div>
-      </div>
-    </div>
-    <div class="insight"><div class="insight-icon">💡</div><div><strong>Fit:</strong> the pragmatic choice for higher-risk or crypto-adjacent customers who cannot get bank agency banking. Integrate it, but build the settlement-chain transparency that makes the nesting defensible to your customer's regulator.</div></div>
-  </div>
 
   <!-- ══ OPENPAYD ══ -->
   <div class="platform">
@@ -352,49 +314,11 @@
         <div class="body-col-label">Implications for your platform</div>
         <div class="point"><div class="point-dot"></div><div class="point-text"><strong>The closest product match to Route 2 in this document.</strong> It is sold to licensed institutions rather than to their end customers, which is exactly the shape your EMI customers need</div></div>
         <div class="point"><div class="point-dot"></div><div class="point-text">Named-per-customer vIBANs map directly onto your account model and Collections module, and avoid the Verification of Payee failures that pooled models now cause</div></div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">Still a nested EMI chain — record the settlement chain per payment, as for Clear Junction and OpenPayd</div></div>
+        <div class="point"><div class="point-dot"></div><div class="point-text">Still a nested EMI chain — record the settlement chain per payment, as for OpenPayd</div></div>
         <div class="point"><div class="point-dot"></div><div class="point-text">The vIBAN product is weeks old: ask for live institutional references and the SEPA participation route before committing</div></div>
       </div>
     </div>
     <div class="insight"><div class="insight-icon">💡</div><div><strong>Fit:</strong> strongest EU-only option on the EMI route for customers who need named IBANs per end customer. Shortlist it alongside OpenPayd; prefer ConnectPay where the customer is EEA-only and Verification of Payee behaviour matters more than currency breadth.</div></div>
-  </div>
-
-  <!-- ══ EQUALS (formerly Equals Money + Railsr) ══ -->
-  <div class="platform">
-    <div class="platform-header">
-      <div class="platform-identity">
-        <div class="platform-name">Equals <span class="gen-tag gen-peer">UK only</span></div>
-        <div class="platform-type">Equals Money + Railsr · embedded finance and FX</div>
-        <div class="platform-target">UK businesses and platforms needing accounts, cards, FX and white-label payments</div>
-      </div>
-      <div class="verdict-cell vc-q1">
-        <div class="vc-label">Q1 — Licence &amp; rail access</div>
-        <span class="verdict-badge vb-merge">FCA only — no EU licence on record</span>
-        <div class="verdict-detail">Equals Money International Ltd is an FCA-authorised EMI (FRN 900493) and Equals Money UK Ltd an FCA payment institution (FRN 504547). Railsr's former EU entity, PayrNet UAB, <strong>had its EMI licence revoked by the Bank of Lithuania in 2023 for serious violations</strong>, and no EU licence is on record for the combined group. EEA customers cannot be served from a UK licence after Brexit.</div>
-      </div>
-      <div class="verdict-cell vc-q2">
-        <div class="vc-label">Q2 — IBAN model</div>
-        <span class="verdict-badge vb-mixed">Multi-currency accounts — IBAN model not published</span>
-        <div class="verdict-detail">Sells accounts and wallets, payments, Visa and Mastercard cards, APIs and white-label services. Public materials do not describe IBAN issuance for other institutions, or whether accounts are named or pooled.</div>
-      </div>
-    </div>
-    <div class="platform-body">
-      <div class="body-col">
-        <div class="body-col-label">Licence, rails &amp; coverage</div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">Railsr (rescued through a pre-pack administration in 2023) was acquired in April 2025 by the consortium that took Equals private — TowerBrook Capital Partners and J.C. Flowers, with Railsr's lead shareholders. The combined business has traded as Equals since June 2026</div></div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">Reports over £58bn of transaction volume for 2025/26</div></div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">Dual Visa and Mastercard card issuing and branded wallets — a card-plus-account bundle in the UK</div></div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">Client funds are safeguarded in segregated accounts at a credit institution; no deposit guarantee</div></div>
-      </div>
-      <div class="body-col">
-        <div class="body-col-label">Implications for your platform</div>
-        <div class="point"><div class="point-dot"></div><div class="point-text"><strong>Not an option for EU EMIs.</strong> Your target customers need EEA rails under an EEA licence; Equals cannot supply that today</div></div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">Railsr's history — a pre-pack administration and the PayrNet licence revocation — will come up in any customer's third-party risk review</div></div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">Relevant only for a UK-licensed customer that wants accounts, cards and FX from one UK counterparty</div></div>
-        <div class="point"><div class="point-dot"></div><div class="point-text">Re-check if Equals announces a new EU licence; until then, treat it as UK-only</div></div>
-      </div>
-    </div>
-    <div class="insight"><div class="insight-icon">💡</div><div><strong>Fit:</strong> not recommended for this platform's EU customers. Keep it on file as a UK-only option and revisit only if the group obtains an EEA licence.</div></div>
   </div>
 
   <!-- ══ PAYNETICS (cross-ref) ══ -->
@@ -463,7 +387,7 @@
 
   <!-- ══ SUMMARY MATRIX ══ -->
   <div class="matrix-section">
-    <div class="matrix-title">Summary matrix — 9 routes to euro and sterling rails</div>
+    <div class="matrix-title">Summary matrix — 7 routes to euro and sterling rails</div>
     <table class="matrix-table">
       <thead>
         <tr>
@@ -496,15 +420,6 @@
           <td>High. Widest group coverage — cards via B4B. Volume minimums apply.</td>
         </tr>
         <tr>
-          <td>Clear Junction</td>
-          <td><span class="dot" style="background:#7f77dd;"></span>EMI — FCA</td>
-          <td>SEPA, FPS, CHAPS, GBP/EUR domestic</td>
-          <td>vIBANs for your end customers</td>
-          <td class="yes">Yes — EMI-level</td>
-          <td class="unk">Not stated</td>
-          <td>Medium. For customers banks decline; surface the nesting chain.</td>
-        </tr>
-        <tr>
           <td>OpenPayd</td>
           <td><span class="dot" style="background:#7f77dd;"></span>EMI — FCA + MFSA</td>
           <td>SEPA, FPS, SWIFT, partner-extended</td>
@@ -530,15 +445,6 @@
           <td class="yes">Yes — EMI-level</td>
           <td class="unk">Not stated</td>
           <td>High for EEA-only customers. Built for licensed institutions and Verification of Payee. New product — verify references.</td>
-        </tr>
-        <tr>
-          <td>Equals</td>
-          <td><span class="dot" style="background:#993c1d;"></span>EMI + PI — FCA only</td>
-          <td>UK rails; EU not licensed</td>
-          <td>Multi-currency accounts; IBAN model not published</td>
-          <td class="yes">Yes — EMI-level (UK)</td>
-          <td class="unk">Not stated</td>
-          <td><strong>Not for EU customers.</strong> No EEA licence since PayrNet's revocation (2023). UK-only fallback.</td>
         </tr>
         <tr>
           <td>Paynetics</td>
@@ -569,7 +475,7 @@
         <h3>Q1 — Licence &amp; rail access verdict</h3>
         <div class="tk">Only two providers here are licensed <strong>banks</strong> with direct scheme membership: ClearBank and Banking Circle. Everything else is an EMI standing between your customer and the scheme, which adds a layer regulators and correspondent banks increasingly scrutinise.</div>
         <div class="tk"><strong>SEPA Direct Debit is the sharpest differentiator.</strong> Most providers offer credit transfers; far fewer offer direct debit. Any customer buying your Collections module needs a DD-capable sponsor, which narrows the field substantially.</div>
-        <div class="tk">Dual UK/EU coverage under own licences is rarer than marketing suggests: ClearBank, OpenPayd, Modulr and Paynetics have it; others passport, partner or cover one perimeter only — ConnectPay is EEA-only and Equals UK-only.</div>
+        <div class="tk">Dual UK/EU coverage under own licences is rarer than marketing suggests: ClearBank, OpenPayd, Modulr and Paynetics have it; others passport, partner or cover one perimeter only — ConnectPay is EEA-only.</div>
         <div class="tk">Safeguarding is not deposit protection. EMI-route providers safeguard at a credit institution further down the chain, with no deposit guarantee. Your platform should record where client money actually sits, not merely who the contracting provider is.</div>
       </div>
       <div>
@@ -577,7 +483,7 @@
         <div class="tk"><strong>Named versus pooled is the decision that matters.</strong> Named IBANs (OpenPayd, Banking Circle, ClearBank, ConnectPay and — confirmed on its own materials — Paynetics) give cleaner reconciliation, better AML treatment and lower switching cost. Pooled vIBANs are cheaper and faster to launch, but since Verification of Payee went live in October 2025 they show the EMI’s name rather than the customer’s and trigger name-mismatch warnings. Make this an explicit attribute in your account model, not an implementation detail.</div>
         <div class="tk"><strong>Route 3 requires our own authorisation and is unresolved</strong>: the Eurosystem admits payment institutions as well as EMIs, so analysis is needed on whether direct participation is achievable in Croatia without an EMI licence. Until that is answered, Routes 1 and 2 are our only paths.</div>
         <div class="tk"><strong>Treat sponsorship as a stage, not a state.</strong> Pooled vIBAN → named IBAN → own BIC via indirect participation → direct participation in T2/TIPS. Four rungs, one platform, no re-implementation. No core banking vendor in your competitive set markets this.</div>
-        <div class="tk"><strong>Shortlist for build:</strong> ClearBank and Banking Circle as bank-route adapters — these are the rails we can actually use. Direct participation is an adapter built for <em>licensed customers</em>, not routes we can supply, and own-BIC operation must still work in release one because so many EU EMIs already run that way. Add ConnectPay (EEA-only, named vIBANs) or OpenPayd (multi-currency) when a customer requires the EMI route, and Clear Junction for customers banks decline.</div>
+        <div class="tk"><strong>Shortlist for build:</strong> ClearBank and Banking Circle as bank-route adapters — these are the rails we can actually use. Direct participation is an adapter built for <em>licensed customers</em>, not routes we can supply, and own-BIC operation must still work in release one because so many EU EMIs already run that way. Add ConnectPay (EEA-only, named vIBANs) or OpenPayd (multi-currency) when a customer requires the EMI route.</div>
       </div>
     </div>
   </div>

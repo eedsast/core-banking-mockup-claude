@@ -82,10 +82,8 @@ const BT_MENU = [
     { id:'bt-loanprod',     label:'Loan Products', built:true },
     { id:'bt-loancat',      label:'Loan Categories', built:true },
     { id:'bt-loanpurp',     label:'Loan Purposes', built:true },
-    { id:'bt-loanrate',     label:'Interest Rate Definitions', built:true },
     { id:'bt-loancoll',     label:'Collection Definitions', built:true },
-    { id:'bt-loanpen',      label:'Penalty Definitions', built:true },
-    { id:'bt-loanfee',      label:'Fee Definitions', built:true } ] },
+    { id:'bt-loanpen',      label:'Penalty Definitions', built:true } ] },
   { group: 'Loan reports', items: [
     { id:'bt-rep-open',     label:'Open Loans in Period', built:true },
     { id:'bt-rep-closed',   label:'Closed Loans in Period', built:true },
@@ -127,7 +125,9 @@ const BT_MENU = [
     { id:'bt-ls-userroles', label:'User Roles',         built:true },
     { id:'bt-ls-apiclients',label:'API Clients',        built:true },
     { id:'bt-ls-apiroles',  label:'API Client Roles',   built:true },
-    { id:'bt-ls-params',    label:'Local Financial parameters', built:true } ] }
+    { id:'bt-ls-params',    label:'Local Financial parameters', built:true },
+    { id:'bt-loanrate',     label:'Interest Rate Definitions', built:true },
+    { id:'bt-loanfee',      label:'Fee Definitions', built:true } ] }
 ];
 
 const BT_TITLES = {
@@ -161,7 +161,7 @@ const BT_LOAN_SECTIONS = {
   'bt-loanrate':    ['loans', 'interestdef',         'Interest Rate Definitions',  'Reference rates and their validity periods'],
   'bt-loancoll':    ['loans', 'collection',          'Collection Definitions',     'Collection and dunning rules'],
   'bt-loanpen':     ['loans', 'penalty',             'Penalty Definitions',        'Penalty charges on overdue amounts'],
-  'bt-loanfee':     ['loans', 'feedef',              'Fee Definitions',            'Fee catalog, scoped to loan products'],
+  'bt-loanfee':     ['loans', 'feedef',              'Fee Definitions',            'Fee catalog across accounts, deposits and loans'],
   'bt-rep-open':    ['loans', 'loan-report-open',    'Open Loans in Period',       'Loans opened within a date range'],
   'bt-rep-closed':  ['loans', 'loan-report-closed',  'Closed Loans in Period',     'Loans closed within a date range'],
   'bt-rep-eom':     ['loans', 'loan-report-eom',     'End of Month Report',        'Month-end portfolio position'],
@@ -657,6 +657,27 @@ td.bt-a{text-align:right;white-space:nowrap}
 .bt-sw[data-content="orange-to-blue"]{--sw-end:var(--opening-blue)}
 .bt-sw>:first-child{background:var(--sw-menu)}
 .bt-sw>:last-child{background:linear-gradient(110deg,var(--sw-start),var(--sw-end))}
+
+/* the three account-type cards at the head of the product form */
+.bt-types{display:grid;gap:12px;grid-template-columns:1fr;margin-bottom:22px}
+@media (min-width:760px){ .bt-types{grid-template-columns:repeat(3,1fr)} }
+.bt-type{display:flex;align-items:flex-start;gap:11px;padding:14px 15px;cursor:pointer;
+  border:1px solid var(--border);border-radius:var(--radius);background:var(--opening-surface)}
+.bt-type:hover{border-color:var(--primary)}
+.bt-type.on{border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in oklab,var(--primary) 22%,transparent)}
+/* #bt-app input is an id selector and outranks a class, so the radio needs the
+   id here too or it keeps width:100% and height:36px and swallows the card. */
+#bt-app .bt-type input{width:16px;height:16px;min-width:16px;flex:none;
+  margin:2px 0 0;padding:0;accent-color:var(--primary)}
+.bt-type-t{min-width:0}
+.bt-type-t b{display:block;font-size:13.5px;font-weight:600;color:var(--bt-ink);line-height:1.3}
+.bt-type-t em{display:block;font-style:normal;font-size:11.5px;color:var(--bt-subtle);
+  line-height:1.45;margin-top:4px}
+.bt-type.locked{opacity:.55;cursor:not-allowed}
+.bt-type.locked:hover{border-color:var(--border)}
+.bt-sub{font-size:12.5px;font-weight:700;margin:20px 0 12px;padding-bottom:9px;
+  border-bottom:1px solid var(--bt-rule-2);color:var(--bt-ink)}
+.bt-sub em{font-style:normal;font-weight:400;color:var(--bt-subtle);margin-left:8px}
 
 /* account opening */
 .bt-open-grid{display:grid;gap:40px;margin-top:32px}
@@ -1320,7 +1341,7 @@ function btViewAccounts() {
 
 function btClick(e) {
   if (BT.palMenu && !e.target.closest('.bt-pal-wrap')) { BT.palMenu = false; btRender(); }
-  const el = e.target.closest('[data-bt-prodrow],[data-bt-prodedit],[data-bt-proddel],[data-bt-pccyedit],[data-bt-pccydel],[data-bt-ptierdel],[data-bt-pctype],[data-bt-pc],[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
+  const el = e.target.closest('[data-bt-ptype],[data-bt-prodrow],[data-bt-prodedit],[data-bt-proddel],[data-bt-pccyedit],[data-bt-pccydel],[data-bt-ptierdel],[data-bt-pctype],[data-bt-pc],[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
   if (!el) return;
 
   if (el.hasAttribute('data-bt-orgext')) {
@@ -1339,6 +1360,15 @@ function btClick(e) {
   if (prodEdit) {
     const src = btProduct(prodEdit);
     BT.prodDraft = Object.assign(btBlankProduct(), JSON.parse(JSON.stringify(src)));
+    // Overdraft pricing is edited at product level but still stored per
+    // currency, which is what Account opening and the register read. Lift the
+    // first currency that carries it; btSaveProduct writes it back to all.
+    const od = (BT.prodDraft.currencies || []).find(c => c.maxOverdraft || c.debitRate || c.excessRate);
+    if (od) {
+      BT.prodDraft.acc.maxOverdraft = BT.prodDraft.acc.maxOverdraft || od.maxOverdraft || '';
+      BT.prodDraft.acc.debitRate    = BT.prodDraft.acc.debitRate    || od.debitRate    || '';
+      BT.prodDraft.acc.excessRate   = BT.prodDraft.acc.excessRate   || od.excessRate   || '';
+    }
     BT.ccyIdx = null; BT.section = 'bt-prod-form'; btRender();
     const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0;
     return;
@@ -1363,6 +1393,20 @@ function btClick(e) {
   const tierDel = el.getAttribute('data-bt-ptierdel');
   if (tierDel) { BT.prodDraft.currencies[BT.ccyIdx].tiers.splice(Number(tierDel), 1);
                  btRender(); return; }
+
+  const ptype = el.getAttribute('data-bt-ptype');
+  if (ptype) {
+    const d = BT.prodDraft;
+    d.accountType = ptype;
+    // sensible starting points, the way the suite's own form does it
+    if (ptype === 'term_deposit') {
+      if (!d.capFreq) d.capFreq = 'at_maturity';
+      if (!d.dep.minTerm) { d.dep.minTerm = '30'; d.dep.maxTerm = '365'; d.dep.defTerm = '90'; }
+      d.acc.overdraftAllowed = false; d.acc.debitInterest = false;
+    }
+    if (ptype === 'savings') { d.acc.overdraftAllowed = false; d.acc.debitInterest = false; }
+    btRender(); return;
+  }
 
   const pctype = el.getAttribute('data-bt-pctype');
   if (pctype) {
@@ -3222,6 +3266,7 @@ function btBlankProduct() {
     rounding:'round_to_nearest', nwdAdj:'no_adjustment', whtApplicable:false, taxDefId:'',
     dgsEligible:true,
     acc:{ interestBalanceBasis:'daily_closing_balance', overdraftAllowed:false, debitInterest:false,
+          maxOverdraft:'', debitRate:'', excessRate:'',
           ibanRequired:true, statementFreq:'monthly', dormancyDays:'730', closureNoticeDays:'' },
     dep:{ minTerm:'', maxTerm:'', defTerm:'', renewalAllowed:false, renewalType:'none',
           partialWithdrawal:false, earlyWithdrawal:false, penaltyId:'' },
@@ -3275,7 +3320,7 @@ function btViewProductForm() {
   const d = BT.prodDraft || (BT.prodDraft = btBlankProduct());
   const isNew = !d.id;
   const isTD  = d.accountType === 'term_deposit';
-  const isCur = d.accountType === 'current';
+  const inUse = d.id ? btAccounts().filter(a => String(a.productId) === String(d.id)).length : 0;
 
   let h = '<div class="bt-h"><div>' +
     '<button class="bt-btn sm" data-bt-go="bt-products" style="margin-bottom:9px">&larr; Catalog</button>' +
@@ -3287,12 +3332,29 @@ function btViewProductForm() {
       '<button class="bt-btn pri" data-bt-act="prod-save">' + (isNew ? 'Create product' : 'Save') + '</button>' +
     '</div></div>';
 
+  /* ── 1. type, then identification ──────────────────────────────────── */
+  const TYPES = [
+    ['current','Current account','Daily balance, overdraft, statements and dormancy rules'],
+    ['savings','Savings account','Interest-bearing balance, optional rate chart by amount band'],
+    ['term_deposit','Term deposit','Fixed tenor, renewal and early-withdrawal rules; chart by amount × tenor']
+  ];
+  const locked = !isNew;
   h += '<div class="bt-card"><div class="bt-cb">' +
+    '<div class="bt-types">' + TYPES.map(([v, t, sub]) =>
+      '<label class="bt-type' + (d.accountType === v ? ' on' : '') + (locked ? ' locked' : '') + '">' +
+      '<input type="radio" name="bt-ptype" value="' + v + '"' +
+        (d.accountType === v ? ' checked' : '') + (locked ? ' disabled' : '') +
+        ' data-bt-ptype="' + v + '">' +
+      '<span class="bt-type-t"><b>' + btEsc(t) + '</b><em>' + btEsc(sub) + '</em></span>' +
+      '</label>').join('') + '</div>' +
+    (locked ? '<p style="margin:-10px 0 20px;font-size:11.5px;color:var(--bt-subtle)">' +
+       'Account type is fixed once a product exists' +
+       (inUse ? ' — ' + inUse + ' account' + (inUse === 1 ? ' is' : 's are') + ' open on it' : '') +
+       '. Create a new product to use a different type.</p>' : '') +
+
     apGroup('com', 'Identification', 'every account type', false,
       apTxt('', 'code', d.code, { label:'Product code', placeholder:'CA-STD-002' }) +
       apTxt('', 'name', d.name, { label:'Product name', placeholder:'Standard Current Account' }) +
-      apSel('', 'accountType', d.accountType, AP_ENUM.accountType, { label:'Account type',
-        hint:'Changing this changes which groups below apply.' }) +
       apSel('', 'status', d.status, AP_ENUM.status, { label:'Status' }) +
       apSel('', 'initialState', d.initialState, AP_ENUM.initialState, { label:'Accounts open in' }) +
       apTxt('', 'validFrom', d.validFrom, { label:'Valid from', type:'date' }) +
@@ -3309,15 +3371,29 @@ function btViewProductForm() {
       '<div class="bt-f wide"><label>Description</label>' +
         '<input type="text" data-bt-pf2="" data-k="description" value="' + btEsc(d.description) +
         '" placeholder="What this product is for"></div>') +
+    '</div><div class="bt-err" id="bt-prod-err"></div></div>';
 
+  /* ── 2. currencies, before the behaviour groups ────────────────────── */
+  h += btProductCurrencies(d);
+
+  /* ── 3. the behaviour groups ───────────────────────────────────────── */
+  h += '<div class="bt-card"><div class="bt-cb">' +
     apGroup('com', 'Interest, accounting & tax', 'every account type', false,
       apChk('', 'interestBearing', d.interestBearing, 'Interest bearing') +
+      (d.interestBearing
+        ? apSel('acc', 'interestBalanceBasis', d.acc.interestBalanceBasis, AP_ENUM.basis,
+            { label:'Balance used for interest',
+              hint:'Which balance the daily accrual is taken on.' })
+        : '') +
       apSel('', 'calcMethod', d.calcMethod, AP_ENUM.calcMethod, { label:'Day count' }) +
       apSel('', 'calcFreq', d.calcFreq, AP_ENUM.calcFreq, { label:'Calculation frequency' }) +
-      apSel('', 'accrualPostFreq', d.accrualPostFreq, AP_ENUM.postFreq, { label:'Accrual posting' }) +
       apSel('', 'capFreq', d.capFreq, AP_ENUM.capFreq, { label:'Capitalisation' }) +
       apSel('', 'interestTiming', d.interestTiming, AP_ENUM.timing, { label:'Interest timing' }) +
       apSel('', 'accountingMethod', d.accountingMethod, AP_ENUM.accounting, { label:'Accounting method' }) +
+      (d.accountingMethod === 'accrual'
+        ? apSel('', 'accrualPostFreq', d.accrualPostFreq, AP_ENUM.postFreq,
+            { label:'Accrual posting', hint:'How often accrued interest is posted to the ledger.' })
+        : '') +
       apSel('', 'rounding', d.rounding, AP_ENUM.rounding, { label:'Rounding mode',
         hint:'Round up: any remainder increases the amount. Round to nearest: exact halves go up.' }) +
       apSel('', 'nwdAdj', d.nwdAdj, AP_ENUM.nwdAdj, { label:'Non-working day' }) +
@@ -3325,9 +3401,16 @@ function btViewProductForm() {
       apChk('', 'dgsEligible', d.dgsEligible, 'Deposit guarantee eligible')) +
 
     apGroup('acc', 'Account behaviour', isTD ? 'null for term deposit' : 'current · savings · overdraft', isTD,
-      apSel('acc', 'interestBalanceBasis', d.acc.interestBalanceBasis, AP_ENUM.basis,
-        { label:'Balance used for interest' }) +
-      apChk('acc', 'overdraftAllowed', d.acc.overdraftAllowed, 'Overdraft allowed') +
+      apChk('acc', 'overdraftAllowed', d.acc.overdraftAllowed, 'Overdraft allowed',
+        d.accountType === 'current' ? '' : 'Overdrafts belong to current accounts.') +
+      (d.acc.overdraftAllowed ? (
+        apTxt('acc', 'maxOverdraft', d.acc.maxOverdraft, { label:'Overdraft ceiling', type:'number',
+          hint:'The most that may be granted on one account.' }) +
+        apTxt('acc', 'debitRate', d.acc.debitRate, { label:'Overdraft interest (%)', type:'number',
+          hint:'On a debit balance within the granted limit \u2014 segment overdraft_within_limit.' }) +
+        apTxt('acc', 'excessRate', d.acc.excessRate, { label:'Excess overdraft interest (%)', type:'number',
+          hint:'On the part beyond the granted limit \u2014 segment overdraft_excess.' })
+      ) : '') +
       apChk('acc', 'debitInterest', d.acc.debitInterest, 'Debit interest') +
       apChk('acc', 'ibanRequired', d.acc.ibanRequired, 'IBAN required') +
       apSel('acc', 'statementFreq', d.acc.statementFreq, AP_ENUM.stmtFreq, { label:'Statement frequency' }) +
@@ -3343,21 +3426,26 @@ function btViewProductForm() {
       apChk('dep', 'partialWithdrawal', d.dep.partialWithdrawal, 'Partial withdrawal') +
       apChk('dep', 'earlyWithdrawal', d.dep.earlyWithdrawal, 'Early withdrawal') +
       apTxt('dep', 'penaltyId', d.dep.penaltyId, { label:'Break cost definition' })) +
+    '</div></div>';
 
-    '</div><div class="bt-err" id="bt-prod-err"></div></div>';
+  return h;
+}
 
-  /* ── currencies ────────────────────────────────────────────────────── */
-  h += '<div class="bt-card"><div class="bt-ch"><h2>Currencies and pricing</h2>' +
+function btProductCurrencies(d) {
+  const isTD = d.accountType === 'term_deposit';
+  let h = '<div class="bt-card"><div class="bt-ch"><h2>Currencies and pricing</h2>' +
     '<span style="font-size:11.5px;color:var(--bt-subtle)">' + (d.currencies || []).length +
     ' on this product</span>' +
     '<div class="bt-sp"><button class="bt-btn pri" data-bt-act="pccy-add">+ Add currency</button></div></div>';
 
   if (!(d.currencies || []).length) {
     h += '<div class="bt-empty"><b>No currencies</b>' +
-      '<p>A product cannot be opened in any currency until one is added here.</p></div>';
+      '<p>A product cannot be opened in any currency until one is added here.</p>' +
+      '<button class="bt-btn pri" data-bt-act="pccy-add">+ Add currency</button></div>';
   } else {
     h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
-      '<th>Currency</th><th>Credit interest</th>' + (isCur ? '<th>Overdraft</th>' : '') +
+      '<th>Currency</th><th>Credit interest</th>' +
+
       '<th style="text-align:right">Min opening</th>' +
       (isTD ? '<th>Term range</th>' : '') + '<th>Status</th><th></th></tr></thead><tbody>';
     d.currencies.forEach((c, i) => {
@@ -3366,8 +3454,7 @@ function btViewProductForm() {
         '<td>' + (c.hasChart
           ? 'Rate chart · ' + btHuman(c.tierTreatment) + ' · ' + (c.tiers || []).length + ' bands'
           : (c.creditRate ? 'Fixed ' + btPct(c.creditRate) : '—')) + '</td>' +
-        (isCur ? '<td>' + (c.maxOverdraft ? btAmt(c.maxOverdraft) + ' @ ' + btPct(c.debitRate) +
-          (c.excessRate ? ' / ' + btPct(c.excessRate) : '') : '—') + '</td>' : '') +
+
         '<td class="bt-n">' + btEsc(btAmt(c.minOpening)) + '</td>' +
         (isTD ? '<td>' + (c.minTerm ? c.minTerm + '–' + c.maxTerm + ' days' : '—') + '</td>' : '') +
         '<td><span class="bt-tag ' + btEsc(c.status) + '">' + btEsc(btHuman(c.status)) + '</span></td>' +
@@ -3385,9 +3472,9 @@ function btViewProductForm() {
 }
 
 function btCurrencyEditor(c, i, d) {
-  const isTD  = d.accountType === 'term_deposit';
-  const isCur = d.accountType === 'current';
+  const isTD = d.accountType === 'term_deposit';
   const px = 'ccy' + i;
+
   let h = '<div class="bt-cb" style="border-top:1px solid var(--bt-rule)">' +
     '<div style="font-size:13px;font-weight:600;margin-bottom:14px">' + btEsc(c.currency) +
     ' — pricing and limits</div><div class="bt-g">' +
@@ -3405,12 +3492,6 @@ function btCurrencyEditor(c, i, d) {
     h += apSel(px, 'tierTreatment', c.tierTreatment, AP_ENUM.tierTreat, { label:'Tier treatment',
       hint:'Whole balance: one rate on everything. Banded: each slice at its own rate.' });
   }
-
-  if (isCur) {
-    h += apTxt(px, 'maxOverdraft', c.maxOverdraft, { label:'Overdraft ceiling', type:'number' }) +
-         apTxt(px, 'debitRate', c.debitRate, { label:'Within-limit debit rate (%)', type:'number' }) +
-         apTxt(px, 'excessRate', c.excessRate, { label:'Excess rate (%)', type:'number' });
-  }
   if (isTD) {
     h += apTxt(px, 'minTerm', c.minTerm, { label:'Minimum term (days)', type:'number' }) +
          apTxt(px, 'maxTerm', c.maxTerm, { label:'Maximum term (days)', type:'number' }) +
@@ -3420,15 +3501,13 @@ function btCurrencyEditor(c, i, d) {
   h += '</div>';
 
   if (c.hasChart) {
-    h += '<div style="margin-top:20px;display:flex;align-items:center;gap:10px">' +
-      '<b style="font-size:12.5px">Rate chart</b>' +
-      '<span style="font-size:11.5px;color:var(--bt-subtle)">' + (c.tiers || []).length + ' bands</span>' +
-      '<button class="bt-btn sm" data-bt-act="ptier-add" style="margin-left:auto">+ Add band</button></div>';
+    h += '<div class="bt-sub">Rate chart<em>' + (c.tiers || []).length + ' bands</em>' +
+      '<button class="bt-btn sm" data-bt-act="ptier-add" style="float:right">+ Add band</button></div>';
     if (!(c.tiers || []).length) {
-      h += '<p style="margin:12px 0 0;font-size:12.5px;color:var(--bt-subtle)">' +
+      h += '<p style="margin:0;font-size:12.5px;color:var(--bt-subtle)">' +
         'No bands yet, so nothing would price. Add at least one.</p>';
     } else {
-      h += '<div class="bt-tscroll" style="margin-top:10px"><table class="bt-t"><thead><tr>' +
+      h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
         '<th>#</th><th>Amount from</th><th>Amount to</th>' +
         (isTD ? '<th>Term from</th><th>Term to</th>' : '') + '<th>Rate %</th><th></th>' +
         '</tr></thead><tbody>';
@@ -3479,9 +3558,10 @@ function btValidateProduct(d) {
                           Number(d.dep.defTerm) > Number(d.dep.maxTerm)))
       return 'The default term falls outside the term range.';
   }
-  if (d.accountType === 'current' && d.acc.overdraftAllowed) {
-    const missing = d.currencies.find(c => !c.maxOverdraft);
-    if (missing) return missing.currency + ' allows an overdraft but has no ceiling.';
+  if (d.acc.overdraftAllowed) {
+    if (d.accountType !== 'current') return 'Only a current account can allow an overdraft.';
+    if (!d.acc.maxOverdraft) return 'Set the overdraft ceiling, or turn Overdraft allowed off.';
+    if (d.acc.debitRate === '') return 'Set the overdraft interest rate.';
   }
   return null;
 }
@@ -3496,6 +3576,14 @@ function btSaveProduct() {
   d.code = String(d.code).trim();
   (d.currencies || []).forEach(c => { c.currency = String(c.currency).trim().toUpperCase(); });
   (d.currencies || []).forEach(c => (c.tiers || []).forEach((t, j) => { t.order = j + 1; }));
+  // mirror the product-level overdraft pricing onto every currency row
+  (d.currencies || []).forEach(c => {
+    if (d.acc.overdraftAllowed) {
+      c.maxOverdraft = d.acc.maxOverdraft; c.debitRate = d.acc.debitRate; c.excessRate = d.acc.excessRate;
+    } else {
+      c.maxOverdraft = ''; c.debitRate = ''; c.excessRate = '';
+    }
+  });
 
   const list = btProducts();
   if (d.id) {

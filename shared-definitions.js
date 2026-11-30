@@ -88,13 +88,13 @@ function sdSeedFees() {
     f(4, 'ACC-STMT-EUR',  'Paper statement',              'EUR', 'account',      'event_based', 'fixed',      '2.00',  'transaction_amount'),
     f(5, 'ACC-ODARR-EUR', 'Overdraft arrangement',        'EUR', 'account',      'up_front',    'percentage', '0.50',  'account_balance'),
     f(6, 'ACC-CLOSE-EUR', 'Account closure',              'EUR', 'account',      'event_based', 'fixed',      '5.00',  'account_balance'),
-    f(7, 'SAV-XWDR-EUR',  'Withdrawal above 3 per month', 'EUR', 'account',      'event_based', 'fixed',      '1.50',  'transaction_amount'),
+    f(7, 'SAV-XWDR-EUR',  'Excess withdrawal',            'EUR', 'account',      'event_based', 'fixed',      '1.50',  'transaction_amount'),
     f(8, 'DEP-CERT-EUR',  'Deposit certificate',          'EUR', 'deposit',      'event_based', 'fixed',      '10.00', 'deposit_amount'),
     f(9, 'DEP-BREAK-EUR', 'Early termination handling',   'EUR', 'deposit',      'event_based', 'fixed',      '15.00', 'deposit_amount'),
     f(10,'DEP-BREAK-USD', 'Early termination handling',   'USD', 'deposit',      'event_based', 'fixed',      '15.00', 'deposit_amount'),
-    f(11,'LN-UPFRONT-2',  'Upfront fee 2%',               'EUR', 'loan_product', 'up_front',    'percentage', '2.00',  'loan_amount'),
-    f(12,'LN-UPFRONT-3',  'Upfront processing fee 3%',    'EUR', 'loan_product', 'up_front',    'percentage', '3.00',  'loan_amount', 'pending'),
-    f(13,'LN-INST-100',   'Instalment handling fee',      'EUR', 'loan_product', 'per_instalment','fixed',    '100.00','per_instalment'),
+    f(11,'LN-UPFRONT-BNPL','Upfront fee BNPL',            'EUR', 'loan_product', 'up_front',    'percentage', '2.00',  'loan_amount'),
+    f(12,'LN-UPFRONT-MTG', 'Upfront fee mortgage loan',   'EUR', 'loan_product', 'up_front',    'percentage', '3.00',  'loan_amount', 'pending'),
+    f(13,'LN-INST-HDL',    'Instalment handling fee',     'EUR', 'loan_product', 'per_instalment','fixed',    '100.00','per_instalment'),
     f(14,'LN-LATE-EUR',   'Late payment handling',        'EUR', 'loan_product', 'event_based', 'fixed',      '12.00', 'overdue_amount')
   ];
 }
@@ -114,7 +114,33 @@ function sdSeedRates() {
     r(5,'SOFR','SOFR','USD','reference',[{validFrom:'2026-01-01',rate:'4.330'}]),
     r(6,'SONIA','SONIA','GBP','reference',[{validFrom:'2026-01-01',rate:'4.700'}]),
     r(7,'BOARD-SAV','Board rate — savings','EUR','board',
-      [{validFrom:'2026-01-01',rate:'0.500'},{validFrom:'2026-06-01',rate:'0.750'}])
+      [{validFrom:'2026-01-01',rate:'0.500'},{validFrom:'2026-06-01',rate:'0.750'}]),
+
+    /* Deposit pricing. A board rate is the bank's own published rate, revised
+       by a rate committee, so each one carries its history. */
+    r(8, 'BOARD-SAV-PREM','Board rate — premium savings','EUR','board',
+      [{validFrom:'2026-01-01',rate:'0.900'},{validFrom:'2026-06-01',rate:'1.150'},
+       {validFrom:'2026-10-01',rate:'1.300'}]),
+    r(9, 'BOARD-SAV-YOUTH','Board rate — youth savings','EUR','board',
+      [{validFrom:'2026-01-01',rate:'2.000'},{validFrom:'2026-09-01',rate:'2.500'}]),
+    r(10,'BOARD-CALL','Board rate — call deposit','EUR','board',
+      [{validFrom:'2026-01-01',rate:'0.250'},{validFrom:'2026-07-01',rate:'0.350'}]),
+    r(11,'BOARD-TD-1M','Board rate — term deposit 1M','EUR','board',
+      [{validFrom:'2026-01-01',rate:'1.400'},{validFrom:'2026-07-01',rate:'1.550'}]),
+    r(12,'BOARD-TD-3M','Board rate — term deposit 3M','EUR','board',
+      [{validFrom:'2026-01-01',rate:'1.900'},{validFrom:'2026-07-01',rate:'2.050'},
+       {validFrom:'2026-11-01',rate:'1.980'}]),
+    r(13,'BOARD-TD-6M','Board rate — term deposit 6M','EUR','board',
+      [{validFrom:'2026-01-01',rate:'2.200'},{validFrom:'2026-07-01',rate:'2.350'}]),
+    r(14,'BOARD-TD-12M','Board rate — term deposit 12M','EUR','board',
+      [{validFrom:'2026-01-01',rate:'2.550'},{validFrom:'2026-07-01',rate:'2.700'},
+       {validFrom:'2026-11-01',rate:'2.640'}]),
+    r(15,'BOARD-TD-24M','Board rate — term deposit 24M','EUR','board',
+      [{validFrom:'2026-01-01',rate:'3.100'},{validFrom:'2026-07-01',rate:'3.050'}]),
+    r(16,'BOARD-TD-12M-USD','Board rate — term deposit 12M','USD','board',
+      [{validFrom:'2026-01-01',rate:'4.100'},{validFrom:'2026-08-01',rate:'3.900'}]),
+    r(17,'BOARD-TD-PROMO','Board rate — promotional 13M','EUR','board',
+      [{validFrom:'2026-09-01',rate:'3.400'}])
   ];
 }
 
