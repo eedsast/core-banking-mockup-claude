@@ -203,7 +203,7 @@ const BT_PARENT = { 'bt-cust-detail':'bt-cust-list', 'bt-run-detail':'bt-jobs-re
 const BT = { section:'bt-products', palette:'orange', palMenu:false,
              filter:'all', prodDraft:null, ccyIdx:null,
              collapsed:new Set(), rail:false,
-             authed:false, user:null, login:null };
+             authed:false, user:null, login:null, help:null };
 
 /* ── helpers ─────────────────────────────────────────────────────────────── */
 
@@ -483,6 +483,36 @@ function btInjectCss() {
 
 /* main */
 .bt-main{flex:1;display:flex;flex-direction:column;min-width:0}
+
+/* Help drawer: the manual beside the screen rather than on top of it or in
+   another tab, so a field and its explanation can be read together. It lives
+   outside the re-rendered shell, so typing in a form never reloads it. */
+#bt-help{position:absolute;top:0;right:0;bottom:0;z-index:40;
+  width:clamp(380px,46vw,760px);display:flex;flex-direction:column;
+  background:var(--bt-card);border-left:1px solid var(--bt-rule);
+  box-shadow:-18px 0 44px rgba(0,0,0,.16);
+  transform:translateX(100%);transition:transform .22s ease}
+#bt-help.open{transform:none}
+#bt-help .bt-help-top{display:flex;align-items:center;gap:10px;flex:none;
+  height:52px;padding:0 10px 0 18px;border-bottom:1px solid var(--bt-rule);
+  background:var(--bt-chrome-2)}
+#bt-help .bt-help-top b{font-size:13.5px;font-weight:600;color:var(--bt-ink);flex:1}
+#bt-help iframe{flex:1;width:100%;border:0;display:block;background:#f0f4f8}
+#bt-help .bt-help-x{width:30px;height:30px;border:none;border-radius:7px;cursor:pointer;
+  background:transparent;color:var(--bt-subtle);font-size:19px;line-height:1;padding:0}
+#bt-help .bt-help-x:hover{background:var(--bt-rule-2);color:var(--bt-ink)}
+/* the tab on the drawer's edge, as the manual has on its sidebar */
+#bt-help .bt-help-tab{position:absolute;left:-18px;top:50%;margin-top:-26px;
+  width:18px;height:52px;border:none;border-radius:7px 0 0 7px;cursor:pointer;
+  background:var(--bt-chrome-2);border-left:1px solid var(--bt-rule);
+  border-top:1px solid var(--bt-rule);border-bottom:1px solid var(--bt-rule);
+  color:var(--bt-subtle);font-size:13px;line-height:1;padding:0}
+#bt-help .bt-help-tab:hover{color:var(--bt-ink)}
+#bt-app.bt-helping .bt-main{margin-right:clamp(380px,46vw,760px)}
+@media (max-width:900px){
+  #bt-help{width:100%}
+  #bt-app.bt-helping .bt-main{margin-right:0}
+}
 .bt-top{height:56px;flex:none;display:flex;align-items:center;gap:11px;padding:0 16px;
   background:var(--opening-surface);border-bottom:1px solid var(--border)}
 .bt-crumb{font-size:12.5px;color:var(--bt-subtle)}
@@ -960,6 +990,7 @@ function btRenderLogin() {
 }
 
 function btClose() {
+  btHelpClose();
   btReleaseLoans();
   const app = document.getElementById('bt-app');
   if (app) app.remove();
@@ -1365,7 +1396,7 @@ function btViewAccounts() {
 
 function btClick(e) {
   if (BT.palMenu && !e.target.closest('.bt-pal-wrap')) { BT.palMenu = false; btRender(); }
-  const el = e.target.closest('[data-bt-ptype],[data-bt-prodrow],[data-bt-prodedit],[data-bt-proddel],[data-bt-pccyedit],[data-bt-pccydel],[data-bt-ptierdel],[data-bt-pintrodel],[data-bt-ohdel],[data-bt-help],[data-bt-pctype],[data-bt-pc],[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
+  const el = e.target.closest('[data-bt-ptype],[data-bt-prodrow],[data-bt-prodedit],[data-bt-proddel],[data-bt-pccyedit],[data-bt-pccydel],[data-bt-ptierdel],[data-bt-pintrodel],[data-bt-ohdel],[data-bt-help],[data-bt-helpclose],[data-bt-helpfull],[data-bt-pctype],[data-bt-pc],[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
   if (!el) return;
 
   if (el.hasAttribute('data-bt-orgext')) {
@@ -1426,13 +1457,13 @@ function btClick(e) {
   const tierDel = el.getAttribute('data-bt-ptierdel');
   if (tierDel) { BT.prodDraft.currencies[BT.ccyIdx].tiers.splice(Number(tierDel), 1);
                  btRender(); return; }
-  const help = el.getAttribute('data-bt-help');
-  if (help) {
-    /* The manual is a separate page, as it is for Loan Management, so it can be
-       read beside the screen rather than on top of it. */
-    window.open(BT_HELP_FILE + '#' + help, 'bt-help');
+  if (el.getAttribute('data-bt-helpclose')) { btHelpClose(); return; }
+  if (el.getAttribute('data-bt-helpfull')) {
+    window.open(BT_HELP_FILE + '#' + (BT.help || 'ad-overview'), 'bt-help-tab');
     return;
   }
+  const help = el.getAttribute('data-bt-help');
+  if (help) { btHelpOpen(help); return; }
   const introDel = el.getAttribute('data-bt-pintrodel');
   if (introDel) { BT.prodDraft.introRates.splice(Number(introDel), 1); btRender(); return; }
   const holdDel = el.getAttribute('data-bt-ohdel');
@@ -3676,6 +3707,60 @@ function btBlankCurrency() {
 /* The question mark that sits beside a label and deep-links into the
    Accounts & Deposits manual, the same way the Loan Management card does. */
 const BT_HELP_FILE = 'help-accounts.html';
+
+/* The drawer is built once and kept. Opening it again only moves the iframe to
+   another anchor, so the manual is not reloaded and its scroll position and
+   collapsed sidebar survive. */
+function btHelpOpen(anchor) {
+  const app = document.getElementById('bt-app');
+  if (!app) return;
+  let box = document.getElementById('bt-help');
+
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'bt-help';
+    box.innerHTML =
+      '<button class="bt-help-tab" data-bt-helpclose="1" title="Close the manual">\u203a</button>' +
+      '<div class="bt-help-top">' +
+        '<b>Help &amp; Reference</b>' +
+        '<button class="bt-btn sm" data-bt-helpfull="1" title="Open the manual in its own tab">Open in tab</button>' +
+        '<button class="bt-help-x" data-bt-helpclose="1" aria-label="Close">\u00d7</button>' +
+      '</div>' +
+      '<iframe id="bt-help-frame" title="Accounts &amp; Deposits manual"></iframe>';
+    app.appendChild(box);
+  }
+
+  const frame = document.getElementById('bt-help-frame');
+  const target = BT_HELP_FILE + '?embed=1#' + anchor;
+  const here = (frame.contentWindow && frame.contentWindow.location) || null;
+
+  /* Same document already loaded: move it by hash, which is instant and keeps
+     the reading position of everything else. Otherwise load it. */
+  let moved = false;
+  try {
+    if (here && here.pathname.endsWith(BT_HELP_FILE)) {
+      if (here.hash === '#' + anchor) {
+        /* already there \u2014 nudge it so the flash plays again */
+        here.hash = '';
+      }
+      here.hash = anchor;
+      moved = true;
+    }
+  } catch (e) { moved = false; }
+  if (!moved) frame.src = target;
+
+  BT.help = anchor;
+  app.classList.add('bt-helping');
+  requestAnimationFrame(() => box.classList.add('open'));
+}
+
+function btHelpClose() {
+  const box = document.getElementById('bt-help');
+  const app = document.getElementById('bt-app');
+  if (box) box.classList.remove('open');
+  if (app) app.classList.remove('bt-helping');
+  BT.help = null;
+}
 
 function btHelpBtn(anchor) {
   if (!anchor) return '';

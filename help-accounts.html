@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Help &amp; Reference — Accounts &amp; Deposits</title>
+<style>
+    <style>
+/* ── RESET & BASE ────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #f0f4f8;
+  color: #2a3f55;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── HEADER ─────────────────────────────────────────────────── */
+.hdr {
+  background: #1a2e42;
+  color: #fff;
+  padding: 0 28px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+  border-bottom: 2px solid #0d1f30;
+}
+.hdr-logo { font-size: 15px; font-weight: 700; color: #8aafd4; letter-spacing: .03em; }
+.hdr-sep { color: #2a4a62; font-size: 18px; }
+.hdr-title { font-size: 13px; color: #b8cfe0; font-weight: 400; }
+.hdr-badge {
+  margin-left: auto;
+  background: #0d3a5c;
+  border: 1px solid #1e5a8a;
+  color: #8aafd4;
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  letter-spacing: .04em;
+}
+
+/* ── LAYOUT ─────────────────────────────────────────────────── */
+.layout { display: flex; flex: 1; overflow: hidden; }
+
+/* ── SIDEBAR ─────────────────────────────────────────────────── */
+.sidebar {
+  width: 280px;
+  flex-shrink: 0;
+  background: #1e3348;
+  overflow-y: auto;
+  padding: 16px 0 32px;
+  border-right: 1px solid #0d1f30;
+}
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb { background: #2a4a62; border-radius: 2px; }
+
+/* ── SIDEBAR COLLAPSE ────────────────────────────────────── */
+.sidebar {
+  transition: width 0.25s ease, padding 0.25s ease;
+}
+.sidebar.collapsed {
+  width: 0;
+  padding: 0;
+  overflow: hidden;
+  border-right: none;
+}
+
+/* Toggle button in header */
+.sb-toggle-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #8aafd4;
+  padding: 6px 8px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .12s, color .12s;
+  flex-shrink: 0;
+}
+.sb-toggle-btn:hover { background: #0d2a40; color: #fff; }
+.sb-toggle-btn svg { display: block; }
+
+/* Edge tab — flex sibling of sidebar, always visible */
+.sb-edge-tab {
+  flex-shrink: 0;
+  width: 16px;
+  align-self: center;
+  height: 52px;
+  margin-left: -1px;
+  background: #1e3348;
+  border: 1px solid #0d1f30;
+  border-left: none;
+  border-radius: 0 6px 6px 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8aafd4;
+  font-size: 13px;
+  z-index: 10;
+  transition: background .12s, color .12s;
+  padding: 0;
+}
+.sb-edge-tab:hover { background: #2a4a62; color: #c8e0f0; }
+
+.sb-search { margin: 0 12px 16px; position: relative; }
+.sb-search input {
+  width: 100%;
+  background: #0d2035;
+  border: 1px solid #2a4a62;
+  border-radius: 6px;
+  color: #b8cfe0;
+  font-size: 12px;
+  padding: 7px 10px 7px 30px;
+  outline: none;
+}
+.sb-search input::placeholder { color: #4a6a82; }
+.sb-search input:focus { border-color: #4a8ab4; }
+.sb-search-icon {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #4a6a82;
+}
+
+.sb-group { margin-bottom: 4px; }
+.sb-group-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #4a7090;
+  padding: 12px 16px 6px;
+}
+.sb-link {
+  display: block;
+  padding: 6px 16px 6px 20px;
+  font-size: 12.5px;
+  color: #8aafd4;
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  transition: background .12s, border-color .12s, color .12s;
+  line-height: 1.4;
+}
+.sb-link:hover {
+  background: #0d2a40;
+  color: #c8e0f0;
+  border-left-color: #4a8ab4;
+}
+.sb-link.active {
+  background: #2d5275;
+  color: #e8f4ff;
+  border-left-color: #64c8f0;
+  font-weight: 600;
+}
+.sb-link-sub {
+  padding-left: 32px;
+  font-size: 11.5px;
+  color: #6a90a8;
+}
+.sb-link-sub:hover, .sb-link-sub.active { color: #b8cfe0; }
+.sb-divider { height: 1px; background: #1a3550; margin: 8px 16px; }
+
+/* ── MAIN CONTENT ─────────────────────────────────────────────── */
+.main { flex: 1; overflow-y: auto; padding: 32px 40px 60px; }
+.main::-webkit-scrollbar { width: 6px; }
+.main::-webkit-scrollbar-track { background: #e8eef4; }
+.main::-webkit-scrollbar-thumb { background: #b0c4d8; border-radius: 3px; }
+
+/* ── SECTION WRAPPERS ─────────────────────────────────────────── */
+.help-section {
+  max-width: 920px;
+  margin-bottom: 48px;
+  scroll-margin-top: 24px;
+}
+.help-section:last-child { margin-bottom: 0; }
+
+.section-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #4a8ab4;
+  margin-bottom: 6px;
+}
+.section-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1a2e42;
+  margin-bottom: 8px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #d0dce8;
+}
+.subsection-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1a2e42;
+  margin: 28px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #dce8f0;
+}
+.section-lead {
+  font-size: 14px;
+  color: #5a7a95;
+  line-height: 1.7;
+  margin-bottom: 16px;
+}
+
+/* ── CONTENT ELEMENTS ─────────────────────────────────────────── */
+h3 { font-size: 15px; font-weight: 700; color: #1e3a55; margin: 22px 0 8px; }
+h4 {
+  font-size: 13px;
+  font-weight: 700;
+  color: #2a5070;
+  margin: 16px 0 6px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+p { font-size: 13.5px; line-height: 1.75; color: #3a5570; margin-bottom: 12px; }
+p:last-child { margin-bottom: 0; }
+ul, ol { padding-left: 22px; margin-bottom: 12px; }
+li { font-size: 13.5px; line-height: 1.75; color: #3a5570; margin-bottom: 4px; }
+
+code {
+  background: #e0eaf4;
+  border: 1px solid #c0d4e8;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 12px;
+  color: #1a5080;
+}
+
+/* ── INFO / NOTE / WARNING BOXES ────────────────────────────── */
+.info-box, .note-box, .warn-box, .tip-box {
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 16px 0;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.info-box, .note-box, .warn-box, .tip-box { background: #e6f1fb; border-left: 4px solid #185fa5; color: #0c3a70; }
+.box-label { font-weight: 700; margin-bottom: 4px; display: block; }
+
+/* ── DEFINITION TABLE ────────────────────────────────────────── */
+.def-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 13px;
+}
+.def-table th {
+  background: #1a2e42;
+  color: #8aafd4;
+  text-align: left;
+  padding: 9px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+.def-table td {
+  padding: 9px 14px;
+  border-bottom: 1px solid #dce8f0;
+  vertical-align: top;
+  color: #3a5570;
+  line-height: 1.55;
+}
+.def-table tr:nth-child(even) td { background: #f6f9fc; }
+.def-table td:first-child {
+  font-weight: 600;
+  color: #1a3a55;
+  white-space: nowrap;
+  min-width: 140px;
+}
+.def-table code { font-size: 11.5px; }
+
+/* ── SCHEDULE TABLE (repayment plans) ────────────────────────── */
+.schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0 24px;
+  font-size: 12.5px;
+}
+.schedule-table th {
+  background: #2a5070;
+  color: #c8e0f0;
+  text-align: right;
+  padding: 8px 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.schedule-table th:first-child, .schedule-table th:nth-child(2) { text-align: left; }
+.schedule-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #dce8f0;
+  color: #3a5570;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.schedule-table td:first-child, .schedule-table td:nth-child(2) { text-align: left; }
+.schedule-table tr:nth-child(even) td { background: #f6f9fc; }
+.schedule-table tfoot td {
+  font-weight: 700;
+  color: #1a3a55;
+  background: #e8eef4 !important;
+  border-top: 2px solid #2a5070;
+  border-bottom: none;
+}
+
+/* ── FORMULA BOX ─────────────────────────────────────────────── */
+.formula {
+  background: #0d2035;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin: 14px 0;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 12.5px;
+  color: #9fe1cb;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+.formula .comment { color: #4a7090; }
+
+/* ── PARAMETER CARD ─────────────────────────────────────────── */
+.param-card {
+  background: #fff;
+  border: 1px solid #dce8f0;
+  border-left: 3px solid #4a8ab4;
+  border-radius: 6px;
+  padding: 14px 18px;
+  margin: 16px 0;
+}
+.param-card .param-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a3a55;
+  margin-bottom: 4px;
+}
+.param-card .param-values {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #1a5080;
+  background: #e0eaf4;
+  border-radius: 4px;
+  padding: 2px 8px;
+  margin-bottom: 8px;
+  letter-spacing: .02em;
+}
+.param-card p { margin-bottom: 6px; }
+.param-card p:last-child { margin-bottom: 0; }
+
+/* ── BACK TO TOP ─────────────────────────────────────────────── */
+.back-top {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 12px;
+  color: #4a8ab4;
+  text-decoration: none;
+}
+.back-top:hover { color: #1a5080; text-decoration: underline; }
+/* in the application's drawer the page header is redundant, and the text gets
+   the room instead */
+html.embed .hdr { display:none; }
+html.embed .help-section { max-width:none; margin-bottom:36px; }
+html.embed .main { padding-left:28px; padding-right:28px; }
+
+/* the section a ? button landed on, marked briefly so the eye finds it */
+.help-flash { animation: helpFlash 1.6s ease-out; }
+@keyframes helpFlash {
+  0%   { background:#fff6e5; box-shadow:0 0 0 10px #fff6e5; }
+  100% { background:transparent; box-shadow:0 0 0 10px transparent; }
+}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <button class="sb-toggle-btn" id="sbToggleBtn" onclick="toggleSidebar()" title="Toggle navigation">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <line x1="2" y1="4.5" x2="16" y2="4.5"></line><line x1="2" y1="9" x2="16" y2="9"></line>
+      <line x1="2" y1="13.5" x2="16" y2="13.5"></line></svg>
+  </button>
+  <span class="hdr-logo">Core Banking</span> <span class="hdr-sep">›</span>
+  <span class="hdr-title">Accounts &amp; Deposits — Help &amp; Reference</span>
+  <span class="hdr-badge">v1.0</span>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar">
+    <button class="sb-edge-tab" id="sbEdgeTab" onclick="toggleSidebar()" title="Toggle navigation">
+      <span id="sbEdgeArrow">‹</span>
+    </button>
+    <div class="sb-search">
+      <svg class="sb-search-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="6.5" cy="6.5" r="5"></circle><line x1="10.5" y1="10.5" x2="14" y2="14"></line></svg>
+      <input id="sbSearch" placeholder="Search topics…" oninput="filterSidebar(this.value)" type="text">
+    </div>
+    <div class="sb-group"><div class="sb-group-label">Getting Started</div>
+    <a class="sb-link sb-link-sub" href="#ad-overview">↳ Accounts &amp; Deposits — overview</a>
+    </div><div class="sb-divider"></div>
+    <div class="sb-group"><div class="sb-group-label">Product — Interest, accounting &amp; tax</div>
+    <a class="sb-link sb-link-sub" href="#account-type">↳ Account type</a>
+    <a class="sb-link sb-link-sub" href="#interest-bearing">↳ Interest bearing</a>
+    <a class="sb-link sb-link-sub" href="#day-count">↳ Day count convention</a>
+    <a class="sb-link sb-link-sub" href="#calculation-frequency">↳ Calculation frequency</a>
+    <a class="sb-link sb-link-sub" href="#capitalisation">↳ Capitalisation</a>
+    <a class="sb-link sb-link-sub" href="#interest-timing">↳ Interest timing</a>
+    <a class="sb-link sb-link-sub" href="#interest-payout-target">↳ Interest payout target</a>
+    <a class="sb-link sb-link-sub" href="#accounting-method">↳ Accounting method</a>
+    <a class="sb-link sb-link-sub" href="#accrual-posting">↳ Accrual posting</a>
+    </div><div class="sb-divider"></div>
+    <div class="sb-group"><div class="sb-group-label">Product — Other flags</div>
+    <a class="sb-link sb-link-sub" href="#rounding-mode">↳ Rounding mode</a>
+    <a class="sb-link sb-link-sub" href="#non-working-day">↳ Non-working day</a>
+    <a class="sb-link sb-link-sub" href="#withholding-tax">↳ Withholding tax</a>
+    <a class="sb-link sb-link-sub" href="#deposit-guarantee">↳ Deposit guarantee eligible</a>
+    </div><div class="sb-divider"></div>
+    <div class="sb-group"><div class="sb-group-label">Product — Pay-in, pay-out &amp; eligibility</div>
+    <a class="sb-link sb-link-sub" href="#multiple-payin">↳ Multiple pay-in allowed</a>
+    <a class="sb-link sb-link-sub" href="#multiple-payout">↳ Multiple pay-out allowed</a>
+    <a class="sb-link sb-link-sub" href="#holder-age">↳ Minimum and maximum holder age</a>
+    </div><div class="sb-divider"></div>
+    <div class="sb-group"><div class="sb-group-label">Product — Savings withdrawal rules</div>
+    <a class="sb-link sb-link-sub" href="#withdrawal-notice">↳ Withdrawal notice (days)</a>
+    <a class="sb-link sb-link-sub" href="#free-withdrawals">↳ Free withdrawals per period</a>
+    <a class="sb-link sb-link-sub" href="#withdrawal-deposit-period">↳ Withdrawal / deposit period</a>
+    <a class="sb-link sb-link-sub" href="#excess-withdrawal-fee">↳ Excess withdrawal fee</a>
+    </div><div class="sb-divider"></div>
+    <div class="sb-group"><div class="sb-group-label">Product — Account behaviour</div>
+    <a class="sb-link sb-link-sub" href="#balance-basis">↳ Balance used for interest</a>
+    <a class="sb-link sb-link-sub" href="#overdraft-allowed">↳ Overdraft allowed</a>
+    <a class="sb-link sb-link-sub" href="#overdraft-ceiling">↳ Overdraft ceiling</a>
+    <a class="sb-link sb-link-sub" href="#debit-interest">↳ Debit interest</a>
+    <a class="sb-link sb-link-sub" href="#overdraft-rates">↳ Overdraft and excess overdraft interest</a>
+    <a class="sb-link sb-link-sub" href="#iban-required">↳ IBAN required</a>
+    <a class="sb-link sb-link-sub" href="#statement-frequency">↳ Statement frequency</a>
+    <a class="sb-link sb-link-sub" href="#dormancy">↳ Dormancy after (days)</a>
+    <a class="sb-link sb-link-sub" href="#closure-notice">↳ Closure notice (days)</a>
+    </div><div class="sb-divider"></div>
+    <div class="sb-group"><div class="sb-group-label">Product — Term &amp; tenor rules</div>
+    <a class="sb-link sb-link-sub" href="#term-rules">↳ Minimum, maximum and default term</a>
+    <a class="sb-link sb-link-sub" href="#renewal">↳ Renewal allowed and renewal type</a>
+    <a class="sb-link sb-link-sub" href="#early-withdrawal">↳ Early withdrawal</a>
+    <a class="sb-link sb-link-sub" href="#break-cost">↳ Break cost definition</a>
+    </div><div class="sb-divider"></div>
+    <div class="sb-group"><div class="sb-group-label">Currencies &amp; pricing</div>
+    <a class="sb-link sb-link-sub" href="#product-currencies">↳ Product currencies</a>
+    <a class="sb-link sb-link-sub" href="#rate-chart">↳ Rate chart</a>
+    <a class="sb-link sb-link-sub" href="#min-opening">↳ Minimum opening and minimum balance</a>
+    <a class="sb-link sb-link-sub" href="#max-amount">↳ Maximum amount</a>
+    <a class="sb-link sb-link-sub" href="#min-withdrawal">↳ Minimum withdrawal</a>
+    <a class="sb-link sb-link-sub" href="#max-deposit-period">↳ Maximum deposit per period</a>
+    </div><div class="sb-divider"></div>
+    <div class="sb-group"><div class="sb-group-label">Introductory rates</div>
+    <a class="sb-link sb-link-sub" href="#intro-rates">↳ Introductory rates</a>
+    <a class="sb-link sb-link-sub" href="#offer-window">↳ Offer window — who qualifies</a>
+    <a class="sb-link sb-link-sub" href="#entitlement">↳ Entitlement — how long each account keeps it</a>
+    </div><div class="sb-divider"></div>
+    <div class="sb-group"><div class="sb-group-label">Account opening</div>
+    <a class="sb-link sb-link-sub" href="#opening-date">↳ Opening date</a>
+    <a class="sb-link sb-link-sub" href="#initial-deposit">↳ Initial deposit</a>
+    <a class="sb-link sb-link-sub" href="#joint-account">↳ Joint account and holders</a>
+    <a class="sb-link sb-link-sub" href="#preferential-rate">↳ Preferential rate</a>
+    <a class="sb-link sb-link-sub" href="#total-interest">↳ Total interest</a>
+    <a class="sb-link sb-link-sub" href="#term">↳ Term and maturity date</a>
+    <a class="sb-link sb-link-sub" href="#overdraft-request">↳ Overdraft limit requested</a>
+    </div><div class="sb-divider"></div>
+    <div class="sb-group"><div class="sb-group-label">Reference</div>
+    <a class="sb-link sb-link-sub" href="#rate-resolution">↳ How a rate is resolved, and when it changes</a>
+    <a class="sb-link sb-link-sub" href="#rate-history">↳ Rate history and the end-of-day snapshot</a>
+    <a class="sb-link sb-link-sub" href="#multi-currency">↳ Multi-currency accounts</a>
+    <a class="sb-link sb-link-sub" href="#balance-segments">↳ Balance segments</a>
+    </div><div class="sb-divider"></div>
+  </nav>
+  <main class="main" id="mainContent">
+<section class="help-section" id="ad-overview"> <span class="section-tag">Getting Started</span>
+  <div class="section-title">Accounts &amp; Deposits — overview</div>
+  <p class="section-lead">This manual covers the product parameters, opening rules and interest mechanics used by the Accounts &amp; Deposits service: current accounts, savings accounts and term deposits. Every <strong>?</strong> button in Bancatola links straight to the topic it sits beside.</p>
+  <div class="info-box"><span class="box-label">How a product is shaped</span> An account product is one record with three field groups hanging off it. The <em>account type</em> is the discriminator: it decides which group applies and which stays null. Fields common to all three types sit on the product itself; current and savings behaviour sits in the account group; tenor and maturity rules sit in the deposit group; and every amount sits on the currency row, because an amount without a currency means nothing.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="account-type"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Account type</div>
+  <p class="section-lead">The discriminator. It is fixed once accounts exist on the product — to use a different type, create a new product.</p>
+  <table class="def-table"><thead><tr><th>Type</th><th>What it is</th><th>Which groups apply</th></tr></thead><tbody><tr><td>Current</td><td>Day-to-day transacting. Fluctuating balance, optional overdraft, statements, dormancy.</td><td>Account behaviour</td></tr><tr><td>Savings</td><td>Interest-bearing balance with withdrawal control. Optional rate chart banded by amount.</td><td>Account behaviour + Savings withdrawal rules</td></tr><tr><td>Term deposit</td><td>Contractual placement: fixed tenor, maturity, renewal and early-withdrawal rules. Rate fixed at placement.</td><td>Term &amp; tenor rules</td></tr></tbody></table>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="interest-bearing"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Interest bearing</div>
+  <p class="section-lead">Whether the product pays credit interest at all. Off hides the whole interest configuration, because none of it would be read.</p>
+  <div class="note-box"><span class="box-label">Not the same as debit interest</span> This governs interest the bank <em>pays</em> on a credit balance. Interest the bank <em>charges</em> on a debit balance is governed separately by <a href="#debit-interest">Debit interest</a>, and the two are independent: a current account commonly charges and pays nothing.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="day-count"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Day count convention</div>
+  <p class="section-lead">The denominator in the daily accrual — how many days the annual rate is spread over.</p>
+  <table class="def-table"><thead><tr><th>Convention</th><th>Denominator</th><th>Effect</th></tr></thead><tbody><tr><td>Act/365</td><td>Always 365</td><td>A leap year pays 366 days of accrual, so slightly more than the nominal rate.</td></tr><tr><td>Act/360</td><td>Always 360</td><td>Every day is worth 1/360, so the effective rate is about 1.4% higher than nominal. Common in money markets.</td></tr><tr><td>Act/Act</td><td>Actual days in the year</td><td>Self-correcting across leap years. The most faithful to the nominal rate.</td></tr><tr><td>30/360</td><td>360, each month 30 days</td><td>Every month accrues identically. Simplifies comparison, drifts from actual days.</td></tr></tbody></table><div class="formula">Daily accrual = balance × annual rate ÷ day count basis
+
+<span class="comment">-- 10 000 at 2.50%, Act/365:  10 000 × 0.025 / 365 = 0.6849 per day</span></div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="calculation-frequency"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Calculation frequency</div>
+  <p class="section-lead">How often the accrual is computed. Daily is the norm and the only setting that reflects a fluctuating balance faithfully; monthly computes once on the period balance and is cheaper but blind to movements within the month.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="capitalisation"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Capitalisation</div>
+  <p class="section-lead">How often accrued interest is added to the balance, at which point it begins earning interest itself. <em>Not capitalised</em> means interest accrues and is paid out but never compounds.</p>
+  <div class="note-box"><span class="box-label">Capitalisation and payout target are different questions</span> Capitalisation says <em>when</em> accrued interest is settled. <a href="#interest-payout-target">Interest payout target</a> says <em>where it goes</em>. Setting the target to anything but <em>capitalise</em> means interest leaves the account at each capitalisation date and never compounds, whatever the frequency says.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="interest-timing"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Interest timing</div>
+  <p class="section-lead">Whether interest for a period is treated as earned at the end of the period (the normal case) or at its beginning. Beginning-of-period is used for discount instruments, where the customer receives the interest up front.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="interest-payout-target"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Interest payout target</div>
+  <p class="section-lead">Where credit interest goes when it is capitalised.</p>
+  <table class="def-table"><thead><tr><th>Setting</th><th>What happens</th><th>Typical product</th></tr></thead><tbody><tr><td>Capitalise</td><td>Added to the balance. From that moment it earns interest itself.</td><td>Ordinary savings account.</td></tr><tr><td>Pay to the same account</td><td>Credited as a separate movement, visible on the statement as its own line, but not compounded.</td><td>Accounts where the customer wants interest shown explicitly.</td></tr><tr><td>Sweep to a nominated account</td><td>Paid out to another account the customer holds.</td><td>Monthly-income deposit, where the placement is the capital and the interest is income.</td></tr></tbody></table>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="accounting-method"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Accounting method</div>
+  <p class="section-lead">Whether interest is recognised as it is earned (accrual) or only when it is settled in cash.</p>
+  <table class="def-table"><thead><tr><th>Method</th><th>Recognition</th><th>GL effect</th></tr></thead><tbody><tr><td>Accrual</td><td>Daily, as earned, regardless of settlement.</td><td>Daily or periodic entries to an accrued interest account, reversed on settlement.</td></tr><tr><td>Cash</td><td>Only when interest is actually paid or received.</td><td>One entry at settlement. No accrued balance exists.</td></tr></tbody></table><div class="note-box"><span class="box-label">Fixed once accounts exist</span> Changing the method on a product applies only to accounts opened afterwards. Existing accounts keep the method they were opened under, because restating them would move income between periods that are already closed.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="accrual-posting"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Accrual posting</div>
+  <p class="section-lead">How often accrued interest is posted to the ledger. Visible only when the accounting method is Accrual, because cash accounting has nothing to post. Daily gives a ledger that always ties to the accrual; monthly posts the cumulative figure at month end, which is lighter but leaves the GL behind the subledger between postings.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="rounding-mode"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Rounding mode</div>
+  <p class="section-lead">How a calculated amount is reduced to the currency’s minor unit.</p>
+  <table class="def-table"><thead><tr><th>Mode</th><th>Rule</th><th>Example at 2 decimals</th></tr></thead><tbody><tr><td>Round up</td><td>Any remainder increases the amount.</td><td>0.6849 → 0.69, and 0.6801 → 0.69</td></tr><tr><td>Round to nearest</td><td>Nearest minor unit; exact halves go up.</td><td>0.6849 → 0.68, and 0.6850 → 0.69</td></tr></tbody></table><div class="note-box"><span class="box-label">It compounds</span> A few hundredths a day is not a few hundredths a year. On a large portfolio the choice of rounding mode is a measurable income line, which is why it is a product parameter and not a system setting.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="non-working-day"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Non-working day</div>
+  <p class="section-lead">How an accrual or posting date that falls on a closed day is moved.</p>
+  <table class="def-table"><thead><tr><th>Setting</th><th>Behaviour</th></tr></thead><tbody><tr><td>No adjustment</td><td>The date stands. Processing simply runs on the next business day with the original value date.</td></tr><tr><td>Next working day</td><td>Moved forward. Can push a posting into the following month, and therefore into the following accounting period.</td></tr><tr><td>Previous working day</td><td>Moved back, which keeps the posting inside the original month.</td></tr></tbody></table>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="withholding-tax"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Withholding tax</div>
+  <p class="section-lead">Whether interest is taxed at source before it reaches the customer. Where it applies, the gross interest is accrued, the tax is deducted at capitalisation and remitted, and the customer receives the net.</p>
+  <div class="note-box"><span class="box-label">Joint accounts split it</span> Withholding is a liability of each holder, so on a joint account the tax is deducted per holder according to <a href="#joint-account">ownership share</a>, not once on the whole balance.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="deposit-guarantee"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Deposit guarantee eligible</div>
+  <p class="section-lead">Whether balances on this product count towards the national deposit guarantee scheme.</p>
+  <div class="note-box"><span class="box-label">Cover is per depositor, not per account</span> The cap applies to everything one depositor holds at the institution. A joint account therefore contributes each holder’s share to that holder’s own total — which is why <a href="#joint-account">ownership share</a> has to be recorded rather than assumed.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="multiple-payin"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Multiple pay-in allowed</div>
+  <p class="section-lead">Whether the account accepts pay-ins after the opening credit.</p>
+  <table class="def-table"><thead><tr><th>Setting</th><th>What it describes</th></tr></thead><tbody><tr><td>On</td><td>Funds may be added at any time. The ordinary current or savings account.</td></tr><tr><td>Off</td><td>A single funding event and nothing after it — a fixed placement that cannot be topped up, or a one-shot bonus saver where the contract is the opening amount.</td></tr></tbody></table><div class="note-box"><span class="box-label">On savings, the amount matters more than the flag</span> Almost every savings product allows repeated pay-ins. The interesting constraint is usually <em>how much</em>, which is <a href="#max-deposit-period">Maximum deposit per period</a> — that is what makes a regular-saver’s bonus rate affordable.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="multiple-payout"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Multiple pay-out allowed</div>
+  <p class="section-lead">Whether funds may be taken out more than once before closure or maturity. Off on a term deposit means one payout, at maturity or on breakage.</p>
+  <div class="info-box"><span class="box-label">This replaced the partial-withdrawal flag</span> Term deposits previously carried a separate <em>partial withdrawal</em> flag saying the same thing for one product type only. One flag now covers all three, and the <a href="#break-cost">break cost definition</a> continues to say what an early withdrawal costs.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="holder-age"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Minimum and maximum holder age</div>
+  <p class="section-lead">Age bounds, checked when the account is opened and by the age-out job thereafter. Either may be left empty for no bound.</p>
+  <div class="note-box"><span class="box-label">The maximum needs a destination</span> A youth product with a maximum age will age its holders out. Decide what the account becomes on that date — migrated to an adult product, or frozen pending contact — because a bound with no migration rule simply produces accounts that breach their own product.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="withdrawal-notice"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Withdrawal notice (days)</div>
+  <p class="section-lead">Calendar days of notice the customer must give before funds are released. Zero is an instant-access account; 32 and 95 days are the usual notice tenors. The engine records the request and releases on the notice date.</p>
+  <div class="info-box"><span class="box-label">Why a bank pays more for notice</span> Notice makes the deposit predictable, which makes it worth more to the bank’s liquidity position. That is the trade the customer is being paid for, and the reason notice accounts sit above instant-access on the board.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="free-withdrawals"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Free withdrawals per period</div>
+  <p class="section-lead">How many withdrawals are free of charge within one period. The counter resets at the start of each period, and the next withdrawal attracts the <a href="#excess-withdrawal-fee">excess withdrawal fee</a>.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="withdrawal-deposit-period"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Withdrawal / deposit period</div>
+  <p class="section-lead">One window, doing two jobs: it resets the free-withdrawal counter, and it is the window <a href="#max-deposit-period">Maximum deposit per period</a> is measured over.</p>
+  <div class="note-box"><span class="box-label">Deliberately shared</span> "Three withdrawals" and "€500 paid in" both mean nothing without a window. The two windows are shared on purpose, which is what the name says. A product needing a monthly pay-in cap but a quarterly withdrawal allowance cannot be expressed — an accepted limitation, not an oversight.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="excess-withdrawal-fee"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Excess withdrawal fee</div>
+  <p class="section-lead">Which fee is charged once the free allowance is used up. It is a reference to a fee definition, never an amount keyed onto the product.</p>
+  <div class="info-box"><span class="box-label">Why a reference and not a number</span> The fee definition carries its own versioned value, so repricing it changes one record and reaches every product that points at it. An amount copied onto each product would have to be found and changed in every one, and the old value would be lost.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="balance-basis"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Balance used for interest</div>
+  <p class="section-lead">Which balance the daily accrual is taken on. Visible only on interest-bearing products.</p>
+  <table class="def-table"><thead><tr><th>Basis</th><th>Rule</th><th>Effect on the customer</th></tr></thead><tbody><tr><td>Daily closing balance</td><td>Each day accrues on that day’s closing balance.</td><td>Fair to money that is present for part of the month.</td></tr><tr><td>Minimum balance in period</td><td>The whole period accrues on the lowest balance reached.</td><td>One withdrawal near the end of the period re-prices the entire period.</td></tr></tbody></table>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="overdraft-allowed"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Overdraft allowed</div>
+  <p class="section-lead">Whether a negative limit may be granted on the account. This governs the <em>facility</em>, not the charging.</p>
+  <div class="note-box"><span class="box-label">A balance can go negative without a facility</span> A fee posted after the balance reaches zero, an FX settlement difference, or a card authorisation settling higher than the hold will all take an account below zero on a product with no facility at all. Whether that is charged is <a href="#debit-interest">Debit interest</a>, which is a separate flag.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="overdraft-ceiling"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Overdraft ceiling</div>
+  <p class="section-lead">The most that may be granted on any one account on this product. The limit actually granted to a customer is decided at opening against their exposure envelope and may be lower, never higher.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="debit-interest"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Debit interest</div>
+  <p class="section-lead">Whether the accrual engine charges interest on a debit balance, however it arose.</p>
+  <table class="def-table"><thead><tr><th>Overdraft allowed</th><th>Debit interest</th><th>What the product is</th></tr></thead><tbody><tr><td>Off</td><td>Off</td><td>Strict account. Negative balances can still occur technically but are not charged — recovered by fee, or by blocking until funded.</td></tr><tr><td>Off</td><td>On</td><td>No facility, but technical debits are charged. With no limit granted, every negative balance is <em>overdraft excess</em>, so only the excess rate applies.</td></tr><tr><td>On</td><td>Off</td><td>An interest-free facility: student and staff accounts, a promotional first tranche, or a product priced by a monthly facility fee instead.</td></tr><tr><td>On</td><td>On</td><td>The ordinary overdraft. Within the limit at the overdraft rate, beyond it at the excess rate.</td></tr></tbody></table><div class="info-box"><span class="box-label">How to read the pair</span> <em>Overdraft allowed</em> decides which segment a negative balance falls into — within limit or excess. <em>Debit interest</em> decides whether that segment is priced at all.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="overdraft-rates"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Overdraft and excess overdraft interest</div>
+  <p class="section-lead">The two prices for a debit balance. They appear under Debit interest, because they are pricing rather than facility.</p>
+  <table class="def-table"><thead><tr><th>Rate</th><th>Applies to</th><th>Segment</th></tr></thead><tbody><tr><td>Overdraft interest</td><td>The part of the debit balance within the granted limit. Shown only where a limit can exist.</td><td><code>overdraft_within_limit</code></td></tr><tr><td>Excess overdraft interest</td><td>The part beyond the granted limit. Where no limit is granted, this is the whole debit balance.</td><td><code>overdraft_excess</code></td></tr></tbody></table>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="iban-required"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">IBAN required</div>
+  <p class="section-lead">Whether accounts on this product are given a routable IBAN. Current accounts need one to receive payments; savings accounts and term deposits often deliberately do not have one, which is what keeps them off the payment rails.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="statement-frequency"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Statement frequency</div>
+  <p class="section-lead">How often a statement is produced. <em>On demand</em> produces none on a schedule but allows the customer to request one for any period.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="dormancy"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Dormancy after (days)</div>
+  <p class="section-lead">Days without customer-initiated activity before the account is marked dormant. Interest postings and fees do not reset the clock — only the customer’s own movements do, which is the point of the measure.</p>
+  <div class="note-box"><span class="box-label">Dormancy has a legal tail</span> Most jurisdictions require dormant balances to be reported, and eventually transferred, to the state after a statutory period. The dormancy mark is the start of that clock, so the value here should match the regulation rather than the bank’s preference.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="closure-notice"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Closure notice (days)</div>
+  <p class="section-lead">Notice the bank must give before closing an account on this product. Separate from the customer’s own right to close, which is immediate unless the product says otherwise.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="term-rules"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Minimum, maximum and default term</div>
+  <p class="section-lead">The tenor band a placement may be made for, in days, and the term offered if the customer expresses no preference. The band also bounds the rate chart: a chart banded by tenor must cover the whole band or placements inside the gap will not price.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="renewal"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Renewal allowed and renewal type</div>
+  <p class="section-lead">What happens at maturity if the customer gives no instruction.</p>
+  <table class="def-table"><thead><tr><th>Type</th><th>What rolls over</th><th>Effect</th></tr></thead><tbody><tr><td>None</td><td>Nothing. Principal and interest are paid out.</td><td>The placement ends.</td></tr><tr><td>Principal only</td><td>The principal is re-placed, interest is paid out.</td><td>The capital stays, the income is taken.</td></tr><tr><td>Principal and interest</td><td>Both are re-placed.</td><td>The placement compounds across terms.</td></tr></tbody></table><div class="note-box"><span class="box-label">A renewal re-prices</span> The new term takes the board rate in force on the renewal date, not the rate the original placement was made at. A placement opened on a promotion and rolled over will usually renew at a lower rate, which is a conversation worth having before maturity rather than after.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="early-withdrawal"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Early withdrawal</div>
+  <p class="section-lead">Whether the customer may break the placement before maturity at all. Where it is allowed, the <a href="#break-cost">break cost definition</a> says what it costs.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="break-cost"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Break cost definition</div>
+  <p class="section-lead">The penalty applied when a placement is broken early. A reference to a definition rather than a figure, so the method — forfeited interest, a rate reduction applied retrospectively, or a flat charge — is maintained in one place.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="product-currencies"> <span class="section-tag">Accounts &amp; Deposits › Currencies &amp; pricing</span>
+  <div class="section-title">Product currencies</div>
+  <p class="section-lead">The currencies the product may be opened in. A product with no currency row cannot be opened at all, which is why the form refuses to save without one.</p>
+  <div class="note-box"><span class="box-label">Every amount lives here</span> Minimum opening, balances, ceilings and withdrawal limits are all currency rows rather than product fields. A ceiling of 50 000 is a different product in EUR and in HRK, so an amount held at product level would be wrong in every currency but one.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="rate-chart"> <span class="section-tag">Accounts &amp; Deposits › Currencies &amp; pricing</span>
+  <div class="section-title">Rate chart</div>
+  <p class="section-lead">Off, the currency pays one fixed credit rate. On, rates are banded by amount — and by tenor as well on a term deposit.</p>
+  <table class="def-table"><thead><tr><th>Tier treatment</th><th>Rule</th><th>A 150 000 balance on 0–10k / 10k–100k / 100k+ bands</th></tr></thead><tbody><tr><td>Whole balance</td><td>The band the balance falls into prices all of it.</td><td>All 150 000 at the top rate.</td></tr><tr><td>Banded</td><td>Each slice prices at its own rate.</td><td>First 10 000, then 90 000, then 50 000, each at its own rate.</td></tr></tbody></table><div class="note-box"><span class="box-label">Bands must meet</span> Leave <em>amount to</em> empty on the top band so it has no ceiling. Gaps leave balances that will not price; overlaps make the result depend on row order.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="min-opening"> <span class="section-tag">Accounts &amp; Deposits › Currencies &amp; pricing</span>
+  <div class="section-title">Minimum opening and minimum balance</div>
+  <p class="section-lead">The smallest amount that may open an account, and the balance it must not fall below afterwards. The first is checked once; the second is a standing condition and usually carries a fee or a rate consequence rather than a hard block.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="max-amount"> <span class="section-tag">Accounts &amp; Deposits › Currencies &amp; pricing</span>
+  <div class="section-title">Maximum amount</div>
+  <p class="section-lead">A ceiling on the balance, or on the placement for a term deposit. The credit that would breach it is rejected.</p>
+  <div class="info-box"><span class="box-label">This is how a promotion is capped</span> A headline rate is affordable on the first €20 000 and not on €2 000 000. Capping the amount keeps the rate honest in the shop window without a tiered chart or a footnote.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="min-withdrawal"> <span class="section-tag">Accounts &amp; Deposits › Currencies &amp; pricing</span>
+  <div class="section-title">Minimum withdrawal</div>
+  <p class="section-lead">The smallest single withdrawal the product accepts. It keeps a notice account from being drained in small slices and keeps the free-withdrawal allowance meaningful — without it, three free withdrawals can be three cents.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="max-deposit-period"> <span class="section-tag">Accounts &amp; Deposits › Currencies &amp; pricing</span>
+  <div class="section-title">Maximum deposit per period</div>
+  <p class="section-lead">The most that may be paid in within one <a href="#withdrawal-deposit-period">withdrawal / deposit period</a>. This is the regular-saver shape: the bonus rate is affordable precisely because the inflow is bounded.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="intro-rates"> <span class="section-tag">Accounts &amp; Deposits › Introductory rates</span>
+  <div class="section-title">Introductory rates</div>
+  <p class="section-lead">An explicit rate that replaces the board rate for a period. A product may run several in sequence; each is one row.</p>
+  <div class="note-box"><span class="box-label">Explicit, not a margin</span> The rate is a figure, not a premium over the board. 4.00% is 4.00% whatever the board does, so a repricing during the promotion does not reach the customer. That also means the recompute job must <em>skip</em> accounts whose entitlement is still running, and pick them up on the day it ends.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="offer-window"> <span class="section-tag">Accounts &amp; Deposits › Introductory rates</span>
+  <div class="section-title">Offer window — who qualifies</div>
+  <p class="section-lead"><em>Offer from</em> and <em>offer to</em> decide which accounts get the promotion. The window is matched once, at opening: an account opened inside it is stamped with the promotion, and an account opened outside it never was on one.</p>
+  <div class="note-box"><span class="box-label">These dates do not say how long it lasts</span> That is the <a href="#entitlement">entitlement</a>, and the two are genuinely different questions.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="entitlement"> <span class="section-tag">Accounts &amp; Deposits › Introductory rates</span>
+  <div class="section-title">Entitlement — how long each account keeps it</div>
+  <p class="section-lead">The reason an offer window alone is not enough.</p>
+  <table class="def-table"><thead><tr><th>Entitlement</th><th>When the account returns to the board rate</th></tr></thead><tbody><tr><td>Until the offer window closes</td><td>On <em>offer to</em>, the same calendar day for every account. An account opened a week before the window shuts gets one week of it.</td></tr><tr><td>N months from account opening</td><td>Its own opening date plus N months. Every account has a different end date — the ordinary "4% for the first 12 months" promotion.</td></tr><tr><td>For the life of the account</td><td>Never. The board rate does not resume.</td></tr></tbody></table><div class="info-box"><span class="box-label">Why this field exists</span> "4% during March" and "4% for twelve months to anyone joining in March" have identical dates. Only the entitlement tells them apart.</div><div class="note-box"><span class="box-label">Watch the lifetime option</span> Accounts on <em>for the life of the account</em> are never picked up by a repricing. That is the intended behaviour, and it also leaves a book of accounts priced off an old board — worth being able to report on.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="opening-date"> <span class="section-tag">Accounts &amp; Deposits › Account opening</span>
+  <div class="section-title">Opening date</div>
+  <p class="section-lead">The account’s value date. It decides which board rate version applies, whether the account falls inside an <a href="#offer-window">offer window</a>, and — for a months-from-opening entitlement — the date the promotion ends.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="initial-deposit"> <span class="section-tag">Accounts &amp; Deposits › Account opening</span>
+  <div class="section-title">Initial deposit</div>
+  <p class="section-lead">The opening credit. It is checked against the currency’s <a href="#min-opening">minimum opening</a> and <a href="#max-amount">maximum amount</a>, and on a banded rate chart it also decides which band the account opens on.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="joint-account"> <span class="section-tag">Accounts &amp; Deposits › Account opening</span>
+  <div class="section-title">Joint account and holders</div>
+  <p class="section-lead">A joint account has more than one owner. Three things have to be recorded, and they are genuinely separate.</p>
+  <table class="def-table"><thead><tr><th>What</th><th>Why it matters</th></tr></thead><tbody><tr><td>Each holder as a <strong>customer</strong>, not a name</td><td>A holder recorded as text cannot be KYC-checked, sanction-screened, sent a statement or counted towards their own exposure.</td></tr><tr><td>Their <strong>role</strong></td><td>Owner, authorised signatory or beneficiary. Ownership, authority to instruct and entitlement on death are three different rights, and collapsing them into one list is the usual modelling mistake.</td></tr><tr><td>Their <strong>share</strong></td><td>Deposit guarantee cover is per depositor, so a €180 000 joint balance with two holders is two covered €90 000 shares rather than one balance over the cap. Withholding tax is deducted per holder for the same reason.</td></tr></tbody></table><table class="def-table"><thead><tr><th>Ownership type</th><th>On the death of a holder</th></tr></thead><tbody><tr><td>Joint and several</td><td>The survivor takes the whole balance and the account continues.</td></tr><tr><td>Tenants in common</td><td>The deceased’s share passes to their estate and the account is frozen to that extent.</td></tr></tbody></table><div class="note-box"><span class="box-label">The signing mandate is a separate question</span> Two people may own an account jointly and still require both signatures on a payment. The mandate — any one, any two, all holders — is read by the Payments service before a debit is accepted, which is why it belongs on the account rather than in a document in a drawer.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="preferential-rate"> <span class="section-tag">Accounts &amp; Deposits › Account opening</span>
+  <div class="section-title">Preferential rate</div>
+  <p class="section-lead">The uplift the customer is entitled to through their package or VIP tier. It is <strong>added to</strong> the product rate rather than replacing it: a product matrix rate of 10% with a 2% entitlement gives 12%, and it keeps giving product rate + 2% when the board moves.</p>
+  <div class="note-box"><span class="box-label">Credit interest only</span> It is never applied to a debit or overdraft rate, so there is no sign question: the value is always in the customer’s favour. It carries no dates of its own either — the package that grants it carries those.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="total-interest"> <span class="section-tag">Accounts &amp; Deposits › Account opening</span>
+  <div class="section-title">Total interest</div>
+  <p class="section-lead">The rate the accrual engine will actually use, resolved once here and written onto the account.</p>
+  <div class="formula">total interest = product rate + preferential rate
+
+<span class="comment">-- product rate is the introductory rate while the account's
+-- entitlement runs, and the board rate once it ends</span></div><div class="info-box"><span class="box-label">Why it is stored rather than derived</span> Daily accrual then reads one column, with no join to the rate history, the introductory-rate table or the customer’s package. The cost of that is that the stored figure has to be rewritten when one of its inputs moves — see <a href="#rate-resolution">how a rate is resolved</a>.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="term"> <span class="section-tag">Accounts &amp; Deposits › Account opening</span>
+  <div class="section-title">Term and maturity date</div>
+  <p class="section-lead">The placement’s tenor in days, bounded by the product’s <a href="#term-rules">term rules</a>. The maturity date is the opening date plus the term, and it is what the renewal and payout instructions act on.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="overdraft-request"> <span class="section-tag">Accounts &amp; Deposits › Account opening</span>
+  <div class="section-title">Overdraft limit requested</div>
+  <p class="section-lead">The limit asked for on this account. It is bounded by the product’s <a href="#overdraft-ceiling">overdraft ceiling</a>, and granting one consults the customer’s exposure envelope — the ceiling is the product’s maximum, not an entitlement.</p>
+  
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="rate-resolution"> <span class="section-tag">Accounts &amp; Deposits › Reference</span>
+  <div class="section-title">How a rate is resolved, and when it changes</div>
+  <p class="section-lead">One account’s rate is three inputs resolved at opening and re-resolved when any of them moves.</p>
+  <div class="formula">total_interest = product_rate + preferential_rate
+
+<span class="comment">-- product_rate = intro rate while the entitlement runs,
+--                   board rate otherwise</span></div><table class="def-table"><thead><tr><th>The stored figure is rewritten when…</th><th>Which accounts are affected</th></tr></thead><tbody><tr><td>A new board rate version takes effect</td><td>Every account not inside an introductory entitlement. Accounts inside one are skipped, because the explicit intro rate shields them.</td></tr><tr><td>An introductory entitlement ends</td><td>That account alone, on its own end date — which, for a months-from-opening promotion, is different for every account.</td></tr><tr><td>The customer’s package changes</td><td>Every account they hold. This is the case most often missed: an uplift withdrawn does not reach accounts already open unless something goes and rewrites them.</td></tr></tbody></table><div class="note-box"><span class="box-label">A term deposit is the exception</span> Its rate is fixed at placement by contract. It should be resolved once and never rewritten, and a second rate period on a term deposit is a defect rather than a repricing.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="rate-history"> <span class="section-tag">Accounts &amp; Deposits › Reference</span>
+  <div class="section-title">Rate history and the end-of-day snapshot</div>
+  <p class="section-lead">Two records, answering two different questions. Keeping both is deliberate.</p>
+  <table class="def-table"><thead><tr><th>Record</th><th>Answers</th><th>Shape</th></tr></thead><tbody><tr><td>End-of-day snapshot</td><td><em>What rate applied on a given day?</em> It carries the product rate, the introductory rate where one was live, the preferential rate and the total actually used, so a day’s accrual can be reproduced from one row.</td><td>One row per account per day. Large, partitioned, archived.</td></tr><tr><td>Rate history</td><td><em>Why did the rate change, and when was that recorded?</em> It carries the reason, the source of the change, and the date the row was written as distinct from the date it took effect.</td><td>One row per actual change.</td></tr></tbody></table><div class="note-box"><span class="box-label">Why the second is not redundant</span> A snapshot has no reason and no recorded-at date, so a backdated correction is invisible in it — the rows simply change, with nothing to say when or on whose authority. And reconstructing a two-year history from daily snapshots is a scan rather than a lookup.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="multi-currency"> <span class="section-tag">Accounts &amp; Deposits › Reference</span>
+  <div class="section-title">Multi-currency accounts</div>
+  <p class="section-lead">A flag on the product, because the same currency list means two different things depending on it.</p>
+  <table class="def-table"><thead><tr><th>Flag</th><th>What the product’s currency list means</th><th>What an account holds</th></tr></thead><tbody><tr><td>Off</td><td>"Pick one of these at opening."</td><td>One balance, in the currency chosen.</td></tr><tr><td>On</td><td>"You get all of these."</td><td>A balance in each currency, under one account number and one IBAN, with FX between them.</td></tr></tbody></table><div class="note-box"><span class="box-label">It changes four engines, not just the screen</span> <strong>Interest</strong> accrues per currency, each against its own board rate. <strong>Overdraft</strong> needs a denomination and a revaluation rule, or a limit in EUR against a balance in USD means nothing. <strong>Deposit guarantee</strong> cover is per depositor across all currencies, so balances must be converted and summed before the cap applies. <strong>Accounting</strong> gains an FX revaluation posting that single-currency accounts never raise.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="balance-segments"> <span class="section-tag">Accounts &amp; Deposits › Reference</span>
+  <div class="section-title">Balance segments</div>
+  <p class="section-lead">Every balance is classified before it is priced, and the segment decides which rate applies.</p>
+  <table class="def-table"><thead><tr><th>Segment</th><th>Meaning</th><th>Priced at</th></tr></thead><tbody><tr><td><code>credit</code></td><td>Positive balance.</td><td>The account’s total interest.</td></tr><tr><td><code>overdraft_within_limit</code></td><td>Negative, within the limit granted on the account.</td><td>Overdraft interest.</td></tr><tr><td><code>overdraft_excess</code></td><td>Negative, beyond the granted limit — or the whole negative balance where no limit was granted.</td><td>Excess overdraft interest.</td></tr></tbody></table>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+  </main>
+</div>
+<script>
+
+/* ?embed=1 means the manual is in the application's help drawer rather than a
+   tab of its own: the sidebar starts collapsed so the text gets the width, and
+   the page header goes, because the drawer has one. */
+const EMBED = new URLSearchParams(location.search).get('embed') === '1';
+if (EMBED) document.documentElement.classList.add('embed');
+
+const sections = document.querySelectorAll('.help-section');
+const links    = document.querySelectorAll('.sb-link');
+const main     = document.getElementById('mainContent');
+
+/* Deep links from the ? buttons in the application. */
+function scrollToHash(hash) {
+  if (!hash) return;
+  const target = document.querySelector(hash);
+  if (!target) return;
+  /* offsetTop is measured against the offset parent, which is not the scroll
+     box, so it lands short. scrollIntoView is measured against the scroll box. */
+  target.scrollIntoView({ block: 'start' });
+  main.scrollTop = Math.max(0, main.scrollTop - 16);
+  target.classList.add('help-flash');
+  setTimeout(() => target.classList.remove('help-flash'), 1600);
+}
+if (location.hash) scrollToHash(location.hash);
+window.addEventListener('hashchange', () => scrollToHash(location.hash));
+
+function setActive() {
+  let current = '';
+  const top = main.getBoundingClientRect().top;
+  sections.forEach(s => { if (s.getBoundingClientRect().top - top <= 80) current = s.id; });
+  links.forEach(l => l.classList.toggle('active', l.getAttribute('href').endsWith('#' + current)));
+}
+main.addEventListener('scroll', setActive);
+setActive();
+
+const sidebar   = document.getElementById('sidebar');
+const edgeArrow = document.getElementById('sbEdgeArrow');
+function setSidebarState(collapsed) {
+  sidebar.classList.toggle('collapsed', collapsed);
+  edgeArrow.textContent = collapsed ? '\u203a' : '\u2039';
+  try { localStorage.setItem('helpSidebarCollapsed', collapsed ? '1' : '0'); } catch (e) {}
+}
+function toggleSidebar() { setSidebarState(!sidebar.classList.contains('collapsed')); }
+(function () {
+  if (EMBED) { setSidebarState(true); return; }
+  try { if (localStorage.getItem('helpSidebarCollapsed') === '1') setSidebarState(true); } catch (e) {}
+})();
+
+function filterSidebar(q) {
+  q = q.toLowerCase().trim();
+  links.forEach(l => { l.style.display = (!q || l.textContent.toLowerCase().includes(q)) ? '' : 'none'; });
+  document.querySelectorAll('.sb-group-label').forEach(g => {
+    const grp = g.parentElement;
+    const visible = [...grp.querySelectorAll('.sb-link')].some(l => l.style.display !== 'none');
+    grp.style.display = visible ? '' : 'none';
+  });
+}
+
+</script>
+</body></html>
