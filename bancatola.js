@@ -132,6 +132,91 @@ const BT_MENU = [
     { id:'bt-loanfee',      label:'Fee Definitions', built:true } ] }
 ];
 
+/* ── sidebar icons ───────────────────────────────────────────────────────
+   Drawn here rather than imported: one 24-unit grid, stroked in currentColor,
+   so an item inherits the menu's colour and the active item's white without
+   a second asset. Lucide's shapes and proportions, redrawn. */
+const BT_ICON_PATHS = {
+  grid:   '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>'
+        + '<rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  users:  '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>'
+        + '<path d="M22 21v-2a4 4 0 0 0-3-3.87"/>',
+  gauge:  '<path d="M12 14 15.5 9"/><path d="M3.5 18a9 9 0 1 1 17 0"/>',
+  wallet: '<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/>'
+        + '<path d="M17 13h.01"/>',
+  box:    '<path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>',
+  send:   '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  inbox:  '<path d="M12 3v11"/><path d="m8 10 4 4 4-4"/><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>',
+  zap:    '<path d="M13 2 4 14h7l-1 8 9-12h-7Z"/>',
+  swap:   '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/>'
+        + '<path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+  card:   '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>',
+  file:   '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>',
+  calc:   '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/>'
+        + '<path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01"/>',
+  layers: '<path d="m12 2 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  list:   '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
+  alert:  '<circle cx="12" cy="12" r="9"/><path d="M12 8v4.5"/><path d="M12 16h.01"/>',
+  chart:  '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m7 15 4-5 3 3 5-6"/>',
+  branch: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/>'
+        + '<path d="M6 8.5v7"/><path d="M18 10.5a6 6 0 0 1-6 6H8.5"/>',
+  upload: '<path d="M12 16V4"/><path d="m8 8 4-4 4 4"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+  sliders:'<path d="M4 6h8M18 6h2"/><path d="M4 12h2M12 12h8"/><path d="M4 18h10M20 18h0"/>'
+        + '<circle cx="15" cy="6" r="2.4"/><circle cx="9" cy="12" r="2.4"/><circle cx="17" cy="18" r="2.4"/>',
+  percent:'<path d="m19 5-14 14"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>',
+  tag:    '<path d="M3 11V5a2 2 0 0 1 2-2h6l10 10-8 8L3 11Z"/><circle cx="7.5" cy="7.5" r="1.4"/>',
+  book:   '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>'
+        + '<path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>',
+  clock:  '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  play:   '<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4Z"/>',
+  history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 8v4l3 2"/>',
+  bank:   '<path d="M3 10 12 4l9 6"/><path d="M5 10v9M19 10v9M9.5 10v9M14.5 10v9"/><path d="M3 21h18"/>',
+  globe:  '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/>',
+  shield: '<path d="M12 3 20 6v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6Z"/>',
+  user:   '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
+  key:    '<circle cx="7.5" cy="15.5" r="4"/><path d="m10.5 12.5 9-9"/><path d="m17 6 2.5 2.5"/><path d="m14.5 8.5 2.5 2.5"/>',
+  cog:    '<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'
+        + '<path d="m4.9 4.9 2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>'
+};
+
+/* One icon per menu entry. Anything unmapped falls back to a list glyph, so a
+   new screen gets a sensible mark before anyone chooses one for it. */
+const BT_ICON_BY_ID = {
+  'bt-dashboard':'grid',
+  'bt-cust-list':'users',    'bt-cust-exp':'gauge',
+  'bt-accounts':'wallet',    'bt-products':'box',
+  'bt-pay-send':'send',      'bt-pay-request':'inbox',  'bt-pay-inst':'zap',
+  'bt-pay-sct':'swap',       'bt-pay-standing':'repeat',
+  'bt-cards':'card',         'bt-card-req':'file',
+  'bt-loan-info':'file',     'bt-loan-sim':'calc',
+  'bt-loanprod':'box',       'bt-loancat':'layers',     'bt-loanpurp':'target',
+  'bt-loancoll':'list',      'bt-loanpen':'alert',
+  'bt-rep-open':'chart',     'bt-rep-closed':'chart',   'bt-rep-eom':'chart',
+  'bt-rep-cust':'users',     'bt-rep-accrual':'percent','bt-rep-txn':'list',
+  'bt-de-groups':'branch',   'bt-de-import':'upload',   'bt-de-rules':'list',
+  'bt-de-thresh':'sliders',  'bt-de-props':'swap',      'bt-de-outcomes':'target',
+  'bt-de-logs':'history',    'bt-de-analytics':'chart', 'bt-de-users':'user',
+  'bt-de-apikeys':'key',
+  'bt-rates':'percent',      'bt-fees':'tag',
+  'bt-gl-products':'book',   'bt-gl-open':'book',
+  'bt-jobs-cat':'list',      'bt-jobs-sched':'clock',   'bt-jobs-run':'play',
+  'bt-jobs-recent':'history',
+  'bt-gs-org':'bank',        'bt-gs-ccy':'globe',
+  'bt-ls-roles':'shield',    'bt-ls-scopes':'shield',   'bt-ls-perms':'key',
+  'bt-ls-users':'user',      'bt-ls-sessions':'clock',  'bt-ls-userroles':'user',
+  'bt-ls-apiclients':'key',  'bt-ls-apiroles':'shield', 'bt-ls-params':'cog',
+  'bt-loanrate':'percent',   'bt-loanfee':'tag'
+};
+
+function btNavIcon(id) {
+  const d = BT_ICON_PATHS[BT_ICON_BY_ID[id]] || BT_ICON_PATHS.list;
+  return '<span class="bt-mi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+       + 'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+       + d + '</svg></span>';
+}
+
 const BT_TITLES = {
   'bt-products': ['Accounts Product Definition', 'One catalog for current, savings and term deposit products'],
   'bt-accounts':    ['Open Accounts', 'The account register, and opening a new one'],
@@ -454,17 +539,17 @@ function btInjectCss() {
              0 2px 4px -2px color-mix(in oklab,var(--opening-violet) 26%,transparent)}
 #bt-app[data-opening-menu="violet"] .bt-back{color:var(--opening-muted-ink)}
 #bt-app[data-opening-menu="violet"] .bt-back:hover{color:var(--opening-ink)}
-/* A white sidebar needs a near-white field beside it, or the seam between the
-   two reads as a mistake. The content palette keeps its hue; only the
-   lightness moves, so orange stays plainly orange in the primary button, the
-   eyebrow and the code column. */
-#bt-app[data-opening-menu="violet"] .bt-scroll{
-  background-image:linear-gradient(110deg,
-    color-mix(in oklab, var(--opening-start) 34%, white),
-    color-mix(in oklab, var(--opening-end) 34%, white))}
+/* A white sidebar needs a neutral field beside it, not a wash: the reference
+   puts light grey behind white cards and lets the accent appear only on the
+   things you act on. The content palette still sets the primary colour, so
+   orange stays plainly orange in the button, the eyebrow and the code column. */
 #bt-app[data-opening-menu="violet"]{
-  --bt-body:color-mix(in oklab, var(--opening-end) 34%, white);
-  --bt-chrome-2:color-mix(in oklab, var(--opening-start) 26%, white)}
+  --bt-grey:oklch(0.973 0.002 275);
+  --bt-body:var(--bt-grey);
+  --bt-chrome-2:oklch(0.986 0.001 275);
+}
+#bt-app[data-opening-menu="violet"] .bt-scroll{
+  background-image:none;background-color:var(--bt-grey)}
 
 /* content palettes — a solid palette simply starts and ends on one wash */
 #bt-app[data-opening-content="violet"]{
@@ -529,11 +614,14 @@ function btInjectCss() {
 .bt-nav::-webkit-scrollbar-thumb:hover{background:var(--bt-accent);background-clip:content-box}
 .bt-grp{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
   color:var(--bt-side-group);padding:13px 12px 5px;margin:0 10px}
-.bt-mi{display:flex;align-items:center;gap:8px;padding:8px 12px;margin:0 10px;font-size:14px;
+.bt-mi{display:flex;align-items:center;gap:10px;padding:8px 12px;margin:0 10px;font-size:14px;
   cursor:pointer;color:var(--sidebar-foreground);border-radius:var(--radius-md);
   user-select:none;min-height:38px}
 .bt-mi:hover{background:var(--sidebar-accent)}
 .bt-mi .bt-dot{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.4;flex:none}
+.bt-mi .bt-mi-ic{width:20px;height:20px;flex:none;display:grid;place-items:center;opacity:.8}
+.bt-mi .bt-mi-ic svg{width:18px;height:18px;display:block}
+.bt-mi.on .bt-mi-ic{opacity:1}
 .bt-mi.on{background:var(--sidebar-accent);font-weight:600;color:var(--sidebar-foreground)}
 .bt-mi.on .bt-dot{background:#fff;opacity:1}
 .bt-mi .bt-soon{margin-left:auto;font-size:8.5px;font-weight:700;letter-spacing:.06em;
@@ -1210,7 +1298,7 @@ function btRender() {
       const here = at === it.id;
       if (here) holdsCurrent = true;
       items += '<div class="bt-mi' + (here ? ' on' : '') + '" data-bt-go="' + it.id + '">' +
-               '<span class="bt-dot"></span>' + btEsc(it.label) +
+               btNavIcon(it.id) + btEsc(it.label) +
                (it.built ? '' : '<span class="bt-soon">soon</span>') + '</div>';
     });
     if (!sec.group) { nav += items; return; }
