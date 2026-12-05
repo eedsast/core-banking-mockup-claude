@@ -36,6 +36,8 @@ const BT_PALETTE_LS = 'bancatola.palette';
    palette carries a menu colour and a content colour, chosen independently;
    the solid ones simply use the same value for both. */
 const BT_PALETTES = [
+  { id:'violet-orange',         label:'Violet menu with orange context',         menu:'violet', content:'orange' },
+  { id:'violet',                label:'Violet',                                  menu:'violet', content:'violet' },
   { id:'orange',                label:'Orange',                                  menu:'orange', content:'orange' },
   { id:'blue',                  label:'Blue',                                    menu:'blue',   content:'blue' },
   { id:'green',                 label:'Green',                                   menu:'green',  content:'green' },
@@ -357,6 +359,11 @@ function btInjectCss() {
   --opening-orange:oklch(0.53 0.18 42);
   --opening-blue:oklch(0.49 0.23 260);
   --opening-green:oklch(0.52 0.17 150);
+  /* Violet, added beside the three solid palettes. Two stops rather than one,
+     because its signature is a gradient: #AD46FF into #9810FA. */
+  --opening-violet:oklch(0.53 0.26 303);
+  --opening-violet-2:oklch(0.62 0.25 304);
+  --opening-violet-wash:oklch(0.995 0.003 305);
   --opening-orange-wash:oklch(0.955 0.04 60);
   --opening-blue-wash:oklch(0.95 0.035 250);
   --opening-green-wash:oklch(0.95 0.04 150);
@@ -394,7 +401,14 @@ function btInjectCss() {
   --bt-accent-soft:color-mix(in oklab, var(--primary) 13%, var(--opening-surface));
   --bt-primary:var(--primary); --bt-primary-ink:var(--primary-foreground);
   --bt-ok:oklch(0.52 0.15 150); --bt-warn:oklch(0.56 0.14 70); --bt-bad:oklch(0.52 0.19 25);
-  --bt-shadow:0 1px 2px color-mix(in oklab, var(--opening-ink) 5%, transparent);
+  --bt-grad:linear-gradient(90deg, var(--opening-violet-2), var(--opening-violet));
+  --radius-card:14px;
+  /* The KPI strip is the one place that assumed a dark chrome. It now reads
+     its own tokens, so a light menu palette can give it a white card. */
+  --bt-kpi-bg:var(--sidebar); --bt-kpi-border:var(--sidebar-border);
+  --bt-kpi-label:rgba(255,255,255,.66); --bt-kpi-value:#FFFFFF;
+  --bt-kpi-sub:rgba(255,255,255,.55); --bt-kpi-acc:#FFD9B8;
+  --bt-shadow:0 1px 3px rgba(16,24,40,.09), 0 1px 2px -1px rgba(16,24,40,.09);
   --bt-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
   --bt-sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   color-scheme:light;
@@ -410,7 +424,53 @@ function btInjectCss() {
   --sidebar-border:oklch(0.61 0.12 150);
 }
 
+/* Violet is the light-menu treatment: a white sidebar whose only saturation is
+   the gradient on the item you are standing on. Every other palette keeps the
+   solid coloured chrome, so this is an addition, not a replacement. */
+#bt-app[data-opening-menu="violet"]{
+  --sidebar:oklch(1 0 0);
+  --sidebar-accent:color-mix(in oklab, var(--opening-violet) 9%, white);
+  --sidebar-border:oklch(0.93 0.035 310);
+  --sidebar-foreground:oklch(0.36 0.02 265);
+  --bt-side-group:oklch(0.70 0.014 265);
+  --bt-kpi-bg:var(--opening-surface); --bt-kpi-border:var(--border);
+  --bt-kpi-label:var(--opening-muted-ink); --bt-kpi-value:var(--opening-ink);
+  --bt-kpi-sub:var(--opening-muted-ink); --bt-kpi-acc:var(--opening-primary);
+}
+#bt-app[data-opening-menu="violet"] .bt-side{width:272px;border-right-color:var(--sidebar-border)}
+#bt-app[data-opening-menu="violet"] .bt-logo{
+  background:var(--bt-grad);border-color:transparent;color:#fff;
+  box-shadow:0 4px 6px -1px color-mix(in oklab,var(--opening-violet) 24%,transparent)}
+#bt-app[data-opening-menu="violet"] .bt-brand-t b{color:var(--opening-ink)}
+#bt-app[data-opening-menu="violet"] .bt-nav{margin-left:0;border-left:0;padding:0 0 10px}
+#bt-app[data-opening-menu="violet"] .bt-grp{padding:16px 12px 6px}
+#bt-app[data-opening-menu="violet"] .bt-mi{
+  color:oklch(0.44 0.02 265);padding:9px 13px;border-radius:10px}
+#bt-app[data-opening-menu="violet"] .bt-mi:hover{
+  background:color-mix(in oklab,var(--opening-violet) 7%,white)}
+#bt-app[data-opening-menu="violet"] .bt-mi.on{
+  background:var(--bt-grad);color:#fff;font-weight:600;
+  box-shadow:0 4px 6px -1px color-mix(in oklab,var(--opening-violet) 26%,transparent),
+             0 2px 4px -2px color-mix(in oklab,var(--opening-violet) 26%,transparent)}
+#bt-app[data-opening-menu="violet"] .bt-back{color:var(--opening-muted-ink)}
+#bt-app[data-opening-menu="violet"] .bt-back:hover{color:var(--opening-ink)}
+/* A white sidebar needs a near-white field beside it, or the seam between the
+   two reads as a mistake. The content palette keeps its hue; only the
+   lightness moves, so orange stays plainly orange in the primary button, the
+   eyebrow and the code column. */
+#bt-app[data-opening-menu="violet"] .bt-scroll{
+  background-image:linear-gradient(110deg,
+    color-mix(in oklab, var(--opening-start) 34%, white),
+    color-mix(in oklab, var(--opening-end) 34%, white))}
+#bt-app[data-opening-menu="violet"]{
+  --bt-body:color-mix(in oklab, var(--opening-end) 34%, white);
+  --bt-chrome-2:color-mix(in oklab, var(--opening-start) 26%, white)}
+
 /* content palettes — a solid palette simply starts and ends on one wash */
+#bt-app[data-opening-content="violet"]{
+  --opening-start:var(--opening-violet-wash); --opening-end:var(--opening-violet-wash);
+  --opening-primary:var(--opening-violet);
+}
 #bt-app[data-opening-content="blue"]{
   --opening-start:var(--opening-blue-wash); --opening-end:var(--opening-blue-wash);
   --opening-primary:var(--opening-blue);
@@ -514,15 +574,15 @@ function btInjectCss() {
   #bt-help{width:100%}
   #bt-app.bt-helping .bt-main{margin-right:0}
 }
-.bt-top{height:56px;flex:none;display:flex;align-items:center;gap:11px;padding:0 16px;
+.bt-top{height:60px;flex:none;display:flex;align-items:center;gap:11px;padding:0 20px;
   background:var(--opening-surface);border-bottom:1px solid var(--border)}
 .bt-crumb{font-size:12.5px;color:var(--bt-subtle)}
 .bt-crumb b{color:var(--bt-ink);font-weight:600}
 .bt-sp{margin-left:auto;display:flex;align-items:center;gap:9px}
 .bt-pill{font-size:9.5px;font-weight:700;letter-spacing:.06em;padding:3px 9px;border-radius:20px;
   background:var(--bt-accent-soft);color:var(--bt-accent-ink)}
-.bt-btn{font-family:inherit;font-size:13px;font-weight:500;padding:0 14px;height:36px;
-  border-radius:var(--radius-md);cursor:pointer;border:1px solid var(--border);
+.bt-btn{font-family:inherit;font-size:13px;font-weight:500;padding:0 16px;height:36px;
+  border-radius:9px;cursor:pointer;border:1px solid var(--border);
   background:var(--opening-surface);color:var(--bt-ink);white-space:nowrap;
   display:inline-flex;align-items:center;gap:7px}
 .bt-btn:hover{border-color:var(--bt-accent);color:var(--bt-accent-ink)}
@@ -545,28 +605,30 @@ function btInjectCss() {
 
 /* kpi strip — always the dark tile treatment, in both themes */
 .bt-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:18px}
-.bt-kpi{background:var(--sidebar);border:1px solid var(--sidebar-border);
-  border-radius:var(--radius);padding:14px 16px}
-.bt-kpi .l{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.66)}
-.bt-kpi .v{font-size:23px;font-weight:700;letter-spacing:-.025em;margin-top:3px;color:#FFFFFF;
+.bt-kpi{background:var(--bt-kpi-bg);border:1px solid var(--bt-kpi-border);
+  border-radius:var(--radius-card);padding:18px 20px;box-shadow:var(--bt-shadow)}
+.bt-kpi .l{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--bt-kpi-label)}
+.bt-kpi .v{font-size:27px;font-weight:600;letter-spacing:-.025em;margin-top:4px;color:var(--bt-kpi-value);
   font-variant-numeric:tabular-nums}
-.bt-kpi .v.acc{color:#FFD9B8}
-.bt-kpi .s{font-size:10.5px;color:rgba(255,255,255,.55);margin-top:2px}
+.bt-kpi .v.acc{color:var(--bt-kpi-acc)}
+.bt-kpi .s{font-size:10.5px;color:var(--bt-kpi-sub);margin-top:2px}
 
 /* cards + tables */
-.bt-card{background:var(--bt-card);border:1px solid var(--border);border-radius:var(--radius);
+.bt-card{background:var(--bt-card);border:1px solid var(--border);border-radius:var(--radius-card);
   box-shadow:var(--bt-shadow);overflow:hidden}
-.bt-card+.bt-card{margin-top:14px}
-.bt-ch{padding:13px 16px;border-bottom:1px solid var(--bt-rule-2);display:flex;align-items:center;
+.bt-card+.bt-card{margin-top:16px}
+.bt-ch{padding:15px 20px;border-bottom:1px solid var(--bt-rule-2);display:flex;align-items:center;
   gap:10px;flex-wrap:wrap;background:var(--bt-chrome-2)}
-.bt-ch h2{margin:0;font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+.bt-ch h2{margin:0;font-size:14px;font-weight:600;letter-spacing:-.01em}
 .bt-ch .bt-sp{margin-left:auto}
-.bt-cb{padding:16px}
+.bt-cb{padding:20px}
 .bt-tscroll{overflow-x:auto}
 table.bt-t{width:100%;border-collapse:collapse;font-size:12.5px}
-table.bt-t th{text-align:left;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;
-  color:var(--bt-subtle);padding:10px 13px;border-bottom:1px solid var(--bt-rule);white-space:nowrap}
-table.bt-t td{padding:10px 13px;border-bottom:1px solid var(--bt-rule-2);vertical-align:middle}
+/* Sentence case at a readable size, the way the reference sets a table head:
+   a column name is a word, not a label. */
+table.bt-t th{text-align:left;font-size:11.5px;font-weight:700;text-transform:none;letter-spacing:normal;
+  color:var(--bt-subtle);padding:13px 16px;border-bottom:1px solid var(--bt-rule);white-space:nowrap}
+table.bt-t td{padding:13px 16px;border-bottom:1px solid var(--bt-rule-2);vertical-align:middle}
 table.bt-t tr:last-child td{border-bottom:0}
 table.bt-t tbody tr:hover{background:var(--bt-rule-2)}
 td.bt-n{font-family:var(--bt-mono);font-size:12px;text-align:right;white-space:nowrap;
@@ -575,12 +637,13 @@ td.bt-m{font-family:var(--bt-mono);font-size:11.5px}
 td.bt-a{text-align:right;white-space:nowrap}
 .bt-neg{color:var(--bt-bad)}
 
-.bt-tag{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 9px;border-radius:20px;
-  white-space:nowrap}
-.bt-tag.active{background:rgba(74,222,128,.14);color:var(--bt-ok)}
-.bt-tag.pending{background:var(--bt-accent-soft);color:var(--bt-accent-ink)}
-.bt-tag.dormant,.bt-tag.inactive{background:var(--bt-rule);color:var(--bt-subtle)}
-.bt-tag.closed{background:rgba(248,113,113,.14);color:var(--bt-bad)}
+/* A full pill with a tinted outline, as the reference draws a status. */
+.bt-tag{display:inline-block;font-size:11px;font-weight:600;padding:3px 11px;border-radius:999px;
+  white-space:nowrap;border:1px solid transparent}
+.bt-tag.active{background:#F0FDF4;color:#047857;border-color:#A7F3D0}
+.bt-tag.pending{background:#FEFCE8;color:#A65F00;border-color:#FDE68A}
+.bt-tag.dormant,.bt-tag.inactive{background:var(--bt-rule-2);color:var(--bt-subtle);border-color:var(--bt-rule)}
+.bt-tag.closed{background:#FEF2F2;color:#B42318;border-color:#FECACA}
 .bt-tag.current{background:rgba(96,165,250,.14);color:#60A5FA}
 .bt-tag.savings{background:rgba(52,211,153,.14);color:#34D399}
 .bt-tag.term_deposit{background:var(--bt-accent-soft);color:var(--bt-accent-ink)}
@@ -708,6 +771,8 @@ td.bt-a{text-align:right;white-space:nowrap}
   overflow:hidden;border:1px solid var(--border);border-radius:4px}
 .bt-sw[data-menu="blue"]{--sw-menu:var(--opening-blue)}
 .bt-sw[data-menu="green"]{--sw-menu:var(--opening-green)}
+.bt-sw[data-menu="violet"]{--sw-menu:var(--opening-violet-2)}
+.bt-sw[data-content="violet"]{--sw-start:var(--opening-violet-2);--sw-end:var(--opening-violet)}
 .bt-sw[data-content="blue"],
 .bt-sw[data-content="blue-to-orange"]{--sw-start:var(--opening-blue)}
 .bt-sw[data-content="green"]{--sw-start:var(--opening-green);--sw-end:var(--opening-green)}
@@ -919,7 +984,8 @@ td.bt-a{text-align:right;white-space:nowrap}
 
 function btOpen() {
   btInjectCss();
-  try { BT.palette = localStorage.getItem(BT_PALETTE_LS) || 'orange'; } catch (e) { BT.palette = 'orange'; }
+  try { BT.palette = localStorage.getItem(BT_PALETTE_LS) || 'violet-orange'; }
+  catch (e) { BT.palette = 'violet-orange'; }
 
   let app = document.getElementById('bt-app');
   if (!app) {
