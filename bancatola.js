@@ -104,9 +104,13 @@ const BT_MENU = [
     { id:'bt-de-analytics',label:'Analytics',          built:true },
     { id:'bt-de-users',    label:'Users',              built:true },
     { id:'bt-de-apikeys',  label:'API Keys',           built:true } ] },
-  { group: 'Setup', items: [
-    { id:'bt-rates',        label:'Interest Rates' },
-    { id:'bt-fees',         label:'Fees & rates' } ] },
+  /* Fee and interest-rate definitions are owned by Shared Services: index.html
+     routes every module's entry for them to the one shared-definitions.js
+     screen. So they belong to neither Setup nor Local settings. Setup held two
+     unbuilt stubs of exactly these two screens, which is why it is gone. */
+  { group: 'Shared definitions', items: [
+    { id:'bt-loanrate',     label:'Interest Rate Definitions', built:true },
+    { id:'bt-loanfee',      label:'Fee Definitions',           built:true } ] },
   { group: 'Accounting', items: [
     { id:'bt-gl-products',  label:'GL accounts product definition' },
     { id:'bt-gl-open',      label:'GL accounts opening' } ] },
@@ -115,21 +119,27 @@ const BT_MENU = [
     { id:'bt-jobs-sched',   label:'Jobs scheduler', built:true },
     { id:'bt-jobs-run',     label:'Batch jobs manual run', built:true },
     { id:'bt-jobs-recent',  label:'Recent Jobs', built:true } ] },
-  { group: 'Global settings', items: [
-    { id:'bt-gs-org',       label:'Organizations',      built:true },
-    { id:'bt-gs-ccy',       label:'Currency Definition', built:true } ] },
-  { group: 'Local settings', items: [
-    { id:'bt-ls-roles',     label:'Roles',              built:true },
-    { id:'bt-ls-scopes',    label:'Role Scopes',        built:true },
-    { id:'bt-ls-perms',     label:'Permissions',        built:true },
+  /* Access control, split out of what used to be Local settings: eight entries
+     that had nothing to do with the financial parameters they sat beside. The
+     decision engine keeps its own Users and API Keys — a different identity
+     store, and folding them in here would imply one user table where there are
+     two. Ordered subject first, then what grants it, then the machine clients. */
+  { group: 'Users & access', items: [
     { id:'bt-ls-users',     label:'Users',              built:true },
-    { id:'bt-ls-sessions',  label:'Sessions',           built:true },
+    { id:'bt-ls-roles',     label:'Roles',              built:true },
     { id:'bt-ls-userroles', label:'User Roles',         built:true },
+    { id:'bt-ls-perms',     label:'Permissions',        built:true },
+    { id:'bt-ls-scopes',    label:'Role Scopes',        built:true },
+    { id:'bt-ls-sessions',  label:'Sessions',           built:true },
     { id:'bt-ls-apiclients',label:'API Clients',        built:true },
-    { id:'bt-ls-apiroles',  label:'API Client Roles',   built:true },
-    { id:'bt-ls-params',    label:'Local Financial parameters', built:true },
-    { id:'bt-loanrate',     label:'Interest Rate Definitions', built:true },
-    { id:'bt-loanfee',      label:'Fee Definitions', built:true } ] }
+    { id:'bt-ls-apiroles',  label:'API Client Roles',   built:true } ] },
+  /* Local Financial parameters says of itself that it is per-instance, not
+     per-organization — the same scope as the organisation and currency
+     registers, so it sits with them rather than alone in a group of one. */
+  { group: 'Global settings', items: [
+    { id:'bt-gs-org',       label:'Organizations',       built:true },
+    { id:'bt-gs-ccy',       label:'Currency Definition', built:true },
+    { id:'bt-ls-params',    label:'Local Financial parameters', built:true } ] }
 ];
 
 /* ── sidebar icons ───────────────────────────────────────────────────────
@@ -199,7 +209,6 @@ const BT_ICON_BY_ID = {
   'bt-de-thresh':'sliders',  'bt-de-props':'swap',      'bt-de-outcomes':'target',
   'bt-de-logs':'history',    'bt-de-analytics':'chart', 'bt-de-users':'user',
   'bt-de-apikeys':'key',
-  'bt-rates':'percent',      'bt-fees':'tag',
   'bt-gl-products':'book',   'bt-gl-open':'book',
   'bt-jobs-cat':'list',      'bt-jobs-sched':'clock',   'bt-jobs-run':'play',
   'bt-jobs-recent':'history',
