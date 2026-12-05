@@ -424,6 +424,7 @@ html.embed .main { padding-left:28px; padding-right:28px; }
     <a class="sb-link sb-link-sub" href="#rounding-mode">↳ Rounding mode</a>
     <a class="sb-link sb-link-sub" href="#non-working-day">↳ Non-working day</a>
     <a class="sb-link sb-link-sub" href="#withholding-tax">↳ Withholding tax</a>
+    <a class="sb-link sb-link-sub" href="#safeguarded">↳ Safeguarded account</a>
     <a class="sb-link sb-link-sub" href="#deposit-guarantee">↳ Deposit guarantee eligible</a>
     </div><div class="sb-divider"></div>
     <div class="sb-group"><div class="sb-group-label">Product — Pay-in, pay-out &amp; eligibility</div>
@@ -550,6 +551,37 @@ html.embed .main { padding-left:28px; padding-right:28px; }
   <div class="section-title">Withholding tax</div>
   <p class="section-lead">Whether interest is taxed at source before it reaches the customer. Where it applies, the gross interest is accrued, the tax is deducted at capitalisation and remitted, and the customer receives the net.</p>
   <div class="note-box"><span class="box-label">Joint accounts split it</span> Withholding is a liability of each holder, so on a joint account the tax is deducted per holder according to <a href="#joint-account">ownership share</a>, not once on the whole balance.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="safeguarded"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Safeguarded account</div>
+  <p class="section-lead">Whether balances on this product are <strong>client money</strong> held under a
+    safeguarding arrangement, rather than deposits on the institution’s own balance sheet. This is the
+    flag that separates an e-money or payment-institution product from a bank deposit, and it changes
+    what the money legally is.</p>
+  <h3>What safeguarding means in practice</h3>
+  <table class="def-table">
+    <thead><tr><th>Obligation</th><th>What it requires</th></tr></thead>
+    <tbody>
+      <tr><td>Segregation</td><td>Client funds are held in a separate account at a credit institution, or covered by an insurance policy or comparable guarantee. They are never mixed with the institution’s own funds.</td></tr>
+      <tr><td>Daily reconciliation</td><td>The safeguarding account balance is reconciled against the sum of client balances, every business day. A shortfall must be funded the same day.</td></tr>
+      <tr><td>Insolvency protection</td><td>On the institution’s failure, safeguarded funds are not available to its creditors — they are returned to clients. This is the protection, and it replaces the deposit guarantee scheme rather than supplementing it.</td></tr>
+      <tr><td>Separate ledger treatment</td><td>A client-money liability with a matching safeguarding asset, not a deposit balance. The accounting events differ from an ordinary deposit product.</td></tr>
+    </tbody>
+  </table>
+  <h3>What the flag rules out</h3>
+  <div class="note-box"><span class="box-label">Deposit guarantee</span>
+    A safeguarded product cannot also be <a href="#deposit-guarantee">deposit guarantee eligible</a>. The two are
+    alternative protections, not cumulative ones: client money is protected by segregation and by its treatment
+    on insolvency, and it is outside the scheme. The product form refuses to save both together.</div>
+  <div class="note-box"><span class="box-label">Overdraft</span>
+    No credit may be extended from client money, so <a href="#overdraft-allowed">Overdraft allowed</a> disappears
+    from the form once this flag is set. Lending against safeguarded funds is the failure that safeguarding exists
+    to prevent.</div>
+  <div class="info-box"><span class="box-label">Interest — a warning, not a block</span>
+    EMD2 prohibits paying interest on e-money where the return depends on how long the funds are held, so an
+    interest-bearing safeguarded <em>e-money</em> product is not permitted. A safeguarded payment account at a
+    payment institution can be a different case. The form therefore warns rather than refuses — confirm which
+    licence the product sits under before relying on it.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="deposit-guarantee"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
   <div class="section-title">Deposit guarantee eligible</div>
