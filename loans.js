@@ -4700,13 +4700,36 @@ function openLoanPurposeForm(containerId, data) {
   });
   el.querySelector('#lpf-save-btn').addEventListener('click', () => {
     const nameEl = el.querySelector('#lpf-name');
-    if (!nameEl.value.trim()) {
+    const name = nameEl.value.trim();
+    if (!name) {
       nameEl.style.borderColor = '#ef4444';
       nameEl.focus();
       return;
     }
+    _refUpsert(_lpurpRows(), d, name);
     goBack();
   });
+}
+
+// A reference row's save used to validate the name and then throw it away.
+// These two helpers give the mock arrays a write path, so Add and Edit hold
+// for the life of the page. Bancatola persists the same two lists properly,
+// through CBStore; here the array is the store.
+function _lcatRows() {
+  return (typeof MOCK_LOAN_CATEGORIES !== 'undefined') ? MOCK_LOAN_CATEGORIES : _LOAN_CATEGORIES_FALLBACK;
+}
+function _lpurpRows() {
+  return (typeof MOCK_LOAN_PURPOSES !== 'undefined') ? MOCK_LOAN_PURPOSES : _LOAN_PURPOSES_FALLBACK;
+}
+function _refToday() {
+  const n = new Date(), pad = x => String(x).padStart(2, '0');
+  return pad(n.getDate()) + '.' + pad(n.getMonth() + 1) + '.' + n.getFullYear();
+}
+function _refUpsert(rows, row, name) {
+  const existing = row && row.id != null ? rows.find(r => r.id === row.id) : null;
+  if (existing) { existing.name = name; return; }
+  rows.unshift({ id: rows.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0) + 1,
+                 name, created: _refToday(), createdAt: _refToday() });
 }
 
 // ── LOAN CATEGORIES SECTION ──────────────────────────────────────────────────
@@ -4839,11 +4862,13 @@ function openLoanCategoryForm(containerId, data) {
   });
   el.querySelector('#lcf-save-btn').addEventListener('click', () => {
     const nameEl = el.querySelector('#lcf-name');
-    if (!nameEl.value.trim()) {
+    const name = nameEl.value.trim();
+    if (!name) {
       nameEl.style.borderColor = '#ef4444';
       nameEl.focus();
       return;
     }
+    _refUpsert(_lcatRows(), d, name);
     goBack();
   });
 }

@@ -109,6 +109,7 @@ const BT_MENU = [
      screen. So they belong to neither Setup nor Local settings. Setup held two
      unbuilt stubs of exactly these two screens, which is why it is gone. */
   { group: 'Shared definitions', items: [
+    { id:'bt-ls-params',    label:'Financial parameters',      built:true },
     { id:'bt-loanrate',     label:'Interest Rate Definitions', built:true },
     { id:'bt-loanfee',      label:'Fee Definitions',           built:true } ] },
   { group: 'Accounting', items: [
@@ -133,13 +134,9 @@ const BT_MENU = [
     { id:'bt-ls-sessions',  label:'Sessions',           built:true },
     { id:'bt-ls-apiclients',label:'API Clients',        built:true },
     { id:'bt-ls-apiroles',  label:'API Client Roles',   built:true } ] },
-  /* Local Financial parameters says of itself that it is per-instance, not
-     per-organization — the same scope as the organisation and currency
-     registers, so it sits with them rather than alone in a group of one. */
   { group: 'Global settings', items: [
     { id:'bt-gs-org',       label:'Organizations',       built:true },
-    { id:'bt-gs-ccy',       label:'Currency Definition', built:true },
-    { id:'bt-ls-params',    label:'Local Financial parameters', built:true } ] }
+    { id:'bt-gs-ccy',       label:'Currency Definition', built:true } ] }
 ];
 
 /* ── sidebar icons ───────────────────────────────────────────────────────
@@ -240,7 +237,7 @@ const BT_TITLES = {
   'bt-gs-org-form': ['Organization', 'Configure organization settings'],
   'bt-gs-ccy':      ['Currency definition', 'View and manage currencies'],
   'bt-gs-ccy-form': ['Currency definition', 'Configure currency details'],
-  'bt-ls-params':   ['Local Financial parameters', 'Configure local financial parameters'],
+  'bt-ls-params':   ['Financial parameters', 'Held once for the instance; an organisation may override its own'],
   'bt-open2':       ['Account opening', 'Open an account against a product'],
   'bt-prod-form':   ['Product definition', 'Create or change an account product']
 };
@@ -252,8 +249,6 @@ const BT_LOAN_SECTIONS = {
   'bt-loan-info':   ['loans', 'loaninfo',            'Loan Information',           'View and manage existing loan account details'],
   'bt-loan-sim':    ['loans', 'loansim',             'Loan Simulation',            'Model a repayment schedule before booking'],
   'bt-loanprod':    ['loans', 'loanprod',            'Loan Products',              'The loan product catalog'],
-  'bt-loancat':     ['loans', 'loan-categories',     'Loan Categories',            'Category reference data'],
-  'bt-loanpurp':    ['loans', 'loan-purposes',       'Loan Purposes',              'Purpose reference data'],
   'bt-loanrate':    ['loans', 'interestdef',         'Interest Rate Definitions',  'Reference rates and their validity periods'],
   'bt-loancoll':    ['loans', 'collection',          'Collection Definitions',     'Collection and dunning rules'],
   'bt-loanpen':     ['loans', 'penalty',             'Penalty Definitions',        'Penalty charges on overdue amounts'],
@@ -292,6 +287,7 @@ const BT_LOAN_SECTIONS = {
 const BT_PARENT = { 'bt-cust-detail':'bt-cust-list', 'bt-run-detail':'bt-jobs-recent',
                     'bt-gs-org-form':'bt-gs-org', 'bt-gs-ccy-form':'bt-gs-ccy',
                     'bt-open2':'bt-accounts',
+                    'bt-loancat-form':'bt-loancat', 'bt-loanpurp-form':'bt-loanpurp',
                     'bt-prod-form':'bt-products' };
 
 /* ── state ───────────────────────────────────────────────────────────────── */
@@ -1569,7 +1565,7 @@ function btViewAccounts() {
 
 function btClick(e) {
   if (BT.palMenu && !e.target.closest('.bt-pal-wrap')) { BT.palMenu = false; btRender(); }
-  const el = e.target.closest('[data-bt-ptype],[data-bt-prodrow],[data-bt-prodedit],[data-bt-proddel],[data-bt-pccyedit],[data-bt-pccydel],[data-bt-ptierdel],[data-bt-pintrodel],[data-bt-ohdel],[data-bt-help],[data-bt-helpclose],[data-bt-helpfull],[data-bt-pctype],[data-bt-pc],[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
+  const el = e.target.closest('[data-bt-ptype],[data-bt-prodrow],[data-bt-prodedit],[data-bt-proddel],[data-bt-pccyedit],[data-bt-pccydel],[data-bt-ptierdel],[data-bt-pintrodel],[data-bt-ohdel],[data-bt-help],[data-bt-helpclose],[data-bt-helpfull],[data-bt-pctype],[data-bt-pc],[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-refedit],[data-bt-refdel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
   if (!el) return;
 
   if (el.hasAttribute('data-bt-orgext')) {
@@ -1675,8 +1671,14 @@ function btClick(e) {
         ? (dd.dep.renewalType && dd.dep.renewalType !== 'none' ? dd.dep.renewalType : 'principal_only')
         : 'none';
     if (kk === 'earlyWithdrawal' && !el.checked) dd.dep.penaltyId = '';
-    if (kk === 'overdraftAllowed' && !el.checked)
-      (dd.currencies || []).forEach(c => { c.maxOverdraft = ''; c.debitRate = ''; });
+    /* An overdraft nobody charges for is not a product, so granting the
+       facility turns the pricing on. It can still be turned back off for a
+       genuinely interest-free limit — but the two rates are then visibly
+       absent by choice rather than by accident. */
+    if (kk === 'overdraftAllowed') {
+      if (el.checked) dd.acc.debitInterest = true;
+      else (dd.currencies || []).forEach(c => { c.maxOverdraft = ''; c.debitRate = ''; });
+    }
     if (kk === 'debitInterest' && !el.checked)
       (dd.currencies || []).forEach(c => { c.debitRate = ''; c.excessRate = ''; });
     if (kk === 'safeguarded' && el.checked) {
@@ -1728,6 +1730,21 @@ function btClick(e) {
     const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0;
     return;
   }
+  const refEdit = el.getAttribute('data-bt-refedit');
+  if (refEdit) {
+    e.preventDefault();
+    const row = btRefRows(BT.section).find(r => String(r.id) === String(refEdit));
+    BT.refDraft = row ? JSON.parse(JSON.stringify(row)) : btBlankRef();
+    BT.section = btRefCfg(BT.section).form; btRender(); return;
+  }
+  const refDel = el.getAttribute('data-bt-refdel');
+  if (refDel) {
+    if (!el.classList.contains('arm')) { el.classList.add('arm'); el.textContent = 'Confirm'; return; }
+    const c = btRefCfg(BT.section);
+    btSave(c.key, btRefRows(BT.section).filter(r => String(r.id) !== String(refDel)));
+    btToast(c.one + ' deleted'); btRender(); return;
+  }
+
   const ccyDel = el.getAttribute('data-bt-ccydel');
   if (ccyDel) {
     if (!el.classList.contains('arm')) { el.classList.add('arm'); el.textContent = 'Confirm'; return; }
@@ -1914,6 +1931,11 @@ function btClick(e) {
                               btRender(); btToast('Reset to the saved version'); return; }
   if (act === 'ccy-save')   { btSaveCcy(); return; }
 
+  if (act === 'ref-add')    { BT.refDraft = btBlankRef();
+                              BT.section = btRefCfg(BT.section).form; btRender(); return; }
+  if (act === 'ref-cancel') { BT.refDraft = null; BT.section = btRefSec(BT.section); btRender(); return; }
+  if (act === 'ref-save')   { btSaveRef(); return; }
+
 }
 
 /* A manual run is recorded like any other: it lands at the top of Recent Jobs. */
@@ -2039,6 +2061,7 @@ const BT_FILTERS = {
   'data-bt-bf': function (k, v) { BT.branchDraft[k] = v; },
   'data-bt-uaf':function (k, v) { BT.uaDraft[k] = v; },
   'data-bt-cyf':function (k, v) { BT.ccyDraft[k] = v; },
+  'data-bt-rlf':function (k, v) { (BT.refDraft || (BT.refDraft = btBlankRef()))[k] = v; },
   'data-bt-mf': function (k, v) { BT.manual = BT.manual || { job:BT_JOBS[1].name, productId:'', date:btToday(), accounts:[], pick:'' };
                                   BT.manual[k] = v;
                                   if (k === 'productId') { BT.manual.accounts = []; BT.manual.pick = ''; } }
@@ -2997,6 +3020,135 @@ function btViewOrgForm() {
 
 /* ── Currency definition: list ───────────────────────────────────────────── */
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   Loan categories and loan purposes
+
+   Both are two-column reference lists, and the suite's own screens cannot
+   save one: openLoanCategoryForm's Save validates the name and then calls
+   goBack(), discarding it, and Delete is wired to nothing. Rebuilt here,
+   list and form, persisted through CBStore — the same treatment
+   Organizations and Currency definition got, for the same reason.
+
+   One pair of functions serves both lists. They differ only in their storage
+   key, their wording and the section they return to, so a third reference
+   list costs one entry in BT_REFLIST and nothing else.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const BT_LCAT_KEY  = 'bancatola.loanCategories';
+const BT_LPURP_KEY = 'bancatola.loanPurposes';
+
+const BT_REFLIST = {
+  'bt-loancat': {
+    key:BT_LCAT_KEY, form:'bt-loancat-form', table:'loan_categories',
+    one:'Loan category', many:'Loan Categories',
+    blurb:'The categories a loan product may be filed under. A product holds a reference, so '
+        + 'renaming a category here never touches a product.',
+    seed:[ { id:2, name:'Long-term loans',  createdAt:'18.06.2026' },
+           { id:1, name:'Short-term loans', createdAt:'18.06.2026' } ] },
+  'bt-loanpurp': {
+    key:BT_LPURP_KEY, form:'bt-loanpurp-form', table:'loan_purposes',
+    one:'Loan purpose', many:'Loan Purposes',
+    blurb:'What the borrower says the money is for. Reported on, and used by the decision engine, '
+        + 'so the list is reference data rather than free text on the application.',
+    seed:[ { id:3, name:'Home improvement', createdAt:'18.06.2026' },
+           { id:2, name:'Vehicle purchase', createdAt:'18.06.2026' },
+           { id:1, name:'Debt consolidation', createdAt:'18.06.2026' } ] }
+};
+
+/* The list screen a form belongs to, and the other way round. */
+const btRefCfg  = sec => BT_REFLIST[sec] || BT_REFLIST[BT_PARENT[sec]] || null;
+const btRefSec  = sec => BT_REFLIST[sec] ? sec : BT_PARENT[sec];
+const btRefRows = sec => { const c = btRefCfg(sec);
+  return c ? btStore(c.key, () => JSON.parse(JSON.stringify(c.seed))) : []; };
+
+function btViewRefList() {
+  const sec = BT.section, c = btRefCfg(sec);
+  if (!c) return '<div class="bt-empty"><b>Unknown list</b></div>';
+  const rows = btRefRows(sec);
+
+  let h = '<div class="bt-h"><div><h1>' + btEsc(c.many) + '</h1><p>' + btEsc(c.blurb) + '</p></div>' +
+    '<div class="bt-sp"><button class="bt-btn pri" data-bt-act="ref-add">+ Add ' +
+      btEsc(c.one.toLowerCase()) + '</button></div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>' + btEsc(c.many) + '</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">' +
+      btEsc(c.table) + '</span></div>';
+
+  if (!rows.length) {
+    return h + '<div class="bt-empty"><b>Nothing defined yet</b><p>Add the first ' +
+      btEsc(c.one.toLowerCase()) + '.</p></div></div>';
+  }
+
+  h += '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+    '<th>ID</th><th>Name</th><th>Created at</th><th></th></tr></thead><tbody>';
+  rows.slice().sort((a, b) => Number(b.id) - Number(a.id)).forEach(r => {
+    h += '<tr><td class="bt-n">' + r.id + '</td>' +
+      '<td style="font-weight:500"><a href="#" data-bt-refedit="' + r.id +
+        '" style="color:var(--bt-accent-ink);font-weight:600;text-decoration:none">' +
+        btEsc(r.name) + '</a></td>' +
+      '<td class="bt-m" style="color:var(--bt-subtle)">' + btEsc(r.createdAt) + '</td>' +
+      '<td class="bt-a"><button class="bt-btn sm" data-bt-refedit="' + r.id + '">Edit</button> ' +
+        '<button class="bt-btn sm danger" data-bt-refdel="' + r.id + '">Delete</button></td></tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
+
+function btBlankRef() { return { id:null, name:'', createdAt:'' }; }
+
+function btViewRefForm() {
+  const sec = BT.section, c = btRefCfg(sec);
+  if (!c) return '<div class="bt-empty"><b>Unknown list</b></div>';
+  const d = BT.refDraft || (BT.refDraft = btBlankRef());
+  const isNew = !d.id;
+
+  let h = btFormHead(c.one, isNew ? 'Add a new ' + c.one.toLowerCase() : 'Edit ' + btEsc(d.name),
+    btRefSec(sec),
+    '<button class="bt-btn" data-bt-act="ref-cancel">Cancel</button>' +
+    '<button class="bt-btn pri" data-bt-act="ref-save">' + (isNew ? 'Save' : 'Update') + '</button>');
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Core information</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">' +
+      btEsc(c.table) + '</span></div><div class="bt-cb"><div class="bt-g">' +
+    btInput('data-bt-rlf', 'name', 'Name', d.name, { wide:true,
+      placeholder:c.one + ' name',
+      hint:'Shown wherever a loan is filed under it, so write it the way a user would read it.' }) +
+    (isNew ? '' :
+      '<div class="bt-f"><label>ID</label><input type="text" value="' + btEsc(d.id) +
+        '" disabled><span class="hint">Assigned on creation; a product references this.</span></div>' +
+      '<div class="bt-f"><label>Created at</label><input type="text" value="' + btEsc(d.createdAt) +
+        '" disabled></div>') +
+    '</div></div><div class="bt-err" id="bt-ref-err"></div></div>';
+  return h;
+}
+
+function btSaveRef() {
+  const sec = BT.section, c = btRefCfg(sec);
+  const d = BT.refDraft;
+  const box = document.getElementById('bt-ref-err');
+  const name = String(d.name || '').trim();
+  const fail = m => { if (box) box.textContent = m; };
+
+  if (!name) return fail('Enter a name.');
+  const rows = btRefRows(sec);
+  if (rows.some(r => String(r.id) !== String(d.id) && r.name.toLowerCase() === name.toLowerCase()))
+    return fail('Another ' + c.one.toLowerCase() + ' already uses that name.');
+
+  d.name = name;
+  if (d.id) {
+    const i = rows.findIndex(r => String(r.id) === String(d.id));
+    if (i >= 0) rows[i] = d;
+  } else {
+    d.id = rows.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0) + 1;
+    d.createdAt = btStamp().slice(0, 10);
+    rows.push(d);
+  }
+  btSave(c.key, rows);
+  BT.refDraft = null; BT.section = btRefSec(sec); btRender();
+  btToast(c.one + ' saved');
+}
+
+/* ── Currency definition ─────────────────────────────────────────────────── */
+
 function btViewCcys() {
   const all = btCurrencies();
   let h = '<div class="bt-h"><div><h1>Currency definition</h1>' +
@@ -3212,9 +3364,10 @@ function btViewParams() {
   const d = BT.params || (BT.params = JSON.parse(JSON.stringify(saved)));
   const dirty = k => String(d[k]) !== String(saved[k]);
 
-  let h = '<div class="bt-h"><div><h1>Local Financial parameters</h1>' +
-    '<p>Configure local financial parameters. These are per-instance, not per-organization — ' +
-    'an organization’s own batch date is set on its record.</p></div></div>';
+  let h = '<div class="bt-h"><div><h1>Financial parameters</h1>' +
+    '<p>The parameters every module reads, held once for the instance. Where an organisation ' +
+    'needs its own value — its batch date, for one — that value lives on the organisation ' +
+    'record and overrides what is set here.</p></div></div>';
 
   h += '<div class="bt-card"><div class="bt-ch"><h2>Batch Date</h2>' +
     '<span style="font-size:11.5px;color:var(--bt-subtle);font-family:var(--bt-mono)">local_parameters</span></div>' +
@@ -4145,9 +4298,6 @@ function btViewProductForm() {
         '</div></div>' +
       apSel('acc', 'statementFreq', d.acc.statementFreq, AP_ENUM.stmtFreq,
         { help:'statement-frequency', label:'Statement frequency' }) +
-      apTxt('acc', 'dormancyDays', d.acc.dormancyDays, { help:'dormancy',
-        label:'Dormancy after (days)', type:'number',
-        hint:'An unclaimed matured deposit goes dormant too, so this is common to all three.' }) +
       apTxt('', 'minAge', d.minAge, { help:'holder-age', label:'Minimum holder age', type:'number',
         hint:'Checked at opening. Empty means no bound.' }) +
       apTxt('', 'maxAge', d.maxAge, { help:'holder-age', label:'Maximum holder age', type:'number',
@@ -4184,7 +4334,15 @@ function btViewProductForm() {
             'deposit-guarantee')) +
       '<div class="bt-f wide"><label>Description</label>' +
         '<input type="text" data-bt-pf2="" data-k="description" value="' + btEsc(d.description) +
-        '" placeholder="What this product is for"></div>') +
+        '" placeholder="What this product is for"></div>' +
+      /* Last in the group, and only for a current account: a savings balance
+         is governed by its notice terms and a term deposit runs to maturity
+         rather than lying idle. The column stays on products. */
+      (isCur
+        ? apTxt('acc', 'dormancyDays', d.acc.dormancyDays, { help:'dormancy',
+            label:'Dormancy after (days)', type:'number', 
+            hint:'Days without a customer-initiated movement before the account is marked dormant.' })
+        : '')) +
     '</div><div class="bt-err" id="bt-prod-err"></div></div>';
 
   /* ── 2. currencies, before the behaviour groups ────────────────────── */
@@ -4228,16 +4386,17 @@ function btViewProductForm() {
     apGroup('ovr', 'product_overdraft_settings', 'Overdraft', 'current account · PK = product_id',
             !isCur || d.safeguarded,
       apChk('acc', 'overdraftAllowed', d.acc.overdraftAllowed, 'Overdraft allowed',
-        'Whether a negative limit may be granted on the account. The facility, not the charging.',
+        'Whether a negative limit may be granted on the account. The facility, not the charging — '
+        + 'but granting it switches the pricing on, since the two rates are what make it a product.',
         'overdraft-allowed') +
       apChk('acc', 'debitInterest', d.acc.debitInterest, 'Debit interest',
         'Charge interest on a debit balance however it arose — granted facility, fee posted on an empty '
         + 'account, FX settlement difference or a card authorisation settling higher. It does not require a '
         + 'granted limit.', 'debit-interest') +
       '<div class="bt-f wide"><span class="hint">The ceiling and both rates are amounts, so they live per '
-      + 'currency on <b>product_currencies</b>, below. Having no row in this table at all is how savings and '
-      + 'term deposits say they have no overdraft — rather than carrying a flag that is permanently '
-      + 'false.</span></div>') +
+      + 'currency on <b>product_currencies</b> — open a currency row above to set them. Having no row in '
+      + 'this table at all is how savings and term deposits say they have no overdraft, rather than carrying '
+      + 'a flag that is permanently false.</span></div>') +
 
     apGroup('sav', 'product_withdrawal_settings', 'Withdrawals', 'savings · PK = product_id', !isSav,
       apTxt('sav', 'noticeDays', d.sav.noticeDays, { help:'withdrawal-notice', label:'Withdrawal notice (days)', type:'number',
@@ -4575,6 +4734,10 @@ const BT_VIEWS = {
   'bt-gs-ccy-form':  btViewCcyForm,
   'bt-ls-params':    btViewParams,
   'bt-open2':        btViewOpening,
+  'bt-loancat':      btViewRefList,
+  'bt-loancat-form': btViewRefForm,
+  'bt-loanpurp':     btViewRefList,
+  'bt-loanpurp-form':btViewRefForm,
   'bt-prod-form':    btViewProductForm
 };
 

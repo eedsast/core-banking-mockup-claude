@@ -737,8 +737,12 @@
           <td><span>Moved here from account behaviour.</span> Common, as agreed — a term deposit's statement frequency of <i>none</i> is a real answer, not a missing one.</td>
         </tr>
         <tr>
-          <td><code>dormancy_days</code></td><td class="sc">integer</td><td class="sc">all three</td>
-          <td><span>Moved here from account behaviour.</span> It looked current-and-savings only, but an unclaimed matured deposit goes dormant too and eventually escheats to the state on the same statutory clock. Valid for all three.</td>
+          <td><code>dormancy_days</code></td><td class="sc">integer</td><td class="sc"><span class="new">current</span></td>
+          <td><span>Moved here from account behaviour.</span> <span class="new">Asked only of a current account: a
+            savings balance is governed by its notice and withdrawal terms, and a term deposit runs to maturity
+            rather than lying idle. The column stays on this table and is null for the other two —
+            <b>the one exception to the rule above</b>, taken deliberately rather than by oversight, because a
+            table of its own for a single integer buys nothing.</span></td>
         </tr>
         <tr>
           <td><code>safeguarded</code></td><td>boolean</td><td class="sc">all three</td>
@@ -860,6 +864,7 @@
         <tr><td><code>debit_interest</code></td><td>boolean</td><td class="sc">current</td>
           <td>Whether a debit balance is charged <i>however it arose</i> — including a fee posted on an empty account
             or a card authorisation settling higher, which happen with no facility in place.</td></tr>
+
         <tr class="gone">
           <td><code>max_overdraft</code> · <code>debit_rate</code> · <code>excess_rate</code><span class="gone-tag">moved</span></td>
           <td class="sc">—</td><td class="sc">—</td>
