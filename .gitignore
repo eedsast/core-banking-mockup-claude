@@ -20,3 +20,6 @@ Help & Reference*.html
 
 # Fuse files
 .fuse_hidden*
+
+# Scratch folder: backups and patch scripts, not part of the mockup
+_work/
