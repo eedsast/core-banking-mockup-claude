@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Account Product Model — One Table or Many?</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f4ef; padding: 40px 24px; color: #2c2c2a; }
+  .container { max-width: 1060px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 500; text-align: center; color: #1a1a18; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #888780; text-align: center; margin-bottom: 26px; }
+
+  .verdict { background: #1a1a18; color: #f1efe8; border-radius: 14px; padding: 22px 26px; margin-bottom: 26px; }
+  .verdict h3 { font-size: 12px; font-weight: 500; color: #9FE1CB; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+  .verdict p { font-size: 13px; line-height: 1.65; color: #d3d1c7; margin-bottom: 9px; }
+  .verdict p:last-child { margin-bottom: 0; }
+  .verdict strong { color: #fff; font-weight: 500; }
+
+  .section-head { display: flex; align-items: baseline; gap: 10px; margin: 30px 0 14px; padding-bottom: 8px; border-bottom: 1px solid #d3d1c7; }
+  .section-head h2 { font-size: 15px; font-weight: 500; color: #1a1a18; }
+  .section-head span { font-size: 11px; color: #888780; }
+
+  .model { background: #fff; border: 1px solid #d3d1c7; border-radius: 14px; margin-bottom: 18px; overflow: hidden; }
+  .model-header { display: grid; grid-template-columns: 210px 1fr; border-bottom: 1px solid #ece9e0; }
+  .model-identity { padding: 15px 18px; border-right: 1px solid #ece9e0; }
+  .model-name { font-size: 15px; font-weight: 500; color: #1a1a18; margin-bottom: 3px; }
+  .model-who { font-size: 11px; color: #888780; line-height: 1.45; }
+  .model-shape { padding: 15px 18px; }
+  .shape-label { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: #888780; margin-bottom: 5px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 20px; margin-bottom: 6px; }
+  .b-one   { background: #e6f1fb; color: #0c447c; border: 0.5px solid #378add; }
+  .b-comp  { background: #e1f5ee; color: #085041; border: 0.5px solid #1d9e75; }
+  .b-code  { background: #eeedfe; color: #26215c; border: 0.5px solid #7f77dd; }
+  .b-same  { background: #faece7; color: #4a1b0c; border: 0.5px solid #993c1d; }
+  .shape-detail { font-size: 12px; color: #5f5e5a; line-height: 1.55; }
+  .model-body { padding: 14px 18px; font-size: 12px; line-height: 1.6; }
+  .point { display: flex; gap: 7px; margin-bottom: 5px; }
+  .point-dot { flex-shrink: 0; width: 5px; height: 5px; border-radius: 50%; background: #b4b2a9; margin-top: 6px; }
+  .point-text { color: #5f5e5a; }
+  .point-text strong { color: #2c2c2a; font-weight: 500; }
+  code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 11.5px; background: #f1efe8; padding: 1px 4px; border-radius: 3px; }
+  .model-body code { background: #f1efe8; }
+  .insight { background: #f1efe8; border-top: 1px solid #ece9e0; padding: 10px 18px; font-size: 11.5px; color: #5f5e5a; line-height: 1.55; }
+  .insight strong { color: #2c2c2a; font-weight: 500; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; border-radius: 12px; overflow: hidden; margin-bottom: 18px; }
+  th { padding: 9px 12px; text-align: left; font-weight: 500; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; background: #1a1a18; color: #f1efe8; }
+  td { padding: 9px 12px; border-bottom: 0.5px solid #ece9e0; background: #fff; vertical-align: top; line-height: 1.5; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: #fafaf8; }
+  td:first-child { font-weight: 500; color: #1a1a18; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .evidence { background: #fff; border: 1px solid #d3d1c7; border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+  .evidence h4 { font-size: 13px; font-weight: 500; color: #1a1a18; margin-bottom: 10px; }
+  .evidence p { font-size: 12px; color: #5f5e5a; line-height: 1.6; margin-bottom: 9px; }
+  .evidence p:last-child { margin-bottom: 0; }
+  .evidence strong { color: #2c2c2a; font-weight: 500; }
+
+  .warn { background: #faeeda; border: 1px solid #ba7517; border-left-width: 3px; border-radius: 8px; padding: 14px 18px; font-size: 12px; color: #633806; line-height: 1.6; margin-bottom: 18px; }
+  .warn strong { font-weight: 500; }
+  .good { background: #e1f5ee; border: 1px solid #1d9e75; border-left-width: 3px; border-radius: 8px; padding: 14px 18px; font-size: 12px; color: #085041; line-height: 1.6; margin-bottom: 18px; }
+  .good strong { font-weight: 500; }
+
+  .rec { background: #fff; border: 1px solid #d3d1c7; border-radius: 14px; overflow: hidden; margin-bottom: 18px; }
+  .rec-head { background: #e6f1fb; border-bottom: 1px solid #378add; padding: 12px 20px; }
+  .rec-head b { font-size: 13px; font-weight: 500; color: #0c447c; }
+  .rec-head em { font-style: normal; font-size: 11.5px; color: #185fa5; display: block; margin-top: 2px; }
+  .rec-body { padding: 16px 20px; }
+  .rec-step { display: flex; gap: 11px; margin-bottom: 13px; font-size: 12px; line-height: 1.6; }
+  .rec-step:last-child { margin-bottom: 0; }
+  .rec-n { flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; background: #185fa5; color: #fff; font-size: 11px; font-weight: 500; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .rec-t { color: #5f5e5a; }
+  .rec-t b { color: #1a1a18; font-weight: 500; }
+
+  .sources { margin-top: 24px; padding: 16px 18px; background: #fff; border: 1px solid #d3d1c7; border-radius: 12px; font-size: 11px; color: #5f5e5a; line-height: 1.7; }
+  .sources h4 { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: #888780; margin-bottom: 8px; }
+  .sources a { color: #185fa5; text-decoration: none; }
+  @media (max-width: 760px) {
+    .model-header { grid-template-columns: 1fr; }
+    .model-identity { border-right: none; border-bottom: 1px solid #ece9e0; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Account Product Model — One Table or Many?</h1>
+  <p class="subtitle">Whether current accounts, savings and term deposits should share one product record · benchmarked against Mambu, Temenos, Thought Machine and 10x</p>
+
+  <div class="verdict">
+    <h3>Verdict</h3>
+    <p><strong>The one-table approach is right, and it matches the vendor you are closest to.</strong> Mambu — the nearest comparable platform and a name you meet in deals — models exactly this: a single deposit product with an <code style="background:#333;color:#9FE1CB">accountType</code> discriminator taking <em>CURRENT_ACCOUNT, REGULAR_SAVINGS, FIXED_DEPOSIT, SAVINGS_PLAN, INVESTOR_ACCOUNT</em>. Current accounts, savings and term deposits are one product entity across the entire fintech tier. Nothing in the market suggests splitting them into three product tables.</p>
+    <p><strong>But the parameters should not all be columns on that record, and today they are.</strong> 44 product-level fields and 29 per-currency fields sit in one flat structure, a quarter to a third of them null for any given type. Mambu reaches the same functional coverage through <em>nested settings objects</em> — <code style="background:#333;color:#9FE1CB">interestSettings</code>, <code style="background:#333;color:#9FE1CB">overdraftSettings</code>, <code style="background:#333;color:#9FE1CB">overdraftInterestSettings</code> — and Temenos through separately stored <em>property classes</em>. Both treat a parameter set as a thing with its own identity; neither flattens it onto the product.</p>
+    <p><strong>The change to make is therefore not a split by product type. It is a split by parameter set.</strong> Keep one product record for identity and lifecycle, and move each behavioural group behind it into its own structure, keyed the way Temenos keys them: product, currency, effective date. That removes the sparse columns, gives a clean module boundary for the DDA/Deposits licensing story, and stops the pattern this project has already fallen into four times in one week — adding a child table every time a parameter turns out to vary.</p>
+  </div>
+
+  <div class="section-head"><h2>How the market actually models it</h2><span>Three structurally different answers, each coherent for its segment</span></div>
+
+  <div class="model">
+    <div class="model-header">
+      <div class="model-identity">
+        <div class="model-name">Mambu</div>
+        <div class="model-who">Fintech tier and digital banks · your nearest functional comparator</div>
+      </div>
+      <div class="model-shape">
+        <div class="shape-label">Shape</div>
+        <span class="badge b-same">One product · type discriminator · nested settings</span>
+        <div class="shape-detail">One deposit product entity for all five deposit types, with behaviour grouped into named sub-objects rather than spread across the record. The type decides which sub-objects are populated.</div>
+      </div>
+    </div>
+    <div class="model-body">
+      <div class="point"><div class="point-dot"></div><div class="point-text"><code>accountType</code> enum: CURRENT_ACCOUNT, REGULAR_SAVINGS, FIXED_DEPOSIT, SAVINGS_PLAN, INVESTOR_ACCOUNT — <strong>one entity, five behaviours</strong></div></div>
+      <div class="point"><div class="point-dot"></div><div class="point-text">Nested settings objects: <code>interestSettings</code> (itself containing <code>interestPaymentSettings</code> and <code>interestRateSettings</code>), <code>overdraftSettings</code>, <code>overdraftInterestSettings</code>, <code>courtesyPaySettings</code></div></div>
+      <div class="point"><div class="point-dot"></div><div class="point-text"><strong>The facility and its pricing are separate objects.</strong> <code>overdraftSettings</code> says whether a limit may exist; <code>overdraftInterestSettings</code> says what a debit balance costs</div></div>
+      <div class="point"><div class="point-dot"></div><div class="point-text">Interest availability is typed <strong>INTEREST, OVERDRAFT, TECHNICAL_OVERDRAFT</strong> — an explicit third case for a debit balance that arose without a facility</div></div>
+      <div class="point"><div class="point-dot"></div><div class="point-text">The account carries <code>ownershipHistory</code> as a dated collection rather than a holder name field</div></div>
+    </div>
+    <div class="insight"><strong>Two decisions already taken here are independently confirmed by Mambu's own model.</strong> Separating <em>overdraft allowed</em> from <em>debit interest</em> mirrors their split of <code>overdraftSettings</code> from <code>overdraftInterestSettings</code>, and their TECHNICAL_OVERDRAFT availability is precisely the no-facility-but-charged case. Dated <code>account_holder</code> rows mirror their <code>ownershipHistory</code>. Both were argued from first principles in this project; it is worth knowing the market agrees.</div>
+  </div>
+
+  <div class="model">
+    <div class="model-header">
+      <div class="model-identity">
+        <div class="model-name">Temenos Transact</div>
+        <div class="model-who">Arrangement Architecture · 3,000+ banks · the vocabulary-setter</div>
+      </div>
+      <div class="model-shape">
+        <div class="shape-label">Shape</div>
+        <span class="badge b-comp">Composition from property classes</span>
+        <div class="shape-detail">A product is not a record with fields. It is a <em>set of property conditions</em>, each stored in its own table, each effective-dated and optionally per-currency. The product is the composition.</div>
+      </div>
+    </div>
+    <div class="model-body">
+      <div class="point"><div class="point-dot"></div><div class="point-text">Four levels: <strong>Product Line</strong> (ACCOUNTS, DEPOSITS, LENDING) → <strong>Product Group</strong> → <strong>Product</strong> → <strong>Arrangement</strong>, the customer's instance</div></div>
+      <div class="point"><div class="point-dot"></div><div class="point-text">Each property class has its own store — <code>AA.PRD.DES.INTEREST</code> for the product's interest conditions, <code>AA.ARR.TERM.AMOUNT</code> for the arrangement's</div></div>
+      <div class="point"><div class="point-dot"></div><div class="point-text"><strong>The key is the whole idea:</strong> a property condition is identified as <code>PROPERTY-CURRENCY-DATE</code>, for example <code>PERIODIC.RATE.MARGIN-USD-20000101</code>. Variation by currency and by date is in the primary key, not bolted on</div></div>
+      <div class="point"><div class="point-dot"></div><div class="point-text">Resolution rule: for any date, the condition in force is the latest one dated on or before it — one rule, applied to every parameter set</div></div>
+      <div class="point"><div class="point-dot"></div><div class="point-text">A property class may be declared MULTIPLE, DATED or CCY, so a product can hold several interest properties at once</div></div>
+    </div>
+    <div class="insight"><strong>This is the destination of the road this project is already on.</strong> Introductory rates became a dated child collection. Interest rates became a dated version history. Fees gained versions. Per-currency rows hold the amounts. Each was solved separately, by hand, with its own resolver. Temenos solved it once, generically, and keyed it <code>PROPERTY-CURRENCY-DATE</code> — and arrived there because T24's original wide-record model hit exactly this wall.</div>
+  </div>
+
+  <div class="model">
+    <div class="model-header">
+      <div class="model-identity">
+        <div class="model-name">Thought Machine Vault</div>
+        <div class="model-who">Tier 1–3 banks · the architectural benchmark your prospects cite</div>
+      </div>
+      <div class="model-shape">
+        <div class="shape-label">Shape</div>
+        <span class="badge b-code">No product table at all</span>
+        <div class="shape-detail">Every product is a Python smart contract on a product-agnostic engine. The core does not know what a savings account is; the contract declares its own parameters and its own behaviour.</div>
+      </div>
+    </div>
+    <div class="model-body">
+      <div class="point"><div class="point-dot"></div><div class="point-text">The question "should these three share a table" does not arise — there is no shared schema to share</div></div>
+      <div class="point"><div class="point-dot"></div><div class="point-text">Maximum expressiveness: anything the contract author can write, the product can do</div></div>
+      <div class="point"><div class="point-dot"></div><div class="point-text"><strong>The cost is the operating model.</strong> Launching a product requires an engineer, and your buyers do not have one</div></div>
+      <div class="point"><div class="point-dot"></div><div class="point-text">A 200+ contract library shortens the start but does not change who maintains them</div></div>
+    </div>
+    <div class="insight"><strong>Not a model to copy, but a boundary worth knowing.</strong> Your stated counter-position is configuration where they require code — which means the configuration model has to carry the expressiveness their code carries. Every parameter that cannot be expressed as configuration is a product your customer cannot launch without you. That is the real test of the schema, and it argues for parameter sets with their own structure over a fixed column list.</div>
+  </div>
+
+  <div class="model">
+    <div class="model-header">
+      <div class="model-identity">
+        <div class="model-name">Tuum · 10x · Finacle</div>
+        <div class="model-who">The rest of the comparable set</div>
+      </div>
+      <div class="model-shape">
+        <div class="shape-label">Shape</div>
+        <span class="badge b-one">All merged, none split by type</span>
+        <div class="shape-detail">Tuum keeps deposits inside Core Banking alongside current accounts. 10x's ProductKit abstracts deposit and lending products across retail, SME and corporate as one domain. Finacle organises around CASA — current and savings as one concept — plus term deposits.</div>
+      </div>
+    </div>
+    <div class="model-body">
+      <div class="point"><div class="point-dot"></div><div class="point-text">Not one vendor in the comparable set models current accounts, savings and term deposits as three separate product entities</div></div>
+      <div class="point"><div class="point-dot"></div><div class="point-text">Finacle's CASA conversion difficulties are the known failure mode of merging too tightly — converting between types inside one record</div></div>
+      <div class="point"><div class="point-dot"></div><div class="point-text">Temenos names its microservice "Accounts and Deposits", preserving the T24 boundary as one unit</div></div>
+    </div>
+    <div class="insight"><strong>The industry has settled this question, and it settled it your way.</strong> If splitting the product table by type were the better model, someone in a market this mature would be doing it. The open question was never <em>whether</em> to share a record — it is <em>how</em> to organise what hangs off it.</div>
+  </div>
+
+  <div class="section-head"><h2>What the current model measures</h2><span>Counted from the Bancatola product form, not estimated</span></div>
+
+  <table>
+    <thead>
+      <tr><th style="width:26%">Field group</th><th class="num" style="width:10%">Fields</th><th style="width:22%">Applies to</th><th>Null for</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Product level (common)</td><td class="num">23</td><td>all three types</td><td>—</td></tr>
+      <tr><td><code>acc</code> — account behaviour</td><td class="num">10</td><td>current · savings</td><td>term deposit</td></tr>
+      <tr><td><code>sav</code> — withdrawal rules</td><td class="num">4</td><td>savings only</td><td>current · term deposit</td></tr>
+      <tr><td><code>dep</code> — term &amp; tenor</td><td class="num">7</td><td>term deposit only</td><td>current · savings</td></tr>
+      <tr><td><strong>Product total</strong></td><td class="num"><strong>44</strong></td><td></td><td><strong>16–32% null per type</strong></td></tr>
+      <tr><td>Per currency</td><td class="num">29</td><td>varies by type</td><td>tenor fields null outside term deposits</td></tr>
+      <tr><td>Child collections</td><td class="num">2</td><td>currencies, introductory rates</td><td>plus rate chart bands inside currencies</td></tr>
+    </tbody>
+  </table>
+
+  <div class="evidence">
+    <h4>The pattern worth noticing</h4>
+    <p><strong>In the course of a single week this model acquired four child tables</strong> — introductory rates, account interest history, account holders, and the end-of-day snapshot — plus a fifth in prospect for multi-currency balances. None of them was anticipated. Each arrived because a parameter that looked like a column turned out to vary: by currency, by date, by person, or by day.</p>
+    <p>That is not a sign of bad design decisions. Every one of those four was the right call on its own. It is a sign that <strong>the flat record is the wrong default</strong>: the model keeps discovering that its columns are really collections, one at a time, and each discovery is paid for with a bespoke table, a bespoke resolver and a bespoke UI.</p>
+    <p>Temenos reached the same conclusion about T24 and generalised it: every parameter set is dated, optionally per-currency, and resolved by one rule. Mambu reached a lighter version: every parameter set is a named object, and the type decides which objects apply. <strong>The current model has neither — it has columns, and exceptions to columns.</strong></p>
+  </div>
+
+  <div class="good">
+    <strong>What is already right and should not change.</strong> One product entity for all three types, with the account type as the discriminator — this matches Mambu exactly and the whole comparable set in spirit. Amounts held per currency rather than on the product. Separating the overdraft facility from its pricing. Dated holder rows. A resolved rate stored on the account for accrual to read. None of this needs revisiting; the vendor comparison confirms all of it.
+  </div>
+
+  <div class="warn">
+    <strong>The strategic tension worth surfacing.</strong> The competitive analysis positions "the DDA/Deposits split that gives EMIs a cleaner, cheaper entry price" as a differentiator against Tuum and Mambu, and as a licensing lever. A single flat product record does not prevent that split — a module boundary is not a table boundary — but it does make it harder, because the boundary would run straight through the middle of one table's columns. If the split is the commercial story, the schema should be organised so that the DDA parameter sets and the deposit parameter sets are separable things, not adjacent columns. Organising by parameter set rather than by column achieves both at once, which is the main argument for doing it.
+  </div>
+
+  <div class="section-head"><h2>One table, two or three?</h2><span>Decided on measured field overlap, not on how tidy the diagram looks</span></div>
+
+  <table>
+    <thead>
+      <tr><th style="width:30%">Field set</th><th class="num" style="width:9%">Fields</th><th>Which types use it</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Common core</td><td class="num">23</td><td>current · savings · term deposit</td></tr>
+      <tr><td>Overdraft</td><td class="num">5</td><td>current only in practice</td></tr>
+      <tr><td>Servicing — IBAN, statement, dormancy, closure notice, balance basis</td><td class="num">5</td><td>current · savings</td></tr>
+      <tr><td>Withdrawal rules</td><td class="num">4</td><td>savings only</td></tr>
+      <tr><td>Term &amp; tenor</td><td class="num">7</td><td>term deposit only</td></tr>
+    </tbody>
+  </table>
+
+  <table>
+    <thead>
+      <tr><th style="width:30%">Overlap between types</th><th class="num" style="width:12%">Shared fields</th><th>Reading</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>current ∩ savings</td><td class="num">28</td><td>the common core <strong>plus 5</strong> — the only pair that shares anything beyond the core</td></tr>
+      <tr><td>savings ∩ term deposit</td><td class="num">23</td><td>exactly the common core, nothing more</td></tr>
+      <tr><td>current ∩ term deposit</td><td class="num">23</td><td>exactly the common core, nothing more</td></tr>
+    </tbody>
+  </table>
+
+  <div class="evidence">
+    <h4>The two-table instinct is correct about where the seam is — and the seam is 5 fields wide</h4>
+    <p>Splitting <em>current + savings</em> from <em>deposits</em> puts the boundary exactly where the overlap drops. Savings shares 28 fields with current accounts and only 23 — the bare common core — with term deposits. So the proposed line is the right line, not an arbitrary one.</p>
+    <p><strong>But the whole of what makes savings resemble a current account is those 5 fields:</strong> IBAN required, statement frequency, dormancy, closure notice and balance used for interest. And the change list from Monday moves or deletes four of them — IBAN required goes to Identification, statement frequency becomes a common parameter, closure notice is deleted, and balance basis already sits in the interest group on screen.</p>
+    <p>After those edits the seam is one or two fields wide. <strong>There is no two-table line left to draw.</strong> What remains is one large common core with three small type-specific sets hanging off it — which is an argument for parameter sets, not for a second table.</p>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th style="width:15%">Option</th><th style="width:28%">Cost</th><th>Verdict</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Three tables</td>
+        <td>23 columns duplicated twice over; three migrations for every common change; the catalogue becomes a three-way union; type conversion impossible</td>
+        <td><strong>No.</strong> It looks tidiest on a whiteboard and is the worst of the three. Nothing in the vendor set does it.</td>
+      </tr>
+      <tr>
+        <td>Two tables</td>
+        <td>23 columns duplicated; two migrations for every common change; still a union to list the catalogue</td>
+        <td><strong>Right seam, wrong mechanism.</strong> The separation it buys is real, but it is cheaper as "which parameter sets have rows" than as a duplicated core.</td>
+      </tr>
+      <tr>
+        <td>One table</td>
+        <td>16–32% null columns per type today — the only real cost, and the one the parameter-set split removes</td>
+        <td><strong>Yes</strong>, as the identity record. Matches Mambu and the whole comparable set.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="good">
+    <strong>The two-table separation you want, without the duplication.</strong> With behaviour in parameter-set tables, a term deposit has rows in <code>product_term</code> and none in <code>product_overdraft</code> or <code>product_withdrawal</code>; a current account has the reverse. The deposit side and the DDA side are already separate structures — separately queryable, separately deployable, separately licensable — while the 23 common fields are stored once. You get the boundary of the two-table model and the integrity of the one-table model at the same time, which is why this is not a compromise between them.
+  </div>
+
+  <div class="section-head"><h2>Why the groups are not all called "product definition"</h2><span>They are — which is exactly why the name has to say something else</span></div>
+
+  <div class="evidence">
+    <h4>The page is the product definition; the groups name its parts</h4>
+    <p>Every field on the screen is part of the product definition, so repeating that phrase on each group would add nothing — it would be like labelling every paragraph of a contract "contract". What a group name has to earn is telling you <strong>which part</strong>, and the current names do that badly:</p>
+    <p><strong>"Account behaviour"</strong> is the worst of them. It is vague, and it collides with "Accounts" as a product type, so it reads as though the other groups are not about accounts. Once the servicing fields move out it contains overdraft parameters and nothing else — so it should say <em>Overdraft</em>. <strong>"Term &amp; tenor rules"</strong> says the same word twice; term and tenor are synonyms. <strong>"Other flags"</strong> is a bin, which is how bins get filled. <strong>"Pay-in, pay-out &amp; eligibility"</strong> names three unrelated things because they happened to be added together.</p>
+    <p><strong>The two questions on this page are the same question.</strong> If each behavioural group becomes its own table, the group name <em>is</em> the table name — and the little <code>com</code> / <code>acc</code> / <code>sav</code> / <code>dep</code> badge stops being developer shorthand and becomes a pointer to where the row actually lives. Naming the groups properly is not cosmetic; it is what makes the screen a readable specification of the schema.</p>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th style="width:26%">Today</th><th style="width:26%">Proposed</th><th>Becomes the table</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Identification</td><td>Product</td><td><code>account_product</code> — identity and lifecycle</td></tr>
+      <tr><td>Interest, accounting &amp; tax</td><td>Interest &amp; accrual</td><td><code>product_interest</code></td></tr>
+      <tr><td>Other flags</td><td>Tax &amp; guarantee <span style="color:#888780">(rounding and non-working day move to Interest &amp; accrual, where they are used)</span></td><td><code>product_tax</code></td></tr>
+      <tr><td>Pay-in, pay-out &amp; eligibility</td><td>Funding · Eligibility <span style="color:#888780">(two groups, because they are two subjects)</span></td><td><code>product_funding</code> · <code>product_eligibility</code></td></tr>
+      <tr><td>Account behaviour</td><td>Overdraft</td><td><code>product_overdraft</code></td></tr>
+      <tr><td>Savings withdrawal rules</td><td>Withdrawals</td><td><code>product_withdrawal</code></td></tr>
+      <tr><td>Term &amp; tenor rules</td><td>Term &amp; maturity</td><td><code>product_term</code></td></tr>
+      <tr><td>Currencies and pricing</td><td>unchanged</td><td><code>product_currency</code> — already a table</td></tr>
+    </tbody>
+  </table>
+
+  <div class="section-head"><h2>Recommendation</h2><span>Not Temenos AA in full — too heavy for this tier — but its keying discipline</span></div>
+
+  <div class="rec">
+    <div class="rec-head">
+      <b>Keep one product. Split the parameter sets, not the product types.</b>
+      <em>Mambu's grouping, with Temenos's key</em>
+    </div>
+    <div class="rec-body">
+      <div class="rec-step"><div class="rec-n">1</div><div class="rec-t"><b>Leave <code>account_product</code> as identity and lifecycle only.</b> Code, name, account type, status, validity dates, customer type, description, joint allowed. Perhaps a dozen columns, none of them nullable by type. This is the record everything else points at, and the record the catalogue lists.</div></div>
+      <div class="rec-step"><div class="rec-n">2</div><div class="rec-t"><b>Move each behavioural group into its own structure</b>, named as Mambu names them: <code>product_interest</code>, <code>product_overdraft</code>, <code>product_overdraft_pricing</code>, <code>product_withdrawal</code>, <code>product_term</code>. A term deposit simply has no overdraft or withdrawal rows — rather than fourteen null columns. Which sets exist for which type becomes data, not a dimmed fieldset.</div></div>
+      <div class="rec-step"><div class="rec-n">3</div><div class="rec-t"><b>Key every one of them the same way: product, currency, effective from.</b> Currency nullable means "all currencies". This is Temenos's <code>PROPERTY-CURRENCY-DATE</code> and it is the single highest-value idea in this comparison, because it makes the four child tables added this week instances of one pattern rather than four special cases — and it makes the fifth free.</div></div>
+      <div class="rec-step"><div class="rec-n">4</div><div class="rec-t"><b>Write the resolver once.</b> "For this product, this currency and this date, give me the row in force." Introductory rates stop being a separate mechanism and become an interest row with a date range. Fee versioning stops being a separate mechanism. The rate history on the account becomes the same shape one level down.</div></div>
+      <div class="rec-step"><div class="rec-n">5</div><div class="rec-t"><b>Keep the screen exactly as it is.</b> The form already groups fields into <code>com</code>, <code>acc</code>, <code>sav</code> and <code>dep</code> and already hides what does not apply. Those groups are the parameter sets, drawn correctly on screen and flattened incorrectly underneath. This is a storage change, not a redesign — which is why it is worth doing before the schema is handed to the Java team rather than after.</div></div>
+    </div>
+  </div>
+
+  <div class="evidence">
+    <h4>What this is not</h4>
+    <p><strong>Not full Arrangement Architecture.</strong> Temenos's four-level hierarchy with proofing, publishing and a product catalogue is right for a vendor serving 3,000 banks across 150 jurisdictions and wrong for an EMI launching four products. Take the keying discipline and the single resolver; leave the product-line and product-group levels and the publication workflow.</p>
+    <p><strong>Not a split of the product table by account type.</strong> That is the one change the market evidence argues against, and it would also break the type conversion that Finacle's CASA difficulties warn about.</p>
+    <p><strong>Not urgent for the mockup to demonstrate.</strong> The screens behave correctly today and a demo cannot see the storage. The reason to decide now is that the mockup is a specification: whatever shape it hands over is the shape that gets built, and this is substantially cheaper to change in a JavaScript seed than in a deployed PostgreSQL schema with accounts on it.</p>
+  </div>
+
+  <div class="sources">
+    <h4>Sources</h4>
+    <a href="https://docs.mambu.com/swagger_files/v2/deposits.json">Mambu Deposits API v2 specification — <code>accountType</code> enum, nested settings objects, <code>ownershipHistory</code>, and the INTEREST / OVERDRAFT / TECHNICAL_OVERDRAFT interest availability types</a> ·
+    <a href="https://docs.mambu.com/api/api-v2/depositproducts/schemas/depositproduct/">Mambu deposit product schema reference</a> ·
+    <a href="https://docs.mambu.com/docs/deposit-products-configuration/">Mambu deposit products configuration guide</a> ·
+    <a href="https://t24hack.blogspot.com/2022/08/tccp-aacore-arrangement-architecture.html">Temenos T24 Arrangement Architecture — product line, product group, product designer, arrangement; property classes and <code>PROPERTY-CURRENCY-DATE</code> property conditions</a> ·
+    Thought Machine, Tuum, 10x and Finacle positioning — <em>Core Banking Providers: Full Competitive Analysis</em> (companion document in this project).
+    <br><br>
+    <em>Field counts measured directly from the Bancatola product form, not estimated. Mambu enum values and nested object names quoted from their published API specification. Temenos Arrangement Architecture detail is from third-party training material rather than Temenos's own documentation, which is not public — the structure is well attested across several such sources but specific table names should be confirmed against a Temenos release note before use in customer-facing material.</em>
+  </div>
+
+</div>
+</body>
+</html>

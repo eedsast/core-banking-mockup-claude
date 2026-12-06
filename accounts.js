@@ -665,7 +665,6 @@ const AP_ENUM = {
   rounding_mode:       [['round_up','Round up — any remainder goes up'],['round_to_nearest','Round to nearest — half goes up']],
   interest_balance_basis:[['daily_closing_balance','Daily closing balance'],['minimum_period_balance','Minimum balance in period']],
   balance_segment:     [['credit','Credit balance'],['overdraft_within_limit','Overdraft within limit'],['overdraft_excess','Overdraft beyond limit']],
-  non_working_day_adjustment:[['no_adjustment','No adjustment'],['next_working_day','Next working day'],['previous_working_day','Previous working day']],
   statement_frequency: [['none','None'],['daily','Daily'],['weekly','Weekly'],['monthly','Monthly'],['quarterly','Quarterly'],['half_yearly','Half-yearly'],['annually','Annually'],['on_demand','On demand']],
   renewal_type:        [['none','None'],['principal_only','Principal only'],['principal_and_interest','Principal and interest'],['manual','Manual instruction']],
   interest_rate_type:  [['fixed','Fixed'],['variable','Variable']],
@@ -734,7 +733,7 @@ function apBuiltInProducts() {
     categoryId:1, initialState:'pending', jointAllowed:true, validFrom:'2026-01-01', validTo:'', status:'active',
     customerTypes:['individual'],
     interestBearing:true, calcMethod:'act_365', calcFreq:'daily', accrualPostFreq:'daily', capFreq:'monthly', interestTiming:'end_of_period',
-    accountingMethod:'accrual', rounding:'round_to_nearest', nwdAdj:'no_adjustment', whtApplicable:false, taxDefId:'', dgsEligible:true,
+    accountingMethod:'accrual', rounding:'round_to_nearest', whtApplicable:false, taxDefId:'', dgsEligible:true,
     acc:{ interestBalanceBasis:'daily_closing_balance', overdraftAllowed:false, debitInterest:false, ibanRequired:true, statementFreq:'monthly', dormancyDays:'730', closureNoticeDays:'30' },
     dep:{ minTerm:'', maxTerm:'', defTerm:'', renewalAllowed:false, renewalType:'none', partialWithdrawal:false, earlyWithdrawal:false, penaltyId:'' },
     audit:{ createdAt:'15.01.2026 09:12', createdBy:'m.horvat', updatedAt:'02.11.2026 14:40', updatedBy:'s.stanic' },
@@ -1301,11 +1300,6 @@ function openAccProductForm(mod, backSection, data) {
           <div class="fee-form-field"><label class="fee-form-label">Rounding mode</label>
             <div class="fee-select-wrap"><select class="fee-form-select" data-k="rounding">${apOpts('rounding_mode', P.rounding)}</select></div></div>
         </div>
-        <div class="fee-form-row">
-          <div class="fee-form-field"><label class="fee-form-label">Non-working day adjustment</label>
-            <div class="fee-select-wrap"><select class="fee-form-select" data-k="nwdAdj">${apOpts('non_working_day_adjustment', P.nwdAdj)}</select></div></div>
-          <div class="fee-form-field"></div>
-        </div>
       </div>
       <div class="fee-form-row" style="margin-top:18px">
         <div class="fee-form-field"><label class="fee-form-label">Withholding tax</label>
@@ -1538,7 +1532,7 @@ function openAccProductForm(mod, backSection, data) {
         <div class="ap-g4" style="margin-bottom:8px">
           <div class="fee-form-field"><label class="fee-form-label">Tier treatment</label>
             <div class="fee-select-wrap"><select class="fee-form-select" data-c="tierTreatment">${apOpts('tier_treatment', C.tierTreatment)}</select></div></div>
-          <div class="ap-hint" style="grid-column:span 3;align-self:end">Whole balance — the matched band's ${isVar?'margin':'rate'} applies to the entire balance. Banded — each slice of the balance earns its own band ${isVar?'margin':'rate'}. Bands must be contiguous, start at 0 and have exactly one open top band${td?' per tenor band':''}.</div>
+          <div class="ap-hint" style="grid-column:span 3;align-self:end">Says how to read the chart, not which band to use. <b>Whole balance</b> — find the band the balance falls into, apply that one ${isVar?'margin':'rate'} to the entire balance. <b>Banded</b> — pay each slice at its own band's ${isVar?'margin':'rate'}. Bands must be contiguous, start at 0 and have exactly one open top band${td?' per tenor band':''}.</div>
         </div>
         <table class="ap-tiers"><thead><tr><th>#</th><th>From amount</th><th>To amount</th>${td?'<th>From day</th><th>To day</th>':''}<th>${isVar?'Margin (%)':'Rate (%)'}</th><th></th></tr></thead>
           <tbody>${tierRows || `<tr><td colspan="${td?7:5}" class="ap-hint" style="padding:8px 6px">No bands yet.</td></tr>`}</tbody></table>

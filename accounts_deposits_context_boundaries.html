@@ -951,13 +951,27 @@
           <td>One rate for the currency, and <b>the only way a current account or a savings product prices</b> now that
             the chart is restricted. <span>Corrected from <i>current · savings</i> to all three:</span> a term
             deposit at a single flat rate with one tenor is an ordinary product, and marking this column
-            current-and-savings left it nowhere to put its rate. A term deposit uses either this or the chart, never both.</td></tr>
+            current-and-savings left it nowhere to put its rate. A product uses either this or the chart, never both.</td></tr>
         <tr>
-          <td><code>rate_chart</code> bands</td><td class="sc">child rows</td><td class="sc">term deposit</td>
-          <td><span>Restricted to term deposits</span>, as agreed, and <b>optional even there</b> — it is the alternative
-            to <code>credit_rate</code>, not a requirement. Bands carry an amount range and a tenor range in <b>days</b>,
-            and must cover the whole span between <code>min_term</code> and <code>max_term</code> or a placement inside
-            the gap will not price.</td>
+          <td><code>has_rate_chart</code> · <code>tier_treatment</code></td><td class="sc">boolean · enum</td>
+          <td class="sc"><span class="new">savings · term deposit</span></td>
+          <td><span class="new">Available to savings as well as term deposits</span>, and <b>optional in both</b> — the
+            chart is the alternative to <code>credit_rate</code>, never an addition to it. A current account prices on
+            one rate per currency and has neither column set.
+            <br><br><code>tier_treatment</code> says <b>how to read the chart, not which band to use</b>:
+            <i>whole_balance</i> finds the band the balance falls into and applies that one rate to the entire balance;
+            <i>banded</i> pays each slice at its own band's rate. On 150,000 across bands 0–100k at 1% and 100k+ at 2%,
+            the first pays 3,000 and the second 2,000 — same bands, a third less money, which is why it is a column and
+            not an inference.</td>
+        </tr>
+        <tr>
+          <td><span class="new">product_currency_interest_tiers</span></td><td class="sc">child rows</td>
+          <td class="sc"><span class="new">savings · term deposit</span></td>
+          <td><span class="new">Named here for the first time.</span> The bands themselves, one row each, hanging off a
+            <code>product_currencies</code> row. Each carries an amount range and, <b>for a term deposit only</b>, a
+            tenor range in <b>days</b>. Bands must be contiguous, start at zero and leave exactly one open top band;
+            a term deposit's must also cover the whole span between <code>min_term</code> and <code>max_term</code>,
+            or a placement inside the gap will not price.</td>
         </tr>
         <tr class="new">
           <td><code>max_overdraft</code></td><td class="sc">decimal, nullable</td><td class="sc">current</td>
@@ -973,15 +987,13 @@
         </tr>
       </tbody>
     </table>
-    <div class="tbl-sub"><b>Interest applies to all three types.</b> What the last change removed from savings was the
-      banded <i>chart</i>, not interest: a savings product is still interest bearing, still has its mechanics in
-      <code>product_interest_settings</code>, still prices through <code>credit_rate</code> per currency, and is still
-      eligible for <code>product_intro_rates</code>. The chart is the only thing now reserved to term deposits, and
-      even there it is optional.</div>
-    <div class="warnbox"><b>One consequence to confirm.</b> Restricting the rate chart to term deposits means a savings product carries a
-      single credit rate per currency. The seeded <code>SA-STD-001</code> currently has three balance bands — 0–10k, 10k–100k and
-      100k+ — which would become one rate. Balance-banded savings are common in the market, so if any planned savings product needs
-      them this restriction has to be revisited before the seed is rewritten; if none does, the simplification is real and worth having.</div>
+    <div class="tbl-sub"><b>Interest applies to all three types</b>, and so now does the chart, to two of them. A
+      savings product is interest bearing, has its mechanics in <code>product_interest_settings</code>, prices through
+      <code>credit_rate</code> or a chart banded by amount, and is eligible for <code>product_intro_rates</code>.
+      <span class="new">The previous revision reserved the chart to term deposits; that is reversed — balance-banded
+      savings are common in the market and the seeded <code>SA-STD-001</code> keeps its three bands. What stays
+      term-deposit-only is the <i>tenor</i> dimension: a savings band is an amount range, a term deposit's is an amount
+      range inside a tenor range.</span> A current account prices on one rate per currency.</div>
 
     <!-- ── G onwards ─────────────────────────────────────────────────── -->
 
@@ -1058,14 +1070,28 @@
       Field groups that do not apply are removed from the form rather than dimmed. Table names follow the plural DBML
       convention, and <code>product_id</code> is the primary key on the three one-per-product settings tables.
       <b>The currency is out of both remaining keys</b> — the overdraft ceiling and its two rates moved to
-      <code>product_currencies</code>, and the interest mechanics are dated only — so a table carries
-      <code>product_currency_</code> in its name exactly when the currency is in its key, with no exception.
-      <code>credit_rate</code> applies to all three types, the chart being the optional alternative for term deposits.
+      <code>product_currencies</code>, and the interest mechanics are dated only.
+      <span class="new">So the rule is that a table carries <code>product_currency_</code> in its name exactly when it
+      is a <b>child of a <code>product_currencies</code> row</b> — which is how the lending module reads it, and which
+      holds without exception. The earlier wording, <i>when the currency is in its key</i>, gives the same table names
+      today but makes <code>product_currencies</code> itself an exception, since the currency is in its key and the
+      prefix is not in its name.</span>
+      <code>credit_rate</code> applies to all three types, with the chart as the optional alternative for savings and
+      term deposits.
     </div>
-    <div class="open-item">
-      <b>To confirm — do any savings products need balance-banded rates?</b>
-      Unchanged and still open. The rate chart is restricted to term deposits, so savings price at one rate per currency,
-      and the seeded <code>SA-STD-001</code> would lose its three bands.
+    <div class="open-item decided">
+      <b>Settled — savings may band their rates by balance.</b>
+      <span class="new">Answered: yes. The chart is available to savings as well as term deposits, banded by amount
+      alone; the tenor dimension stays term-deposit-only. <code>SA-STD-001</code> keeps its three bands. A current
+      account still prices on one rate per currency.</span>
+    </div>
+    <div class="open-item decided">
+      <b>Settled — <code>day_count</code> does not vary by currency within a product.</b>
+      <span class="new">Asked because market convention is currency-specific — GBP money market on Act/365, EUR and
+      USD on Act/360 — and a product needing both could not express it with one value per date. Answered: no product
+      does. <code>product_interest_settings</code> therefore keeps the key <code>(product_id, valid_from)</code> and
+      its name; had the answer been yes it would have become
+      <code>product_currency_interest_settings</code>, keyed by currency as well.</span>
     </div>
     <div class="open-item">
       <b>To confirm — the backdating window, and whether a term deposit gets a rate history.</b>

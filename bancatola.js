@@ -337,7 +337,7 @@ function btSeedProducts() {
     status:'active', customerTypes:['individual'],
     interestBearing:true, calcMethod:'act_365', calcFreq:'daily', accrualPostFreq:'daily',
     capFreq:'monthly', interestTiming:'end_of_period', accountingMethod:'accrual',
-    rounding:'round_to_nearest', nwdAdj:'no_adjustment', whtApplicable:false, taxDefId:'', dgsEligible:true,
+    rounding:'round_to_nearest', whtApplicable:false, taxDefId:'', dgsEligible:true,
     interestPayoutTarget:'capitalise', multiPayin:true, multiPayout:true, minAge:'', maxAge:'',
     safeguarded:false,
     acc:{ interestBalanceBasis:'daily_closing_balance', overdraftAllowed:false, debitInterest:false,
@@ -4064,8 +4064,6 @@ const AP_ENUM = {
   timing:       [['end_of_period','End of period'],['beginning_of_period','Beginning of period']],
   accounting:   [['accrual','Accrual'],['cash','Cash']],
   rounding:     [['round_up','Round up'],['round_to_nearest','Round to nearest']],
-  nwdAdj:       [['no_adjustment','No adjustment'],['next_working_day','Next working day'],
-                 ['previous_working_day','Previous working day']],
   basis:        [['','Not applicable'],['daily_closing_balance','Daily closing balance'],
                  ['minimum_period_balance','Minimum balance in period']],
   stmtFreq:     [['none','None'],['monthly','Monthly'],['quarterly','Quarterly'],
@@ -4111,7 +4109,7 @@ function btBlankProduct() {
     customerTypes:['individual'],
     interestBearing:false, calcMethod:'act_365', calcFreq:'daily', accrualPostFreq:'daily',
     capFreq:'', interestTiming:'end_of_period', accountingMethod:'accrual',
-    rounding:'round_to_nearest', nwdAdj:'no_adjustment', whtApplicable:false, taxDefId:'',
+    rounding:'round_to_nearest', whtApplicable:false, taxDefId:'',
     dgsEligible:true, safeguarded:false, interestPayoutTarget:'capitalise',
     multiPayin:true, multiPayout:true, minAge:'', maxAge:'',
     acc:{ interestBalanceBasis:'daily_closing_balance', overdraftAllowed:false, debitInterest:false,
@@ -4354,7 +4352,7 @@ function btViewProductForm() {
 
   /* ── 3. the behaviour groups ───────────────────────────────────────── */
   h += '<div class="bt-card"><div class="bt-cb">' +
-    apGroup('int', 'product_interest_settings', 'Interest & accrual',
+    apGroup('int', 'product_interest_settings', 'Interest calculation and accruals',
             'every account type · dated, not per currency', false,
       apChk('', 'interestBearing', d.interestBearing, 'Interest bearing', '', 'interest-bearing') +
       (d.interestBearing
@@ -4559,19 +4557,24 @@ function btCurrencyEditor(c, i, d) {
         apTxt(px, 'maxDepositPerPeriod', c.maxDepositPerPeriod, { help:'max-deposit-period', label:'Maximum deposit per period',
           type:'number', hint:'Measured over the product’s withdrawal / deposit period.' })
       : '') +
-    /* The rate chart is reserved to term deposits: a current account and a
-       savings product carry one credit rate per currency. */
-    (isTD
+    /* Savings and term deposits may band their credit rate by balance; a
+       savings chart bands by amount alone, a term deposit's by amount and by
+       tenor in days. A current account carries one rate per currency. */
+    (isTD || isSavCcy
       ? apChk(px, 'hasChart', c.hasChart, 'Use a rate chart',
-          'Off: one fixed credit rate. On: rates banded by amount and by tenor in days.', 'rate-chart')
+          'Off: one fixed credit rate. On: rates banded by amount'
+          + (isTD ? ', and by tenor in days.' : '.'), 'rate-chart')
       : '');
 
-  if (isTD && c.hasChart) {
+  if ((isTD || isSavCcy) && c.hasChart) {
     h += apSel(px, 'tierTreatment', c.tierTreatment, AP_ENUM.tierTreat, { help:'rate-chart', label:'Tier treatment',
-      hint:'Whole balance: one rate on everything. Banded: each slice at its own rate.' });
+      hint:'Says how to read the chart, not which band to use. '
+         + '<b>Whole balance</b> \u2014 find the band the balance falls into, apply that one rate to the '
+         + 'entire balance. <b>Banded</b> \u2014 pay each slice at its own band\u2019s rate.' });
   } else {
     h += apTxt(px, 'creditRate', c.creditRate, { label:'Credit interest rate (%)', type:'number',
-      hint:'Applies to all three account types. A term deposit uses this or a chart, never both.' });
+      hint:'Applies to all three account types. Where a chart is available the product uses this '
+         + 'or the chart, never both.' });
   }
 
   /* The overdraft ceiling and its two rates, moved here from the overdraft
@@ -4594,7 +4597,7 @@ function btCurrencyEditor(c, i, d) {
   }
   h += '</div>';
 
-  if (isTD && c.hasChart) {
+  if ((isTD || isSavCcy) && c.hasChart) {
     h += '<div class="bt-sub">Rate chart<em>' + (c.tiers || []).length + ' bands</em>' +
       '<button class="bt-btn sm" data-bt-act="ptier-add" style="float:right">+ Add band</button></div>';
     if (!(c.tiers || []).length) {
@@ -4650,12 +4653,13 @@ function btValidateProduct(d) {
     const ccy = String(c.currency).trim();
     if (!/^[A-Za-z]{3}$/.test(ccy))
       return 'Each currency needs a three-letter code.';
-    if (!isTDv && c.hasChart)
-      return 'The rate chart is reserved to term deposits. ' + ccy + ' must carry a single credit rate.';
-    if (isTDv && c.hasChart && !(c.tiers || []).length)
+    if (d.accountType === 'current' && c.hasChart)
+      return 'A current account cannot use a rate chart. ' + ccy + ' must carry a single credit rate.';
+    if (c.hasChart && !(c.tiers || []).length)
       return ccy + ' uses a rate chart but has no bands.';
     if (d.interestBearing && !c.hasChart && (c.creditRate === '' || c.creditRate == null))
-      return ccy + ' needs a credit interest rate' + (isTDv ? ', or a rate chart.' : '.');
+      return ccy + ' needs a credit interest rate'
+           + (d.accountType === 'current' ? '.' : ', or a rate chart.');
     if (d.acc.overdraftAllowed && !c.maxOverdraft)
       return 'Set the overdraft ceiling on ' + ccy + ', or turn Overdraft allowed off. '
            + 'The ceiling is an amount, so it is held per currency.';
@@ -4694,7 +4698,7 @@ function btSaveProduct() {
     if (d.safeguarded || !d.acc.overdraftAllowed) c.maxOverdraft = '';
     if (!d.acc.debitInterest || d.safeguarded) { c.debitRate = ''; c.excessRate = ''; }
     else if (!d.acc.overdraftAllowed) c.debitRate = '';
-    if (d.accountType !== 'term_deposit') { c.hasChart = false; c.tiers = []; }
+    if (d.accountType === 'current') { c.hasChart = false; c.tiers = []; }
     c.maxBalance = ''; c.defDeposit = ''; c.defTerm = '';
   });
 
