@@ -731,7 +731,7 @@ function apBuiltInProducts() {
     validFrom:'2026-01-01', validTo:'', status:'active', fees:[]
   }, o);
   const base = (o) => Object.assign({
-    categoryId:1, initialState:'pending', jointAllowed:true, validFrom:'2026-01-01', validTo:'', status:'active', description:'',
+    categoryId:1, initialState:'pending', jointAllowed:true, validFrom:'2026-01-01', validTo:'', status:'active',
     customerTypes:['individual'],
     interestBearing:true, calcMethod:'act_365', calcFreq:'daily', accrualPostFreq:'daily', capFreq:'monthly', interestTiming:'end_of_period',
     accountingMethod:'accrual', rounding:'round_to_nearest', nwdAdj:'no_adjustment', whtApplicable:false, taxDefId:'', dgsEligible:true,
@@ -1268,10 +1268,6 @@ function openAccProductForm(mod, backSection, data) {
         <div class="fee-form-field"><label class="fee-form-label">Allowed customer types</label>
           <div class="ap-checks">${AP_ENUM.customer_type.map(([v,l]) => `<label><input type="checkbox" data-ct="${v}" ${P.customerTypes.includes(v)?'checked':''}/>${l}</label>`).join('')}
             <label style="margin-left:auto"><input type="checkbox" data-k="jointAllowed" data-bool="1" ${ck(P.jointAllowed)}/>Joint accounts allowed</label></div></div>
-      </div>
-      <div class="fee-form-row full">
-        <div class="fee-form-field"><label class="fee-form-label">Description</label>
-          <textarea class="fee-form-input" data-k="description" rows="2" style="resize:vertical" placeholder="Shown to staff in product selection">${apEsc(P.description)}</textarea></div>
       </div>
     </div>
 

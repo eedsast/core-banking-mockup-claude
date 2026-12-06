@@ -334,7 +334,7 @@ function btSeedProducts() {
   }, o);
   const base = o => Object.assign({
     categoryId:1, initialState:'pending', jointAllowed:true, validFrom:'2026-01-01', validTo:'',
-    status:'active', description:'', customerTypes:['individual'],
+    status:'active', customerTypes:['individual'],
     interestBearing:true, calcMethod:'act_365', calcFreq:'daily', accrualPostFreq:'daily',
     capFreq:'monthly', interestTiming:'end_of_period', accountingMethod:'accrual',
     rounding:'round_to_nearest', nwdAdj:'no_adjustment', whtApplicable:false, taxDefId:'', dgsEligible:true,
@@ -4107,7 +4107,7 @@ function btFeeOptions() {
 
 function btBlankProduct() {
   return { id:null, code:'', name:'', accountType:'current', categoryId:1, initialState:'pending',
-    jointAllowed:true, validFrom:btToday(), validTo:'', status:'active', description:'',
+    jointAllowed:true, validFrom:btToday(), validTo:'', status:'active',
     customerTypes:['individual'],
     interestBearing:false, calcMethod:'act_365', calcFreq:'daily', accrualPostFreq:'daily',
     capFreq:'', interestTiming:'end_of_period', accountingMethod:'accrual',
@@ -4283,7 +4283,6 @@ function btViewProductForm() {
       apTxt('', 'code', d.code, { label:'Product code', placeholder:'CA-STD-002' }) +
       apTxt('', 'name', d.name, { label:'Product name', placeholder:'Standard Current Account' }) +
       apSel('', 'status', d.status, AP_ENUM.status, { label:'Status' }) +
-      apSel('', 'initialState', d.initialState, AP_ENUM.initialState, { label:'Accounts open in' }) +
       apTxt('', 'validFrom', d.validFrom, { label:'Valid from', type:'date' }) +
       apTxt('', 'validTo', d.validTo, { label:'Valid to', type:'date' }) +
       /* One value, picked by radio. A product for individuals is a different
@@ -4296,8 +4295,6 @@ function btViewProductForm() {
           ((d.customerTypes || [])[0] === t[0] ? ' checked' : '') +
           ' style="width:auto;height:auto"> ' + t[1] + '</label>').join('') +
         '</div></div>' +
-      apSel('acc', 'statementFreq', d.acc.statementFreq, AP_ENUM.stmtFreq,
-        { help:'statement-frequency', label:'Statement frequency' }) +
       apTxt('', 'minAge', d.minAge, { help:'holder-age', label:'Minimum holder age', type:'number',
         hint:'Checked at opening. Empty means no bound.' }) +
       apTxt('', 'maxAge', d.maxAge, { help:'holder-age', label:'Maximum holder age', type:'number',
@@ -4306,6 +4303,14 @@ function btViewProductForm() {
       apChk('acc', 'ibanRequired', d.acc.ibanRequired, 'IBAN required',
         'An identity question, not a behavioural one — which is why it sits here rather than with '
         + 'the account rules. A term deposit deliberately has none.', 'iban-required') +
+      apSel('acc', 'statementFreq', d.acc.statementFreq, AP_ENUM.stmtFreq,
+        { help:'statement-frequency', label:'Statement frequency' }) +
+      apSel('', 'initialState', d.initialState, AP_ENUM.initialState, { label:'Accounts open in' })) +
+
+    /* Still product columns, so the badge still says products. A second group
+       rather than a longer first one: what is above identifies the product and
+       who may hold it, what is below is how it then behaves. */
+    apGroup('com', 'products', 'Other parameters', 'every account type', false,
       apChk('', 'multiPayin', d.multiPayin, 'Multiple pay-in allowed',
         'Off means a single funding event and nothing after it — a fixed placement, or a one-shot bonus saver.',
         'multiple-payin') +
@@ -4332,15 +4337,11 @@ function btViewProductForm() {
         : apChk('', 'dgsEligible', d.dgsEligible, 'Deposit guarantee eligible',
             'Balances count towards the deposit guarantee scheme. Valid for all three account types.',
             'deposit-guarantee')) +
-      '<div class="bt-f wide"><label>Description</label>' +
-        '<input type="text" data-bt-pf2="" data-k="description" value="' + btEsc(d.description) +
-        '" placeholder="What this product is for"></div>' +
-      /* Last in the group, and only for a current account: a savings balance
-         is governed by its notice terms and a term deposit runs to maturity
-         rather than lying idle. The column stays on products. */
+      /* Current accounts only: a savings balance is governed by its notice
+         terms, and a term deposit runs to maturity rather than lying idle. */
       (isCur
         ? apTxt('acc', 'dormancyDays', d.acc.dormancyDays, { help:'dormancy',
-            label:'Dormancy after (days)', type:'number', 
+            label:'Dormancy after (days)', type:'number',
             hint:'Days without a customer-initiated movement before the account is marked dormant.' })
         : '')) +
     '</div><div class="bt-err" id="bt-prod-err"></div></div>';
