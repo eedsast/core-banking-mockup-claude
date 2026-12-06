@@ -1,0 +1,1902 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>Accounts &amp; Deposits Boundary</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one scrolling reference column — zoned service card, then
+   ownership, enum and field tables. Dense, monospace-led, no hero. */
+:root {
+    --c00: #f5f4ef;
+    --c01: #2c2c2a;
+    --c02: #1a1a18;
+    --c03: #888780;
+    --c04: #0c447c;
+    --c05: #4a3f8f;
+    --c06: #854f0b;
+    --c07: #7a2e18;
+    --c08: #0f6b4f;
+    --c09: #8a4b6d;
+    --c10: #e6f1fb;
+    --c11: #378add;
+    --c12: #ffffff;
+    --c13: #d3d1c7;
+    --c14: #1d9e75;
+    --c15: #ba7517;
+    --c16: #7f77dd;
+    --c17: #993c1d;
+    --c18: #26215c;
+    --c19: #fafaf8;
+    --c20: #5f5e5a;
+    --c21: #f4f3ef;
+    --c22: #e6e3da;
+    --c23: #3f3a7a;
+    --c24: #eeedfe;
+    --c25: #e1f5ee;
+    --c26: #085041;
+    --c27: #faeeda;
+    --c28: #633806;
+    --c29: #faece7;
+    --c30: #f1efe8;
+    --c31: #444441;
+    --c32: #b4b2a9;
+    --c33: #f4f3fc;
+    --c34: #e3e1f5;
+    --c35: #ece9e0;
+    --c36: #a8a69c;
+    --c37: #f2f0e9;
+    --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --c00: #1e1f21;
+      --c01: #e4e5e7;
+      --c02: #e4e5e7;
+      --c03: #8f9499;
+      --c04: #94bde6;
+      --c05: #aba4d5;
+      --c06: #e6c194;
+      --c07: #e6a694;
+      --c08: #94e6cd;
+      --c09: #cfaabe;
+      --c10: #24313d;
+      --c11: #76a8db;
+      --c12: #242629;
+      --c13: #3c3f44;
+      --c14: #94e6cc;
+      --c15: #e6c394;
+      --c16: #837cd5;
+      --c17: #e6a894;
+      --c18: #a49fda;
+      --c19: #212325;
+      --c20: #b9bcc0;
+      --c21: #1d1f21;
+      --c22: #3c3f44;
+      --c23: #aaa6d3;
+      --c24: #25243d;
+      --c25: #243d34;
+      --c26: #94e6d5;
+      --c27: #3d3424;
+      --c28: #e6c094;
+      --c29: #3d2a24;
+      --c30: #1b1d1e;
+      --c31: #b9bcc0;
+      --c32: #8f9499;
+      --c33: #202225;
+      --c34: #27243d;
+      --c35: #18191b;
+      --c36: #8f9499;
+      --c37: #1b1d1f;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --c00: #1e1f21;
+    --c01: #e4e5e7;
+    --c02: #e4e5e7;
+    --c03: #8f9499;
+    --c04: #94bde6;
+    --c05: #aba4d5;
+    --c06: #e6c194;
+    --c07: #e6a694;
+    --c08: #94e6cd;
+    --c09: #cfaabe;
+    --c10: #24313d;
+    --c11: #76a8db;
+    --c12: #242629;
+    --c13: #3c3f44;
+    --c14: #94e6cc;
+    --c15: #e6c394;
+    --c16: #837cd5;
+    --c17: #e6a894;
+    --c18: #a49fda;
+    --c19: #212325;
+    --c20: #b9bcc0;
+    --c21: #1d1f21;
+    --c22: #3c3f44;
+    --c23: #aaa6d3;
+    --c24: #25243d;
+    --c25: #243d34;
+    --c26: #94e6d5;
+    --c27: #3d3424;
+    --c28: #e6c094;
+    --c29: #3d2a24;
+    --c30: #1b1d1e;
+    --c31: #b9bcc0;
+    --c32: #8f9499;
+    --c33: #202225;
+    --c34: #27243d;
+    --c35: #18191b;
+    --c36: #8f9499;
+    --c37: #1b1d1f;
+    color-scheme: dark;
+  }
+  body {
+    font-family: var(--font-body);
+    background: var(--c00);
+    color: var(--c01);
+    margin: 0;
+    padding-block: 40px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, .svc-title, .ddl-title, .owner-title, .enum-title, .zone-title,
+  .outside-title, .dt-name { font-family: var(--font-display); }
+  .mono, code, .tv, .tv-e, .ev, .tn, .c1, .c2, .legend-key, .legend-sw,
+  .out-tbl, .dt-name, .l-tables { font-family: var(--font-mono); }
+  table { font-variant-numeric: tabular-nums; }
+  .tw { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tw > table { min-width: 560px; }
+  .dtbl { min-width: 0; }
+  a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--c01); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  h1 { font-size: 19px; font-weight: 500; text-align: center; color: var(--c02); margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: var(--c03); text-align: center; margin-bottom: 24px; }
+  .container { max-width: 1160px; margin: 0 auto; }
+
+  /* ── service ownership colours ── */
+  .sv-a { color: var(--c04); }  /* Accounts & Deposits */
+  .sv-l { color: var(--c05); }  /* Loans               */
+  .sv-s { color: var(--c06); }  /* Shared Services     */
+  .sv-g { color: var(--c07); }  /* Accounting / GL     */
+  .sv-i { color: var(--c08); }  /* IAM                 */
+  .sv-c { color: var(--c09); }  /* Customer            */
+
+  .svc-card {
+    background: var(--c10); border: 1px solid var(--c11); border-radius: 14px;
+    padding: 22px; display: flex; flex-direction: column; gap: 13px; margin-bottom: 22px;
+  }
+  .svc-title { font-size: 16px; font-weight: 500; color: var(--c04); margin-bottom: 3px; }
+  .svc-sub { font-size: 11.5px; color: var(--c11); }
+
+  .zone { background: var(--c12); border-radius: 10px; padding: 14px 16px; border: 0.5px solid var(--c13); }
+  .zone-online { border-left: 3px solid var(--c14); }
+  .zone-batch  { border-left: 3px solid var(--c15); }
+  .zone-setup  { border-left: 3px solid var(--c16); }
+  .zone-gl     { border-left: 3px solid var(--c17); }
+  .zone-title {
+    font-size: 11px; font-weight: 500; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--c03); margin-bottom: 3px;
+  }
+  .zone-setup .zone-title { color: var(--c18); }
+  .zone-online .zone-title { color: var(--c08); }
+  .zone-batch .zone-title { color: var(--c06); }
+  .zone-gl .zone-title { color: var(--c07); }
+  .zone-note { font-size: 10.5px; color: var(--c03); line-height: 1.5; margin-bottom: 10px; }
+
+  .items { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .item {
+    font-size: 12px; color: var(--c01); padding: 7px 10px;
+    background: var(--c19); border-radius: 5px; line-height: 1.45;
+  }
+  .item strong { font-weight: 500; display: block; margin-bottom: 1px; }
+  .item > span { font-size: 11px; color: var(--c20); }
+  .item-mvp { background: var(--c21); opacity: 0.72; }
+
+  .tbls {
+    margin-top: 6px; padding-top: 5px; border-top: 0.5px solid var(--c22);
+    font-family: var(--font-mono); font-size: 9.5px; line-height: 1.8;
+  }
+  .tline { display: flex; gap: 6px; align-items: baseline; }
+  .tk { flex-shrink: 0; width: 11px; font-weight: 600; font-size: 9px; }
+  .tk-w { color: var(--c17); } .tk-r { color: var(--c11); } .tk-e { color: var(--c16); }
+  .tv { color: var(--c20); word-break: break-word; }
+  .tv-e { color: var(--c23); word-break: break-word; }
+
+  .scope {
+    display: inline-block; font-size: 9px; padding: 0.5px 6px; border-radius: 20px;
+    font-weight: 500; margin-left: 5px; vertical-align: middle; letter-spacing: 0.02em;
+  }
+  .s-acc    { background: var(--c10); color: var(--c04); border: 0.5px solid var(--c11); }
+  .s-dep    { background: var(--c24); color: var(--c18); border: 0.5px solid var(--c16); }
+  .s-merged { background: var(--c25); color: var(--c26); border: 0.5px solid var(--c14); }
+  .s-shared { background: var(--c27); color: var(--c28); border: 0.5px solid var(--c15); }
+  .nomvp {
+    display: inline-block; font-size: 9px; padding: 0.5px 6px; border-radius: 20px;
+    font-weight: 500; margin-left: 5px; vertical-align: middle;
+    background: var(--c29); color: var(--c07); border: 0.5px solid var(--c17);
+  }
+  .trig {
+    display: inline-block; font-size: 9px; padding: 0.5px 6px; border-radius: 20px;
+    font-weight: 500; margin-left: 4px; vertical-align: middle;
+    background: var(--c30); color: var(--c31); border: 0.5px solid var(--c32);
+  }
+
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 16px;
+    background: var(--c12); border: 1px solid var(--c13); border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 10px; font-size: 11px; color: var(--c20); align-items: center;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-key, .legend-sw { font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; }
+
+  /* ── naming conventions ── */
+  .conv {
+    background: var(--c24); border: 1px solid var(--c16); border-radius: 12px;
+    padding: 17px 20px; margin-bottom: 14px;
+  }
+  .conv-title {
+    font-size: 12.5px; font-weight: 500; color: var(--c18);
+    text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;
+  }
+  .conv-sub { font-size: 11.5px; color: var(--c23); line-height: 1.65; margin-bottom: 12px; }
+  .ctbl { width: 100%; border-collapse: collapse; font-size: 11.5px; background: var(--c12); border-radius: 8px; overflow: hidden; }
+  .ctbl th {
+    padding: 7px 10px; text-align: left; font-weight: 500; font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.05em; background: var(--c33); color: var(--c23);
+    border-bottom: 1px solid var(--c34);
+  }
+  .ctbl td { padding: 7px 10px; border-bottom: 0.5px solid var(--c35); vertical-align: top; line-height: 1.55; }
+  .ctbl tr:last-child td { border-bottom: none; }
+  .mono { font-family: var(--font-mono); font-size: 10.5px; }
+  .was { color: var(--c36); text-decoration: line-through; }
+  .now { color: var(--c04); font-weight: 500; }
+
+  .ambient {
+    background: var(--c30); border: 1px solid var(--c32); border-radius: 10px;
+    padding: 11px 16px; margin-bottom: 22px; font-size: 11px; color: var(--c20); line-height: 1.7;
+  }
+  .ambient strong { color: var(--c31); font-weight: 500; }
+  .ambient code {
+    font-family: var(--font-mono); font-size: 10px;
+    background: var(--c12); padding: 1px 5px; border-radius: 3px; border: 0.5px solid var(--c13);
+  }
+
+  /* ── platform ownership map ── */
+  .owner { background: var(--c12); border: 1px solid var(--c13); border-radius: 12px; padding: 18px 20px; margin-bottom: 22px; }
+  .owner-title {
+    font-size: 12.5px; font-weight: 500; color: var(--c02);
+    text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;
+  }
+  .owner-sub { font-size: 11.5px; color: var(--c20); line-height: 1.65; margin-bottom: 13px; }
+  .otbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .otbl th {
+    padding: 8px 10px; text-align: left; font-weight: 500; font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.05em; background: var(--c30); color: var(--c31);
+    border-bottom: 1px solid var(--c35);
+  }
+  .otbl td { padding: 7px 10px; border-bottom: 0.5px solid var(--c35); vertical-align: top; line-height: 1.6; }
+  .otbl tr:last-child td { border-bottom: none; }
+  .otbl .grp td {
+    background: var(--c02); color: var(--c30); font-weight: 500; font-size: 10.5px;
+    text-transform: uppercase; letter-spacing: 0.05em; padding: 6px 10px;
+  }
+  .otbl td.tn { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; }
+  .mv {
+    display: inline-block; font-size: 9px; padding: 1px 7px; border-radius: 20px; font-weight: 500;
+    background: var(--c29); color: var(--c07); border: 0.5px solid var(--c17); white-space: nowrap;
+  }
+  .stay {
+    display: inline-block; font-size: 9px; padding: 1px 7px; border-radius: 20px; font-weight: 500;
+    background: var(--c25); color: var(--c26); border: 0.5px solid var(--c14); white-space: nowrap;
+  }
+  .newt {
+    display: inline-block; font-size: 9px; padding: 1px 7px; border-radius: 20px; font-weight: 500;
+    background: var(--c10); color: var(--c04); border: 0.5px solid var(--c11); white-space: nowrap;
+  }
+
+  /* ── gaps ── */
+  .gaps { background: var(--c29); border: 1px solid var(--c17); border-radius: 12px; padding: 17px 20px; margin-bottom: 22px; }
+  .gaps-title { font-size: 12.5px; font-weight: 500; color: var(--c07); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+  .gaps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .gap-card { background: var(--c12); border: 0.5px solid var(--c17); border-radius: 8px; padding: 10px 13px; }
+  .gap-name { font-size: 12px; font-weight: 500; color: var(--c07); margin-bottom: 3px; }
+  .gap-desc { font-size: 11px; color: var(--c20); line-height: 1.55; }
+
+  /* ── enum reference ── */
+  .enums { background: var(--c12); border: 1px solid var(--c13); border-radius: 12px; padding: 18px 20px; }
+  .enum-title { font-size: 12.5px; font-weight: 500; color: var(--c02); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .enum-note { font-size: 11.5px; color: var(--c20); line-height: 1.7; margin-bottom: 13px; }
+  .enum-note strong { color: var(--c31); font-weight: 500; }
+  .etbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .etbl th {
+    padding: 8px 10px; text-align: left; font-weight: 500; font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.05em; background: var(--c30); color: var(--c31);
+    border-bottom: 1px solid var(--c35);
+  }
+  .etbl td { padding: 7px 10px; border-bottom: 0.5px solid var(--c35); vertical-align: top; line-height: 1.6; }
+  .etbl tr:last-child td { border-bottom: none; }
+  .etbl tr:nth-child(even) td { background: var(--c19); }
+  .etbl td:first-child { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; color: var(--c02); }
+  .eb { display: inline-block; font-size: 9px; padding: 1px 7px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
+  .eb.e-plat { background: var(--c10); color: var(--c04); border: 0.5px solid var(--c11); }
+  .eb.e-own  { background: var(--c25); color: var(--c26); border: 0.5px solid var(--c14); }
+  .ev { font-family: var(--font-mono); font-size: 10.5px; color: var(--c23); }
+  .egrey { color: var(--c03); font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 11px; }
+  .enum-foot { margin-top: 14px; padding-top: 12px; border-top: 0.5px solid var(--c35); font-size: 11.5px; color: var(--c20); line-height: 1.7; }
+  .enum-foot strong { color: var(--c31); font-weight: 500; }
+
+
+  /* ── tables with fields ── */
+  .ddl { background:var(--c12); border:1px solid var(--c13); border-radius:12px; padding:18px 20px; margin-top:22px; }
+  .ddl-title { font-size:12.5px; font-weight:500; color:var(--c02); text-transform:uppercase; letter-spacing:.05em; margin-bottom:8px; }
+  .ddl-note { font-size:11.5px; color:var(--c20); line-height:1.7; margin-bottom:16px; }
+  .ddl-mod {
+    font-size:10.5px; font-weight:500; text-transform:uppercase; letter-spacing:.06em;
+    border:1px solid; border-radius:6px; padding:5px 11px; margin:16px 0 9px; display:inline-block;
+  }
+  .dt { border-left:3px solid; background:var(--c19); border-radius:0 8px 8px 0; padding:11px 14px; margin-bottom:9px; }
+  .dt-name { font-family:var(--font-mono); font-size:12.5px; font-weight:600; margin-bottom:3px; }
+  .dt-flag { font-family:-apple-system,sans-serif; font-size:9px; font-weight:500; color:var(--c03);
+             background:var(--c12); border:0.5px solid var(--c13); border-radius:20px; padding:1px 7px; margin-left:6px; vertical-align:middle; }
+  .dt-purpose { font-size:11.5px; color:var(--c20); line-height:1.6; margin-bottom:8px; }
+  .dtbl { width:100%; border-collapse:collapse; background:var(--c12); border:0.5px solid var(--c35); border-radius:5px; overflow:hidden; }
+  .dtbl tr.gh td { background:var(--c27); font-family:-apple-system,sans-serif; font-size:9px; font-weight:600;
+                   letter-spacing:0.07em; text-transform:uppercase; color:var(--c28); padding:5px 9px; }
+  .dtbl tr.gh td .gh-n { font-weight:400; letter-spacing:0; text-transform:none; color:var(--c03); margin-left:6px; }
+  .fg { display:inline-block; font-family:-apple-system,sans-serif; font-size:8.5px; font-weight:600; letter-spacing:0.05em;
+        padding:1px 4px; border-radius:3px; vertical-align:1px; margin-right:5px; }
+  .fg-c { background:var(--c13); color:var(--c01); }
+  .fg-a { background:var(--c10); color:var(--c04); }
+  .fg-d { background:var(--c27); color:var(--c15); }
+  .dtbl td { padding:4px 9px; border-bottom:0.5px solid var(--c37); vertical-align:top; line-height:1.5; }
+  .dtbl tr:last-child td { border-bottom:none; }
+  .dtbl .c1 { font-family:var(--font-mono); font-size:10.5px; color:var(--c02); width:34%; }
+  .dtbl .c2 { font-family:var(--font-mono); font-size:10.5px; color:var(--c23); width:22%; }
+  .dtbl .c3 { font-size:11px; color:var(--c20); }
+  .dt-meta { font-size:10.5px; color:var(--c20); line-height:1.65; margin-top:7px; }
+  .dt-lbl { font-size:9px; font-weight:500; text-transform:uppercase; letter-spacing:.05em; color:var(--c03);
+            border:0.5px solid var(--c13); border-radius:20px; padding:1px 7px; margin-right:6px; background:var(--c12); }
+
+  @media (max-width: 880px) {
+    .items, .gaps-grid { grid-template-columns: 1fr; }
+  }
+  /* At phone width the wide reference tables scroll inside their own card
+     rather than pushing the page sideways. */
+  @media (max-width: 760px) {
+    .owner, .enums, .dt, .conv, .gaps { overflow-x: auto; }
+    .otbl, .etbl, .ctbl, .dtbl { min-width: 560px; }
+  }
+
+</style>
+
+<div class="container">
+
+  <h1>Accounts &amp; Deposits — Merged Context Boundary</h1>
+  <p class="subtitle">One service · Current · Savings · Overdraft · Term deposits · aligned to Loan-module naming conventions</p>
+
+  <div class="ambient" style="margin-bottom:22px">
+    <strong>Revision — the parameter-set model.</strong>
+    One <code>products</code> table with three field groups becomes one <code>products</code> table plus four
+    behavioural settings tables. The rule: <strong>a parameter set earns its own table when it is scoped to one
+    account type, or varies by currency or date.</strong> What is left on <code>products</code> is true of all three
+    types, so no column is NULL because of the account type — the single deliberate exception,
+    <code>dormancy_period_in_days</code>, is marked where it sits.
+    <br><br>
+    A table carries the <code>product_currency_</code> prefix exactly when it is a <strong>child of a
+    <code>product_currencies</code> row</strong>. The currency is in neither remaining settings key: the overdraft
+    ceiling and its two rates moved to <code>product_currencies</code> with every other amount, and the interest
+    mechanics vary by date alone — <code>day_count_convention</code> was the one candidate for varying by currency and
+    was confirmed uniform within a product.
+    <br><br>
+    What is new or moved is marked <span class="now">blue</span>; what was deleted is simply gone.
+    Also in this revision —
+    <code>safeguarded</code> added, <code>customer_type</code> reduced to one value and the
+    <code>product_customer_types</code> junction retired with it, the rate chart extended to savings,
+    <code>non_working_day_adjustment</code> deleted with its enum, and <code>description</code>,
+    <code>closure_notice_in_days</code>, <code>term_based</code>, <code>default_term_in_days</code> and
+    <code>default_deposit_amount</code> all deleted.
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="scope s-merged" style="margin-left:0">merged</span> both Accounts and Deposits</div>
+    <div class="legend-item"><span class="scope s-acc" style="margin-left:0">Accounts</span> current / savings / overdraft</div>
+    <div class="legend-item"><span class="scope s-dep" style="margin-left:0">Deposits</span> term deposits</div>
+    <div class="legend-item"><span class="scope s-shared" style="margin-left:0">shared</span> from Shared Services / Admin</div>
+    <div class="legend-item"><span class="nomvp" style="margin-left:0">not in MVP</span> deferred</div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="legend-key tk-w">W</span> writes</div>
+    <div class="legend-item"><span class="legend-key tk-r">R</span> reads</div>
+    <div class="legend-item"><span class="legend-key tk-e">E</span> enums used</div>
+    <div class="legend-item" style="margin-left:8px">Owned by:</div>
+    <div class="legend-item"><span class="legend-sw sv-a">Accounts&amp;Deposits</span></div>
+    <div class="legend-item"><span class="legend-sw sv-l">Loans</span></div>
+    <div class="legend-item"><span class="legend-sw sv-s">Shared</span></div>
+    <div class="legend-item"><span class="legend-sw sv-g">Accounting</span></div>
+    <div class="legend-item"><span class="legend-sw sv-i">IAM</span></div>
+    <div class="legend-item"><span class="legend-sw sv-c">Customer</span></div>
+  </div>
+
+  <div class="svc-card">
+    <div>
+      <div class="svc-title">Accounts &amp; Deposits Service</div>
+      <div class="svc-sub">One bounded context · product-configured, not product-split</div>
+    </div>
+
+    <!-- SETUP -->
+    <div class="zone zone-setup">
+      <div class="zone-title">Setup &amp; definition</div>
+      <div class="zone-note">Configuration — changed by product, treasury and operations staff, read by everything else. Items marked shared are owned by Shared Services / Admin and consumed here, not maintained here.</div>
+      <div class="items">
+
+        <div class="item">
+          <strong>Product definition<span class="scope s-merged">merged</span></strong>
+          <span>One catalog: current, savings, overdraft, term deposit. Type is a configuration value, not a separate product family</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">products · product_categories · product_interest_settings · product_overdraft_settings · product_withdrawal_settings · product_deposit_term_settings</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">account_type · customer_type · initial_account_state · accounting_method · rounding_mode · day_count_convention · frequency · interest_timing · statement_frequency</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Currency configuration<span class="scope s-shared">shared</span></strong>
+          <span>Enabled currencies, minor units, rounding sourced from Shared Services; per-currency product assignment held here</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">product_currencies</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-s">currency_definitions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">rounding_mode</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Interest configuration<span class="scope s-shared">shared</span></strong>
+          <span>Reference rates, index fixings and board rates sourced from Shared Services; product-level assignment and rate chart held here</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">product_interest_settings · product_currencies · product_currency_interest_tiers</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-s">interest_rate_definitions · interest_rate_versions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">interest_rate_type · tier_treatment · day_count_convention · frequency · interest_timing</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Fee structure<span class="scope s-shared">shared</span></strong>
+          <span>Fee catalog and pricing versions sourced from Shared Services; product-to-fee mapping held here</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">product_currency_fees</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-s">fee_definitions · fee_definition_versions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">fee_scope · fee_trigger_type · fee_calculation_method · fee_base · frequency</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Overdraft parameters<span class="scope s-acc">Accounts</span></strong>
+          <span>Whether a limit may be granted and whether a debit balance is priced; the ceiling and both rates per currency</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">product_overdraft_settings · product_currencies</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">interest_rate_type · account_limit_type · day_count_convention</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Transaction limits<span class="scope s-acc">Accounts</span></strong>
+          <span>Daily caps, single transaction cap, withdrawal counts — product defaults and per-account overrides</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">product_withdrawal_settings · product_currencies · account_limits</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">account_limit_type</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Term &amp; tenor rules<span class="scope s-dep">Deposits</span></strong>
+          <span>Tenor bounds in days, minimum and maximum amount, multiple pay-out allowance</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">product_deposit_term_settings · products · product_currencies</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">frequency · day_count_convention</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Rollover rules<span class="scope s-dep">Deposits</span></strong>
+          <span>Auto-rollover, principal-only, principal + interest, manual instruction</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">product_deposit_term_settings</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">renewal_type</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Early withdrawal policy<span class="scope s-dep">Deposits</span></strong>
+          <span>Penalty calculation method, interest clawback, approval requirements</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">deposit_penalty_definitions · product_deposit_term_settings</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">deposit_penalty_base · day_count_convention</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Maturity instructions<span class="scope s-dep">Deposits</span></strong>
+          <span>Default action on maturity, sweep-to-account rules</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">product_deposit_term_settings</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">renewal_type · interest_payout_method</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Tax configuration<span class="scope s-merged">merged</span></strong>
+          <span>Withholding tax on interest — one definition covering savings and deposit interest, with a per-account source override</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">tax_definitions · tax_definition_versions · accounts</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">taxable_event · customer_type</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Dormancy &amp; minimum balance<span class="scope s-acc">Accounts</span></strong>
+          <span>Dormancy period — current accounts only — and the minimum balance per currency. Closure notice is deleted</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">products</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">account_status</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ONLINE -->
+    <div class="zone zone-online">
+      <div class="zone-title">On-line operations</div>
+      <div class="zone-note">Synchronous. Sub-second. Availability-critical — these are the calls that fail a payment if the service is down. Every call resolves organization_id / branch_id from the caller's token before touching data.</div>
+      <div class="items">
+
+        <div class="item">
+          <strong>Account opening &amp; KYC link<span class="scope s-merged">merged</span><span class="trig">API</span></strong>
+          <span>Same path for a current account and a deposit account — links to Customer service, validates product eligibility</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">accounts · account_parties · account_balances · account_status_history · outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">products · product_currencies</span> · <span class="sv-c">customers</span> · <span class="sv-s">organizations · branches</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">account_type · account_status · initial_account_state · account_party_role · signing_rights · customer_type · booking_event_type</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Balance &amp; availability enquiry<span class="scope s-merged">merged</span><span class="trig">API</span></strong>
+          <span>Available balance, and for deposits principal plus accrued interest to date and projected maturity proceeds</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">account_balances · accounts · account_reservations · account_blocks · deposit_contracts · account_accrual_journal</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">account_status · reservation_status · block_scope · deposit_status</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Debit / credit posting<span class="scope s-merged">merged</span><span class="trig">API</span></strong>
+          <span>Real-time balance update, running sequence, transaction written as pending</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">account_transactions · account_balances · outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">accounts · account_limits · account_blocks</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">transaction_type · transaction_status · entry_direction · booking_event_type · outbox_delivery_status · gl_booking_status · outbox_message_kind · transaction_channel</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Debit authorisation &amp; limit check<span class="scope s-merged">merged</span><span class="trig">event</span></strong>
+          <span>Payments and Cards ask before executing — overdraft limit, blocks, daily caps</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">account_balances · account_limits · account_blocks · account_reservations · accounts</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">account_limit_type · block_scope · reservation_status · account_status · entry_direction</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Reservation placement &amp; release<span class="scope s-merged">merged</span><span class="trig">API</span></strong>
+          <span>Card authorisation, outgoing SCT reservation — reduces available, not booked</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">account_reservations · account_balances</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">reservation_status · entry_direction</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Block placement &amp; release<span class="scope s-merged">merged</span><span class="trig">API</span></strong>
+          <span>Court order, AML freeze, pledge — partial or full</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">account_blocks · account_balances</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">block_type · block_scope · account_status</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Account status change<span class="scope s-merged">merged</span><span class="trig">API</span></strong>
+          <span>Freeze, unblock, closure request — with reason code and audit</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">accounts · account_status_history · outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">account_balances</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">account_status · booking_event_type · outbox_message_kind</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Limit maintenance<span class="scope s-merged">merged</span><span class="trig">API</span></strong>
+          <span>Overdraft limit, per-transaction and daily transaction limits — set, change, expire. Granting or raising an overdraft checks the customer’s exposure envelope and the product ceiling; authorisation later reads only the account’s own limit.</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">account_limits · account_balances</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">accounts · product_currencies</span> · <span class="sv-c">customers</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">account_limit_type</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Account party maintenance<span class="scope s-acc">Accounts</span><span class="trig">API</span></strong>
+          <span>Signatories, joint ownership, power of attorney, signing rights</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">account_parties</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">accounts</span> · <span class="sv-c">customers</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">account_party_role · signing_rights</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Statement on demand<span class="scope s-merged">merged</span><span class="trig">API</span></strong>
+          <span>Ad-hoc period statement from existing transactions — no generation batch</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">account_transactions · account_end_of_day_balances · accounts</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">entry_direction · transaction_status · statement_frequency</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>GL acknowledgement handling<span class="scope s-merged">merged</span><span class="trig">event</span></strong>
+          <span><span class="now">One consumer for the whole service. It stamps gl_transaction_id and sets gl_status; it does <strong>not</strong> touch the customer transaction, which was already posted. A rejection raises a reconciliation break and a compensating event, not a change to the customer's record</span></span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">inbox_messages · outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-g">gl_transactions</span> <span style="color:var(--c03)">(via event payload, never queried)</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">inbox_status · gl_booking_status · outbox_delivery_status</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Rate quote / simulation<span class="scope s-dep">Deposits</span><span class="trig">API</span></strong>
+          <span>Indicative interest for amount and tenor before placement — read-only, no contract created</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">products · product_currencies · product_currency_interest_tiers</span> · <span class="sv-s">interest_rate_versions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">interest_rate_type · tier_treatment · day_count_convention · frequency</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Deposit opening &amp; funding<span class="scope s-merged">merged</span><span class="trig">API</span></strong>
+          <span>Creates contract, debits the funding account and credits the deposit account <em>in one local transaction</em>, generates schedule</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">deposit_contracts · deposit_schedules · accounts · account_balances · account_transactions · outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">products · product_currencies · product_currency_interest_tiers</span> · <span class="sv-s">interest_rate_versions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">deposit_status · deposit_event_type · schedule_status · renewal_type · interest_payout_method · transaction_type · booking_event_type · account_type</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Early withdrawal quote<span class="scope s-dep">Deposits</span><span class="trig">API</span></strong>
+          <span>Penalty and clawback shown before the customer commits</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">deposit_contracts · account_accrual_journal · account_capitalisations · deposit_penalty_definitions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">deposit_penalty_base · withdrawal_type · interest_kind</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Early withdrawal execution<span class="scope s-merged">merged</span><span class="trig">API</span></strong>
+          <span>Full break or partial — approval workflow, net payout credited directly to the settlement account</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">deposit_withdrawals · deposit_contracts · deposit_schedules · account_transactions · account_balances · account_tax_withholdings · outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">deposit_penalty_definitions · account_accrual_journal · tax_definition_versions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">withdrawal_type · deposit_status · deposit_penalty_base · schedule_status · transaction_type · booking_event_type · taxable_event</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Maturity instruction change<span class="scope s-dep">Deposits</span><span class="trig">API</span></strong>
+          <span>Customer changes rollover type or settlement account before maturity</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">deposit_contracts · deposit_schedules</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">renewal_type · interest_payout_method · schedule_status</span></div>
+          </div>
+        </div>
+
+        <div class="item item-mvp">
+          <strong>Certificate issuance<span class="scope s-dep">Deposits</span><span class="nomvp">not in MVP</span></strong>
+          <span>Issue, amend, cancel, reprint</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">deposit_contracts · accounts · account_parties</span> · <span class="sv-c">customers</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">deposit_status · account_party_role</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- BATCH -->
+    <div class="zone zone-batch">
+      <div class="zone-title">Background jobs</div>
+      <div class="zone-note">Clock- or business-date-driven. Restartable, idempotent, checkpointed. Never block an on-line call. Every job runs per organization_id — a failing tenant must not stall the others.</div>
+      <div class="items">
+
+        <div class="item">
+          <strong>Release reservations<span class="scope s-merged">merged</span><span class="trig">EOD</span></strong>
+          <span>Releases card authorisations and payment reservations past expiry, restores available balance</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">account_reservations · account_balances</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">reservation_status</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Daily interest accrual<span class="scope s-merged">merged</span><span class="trig">EOD</span></strong>
+          <span>One engine: credit tiers on balances, debit on overdraft, contract principal on deposits — one row per account or contract per day, raw and rounded</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">account_accrual_journal · account_balances · outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">accounts · products · product_currencies · product_currency_interest_tiers · deposit_contracts · account_end_of_day_balances</span> · <span class="sv-s">interest_rate_versions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">accrual_type · interest_kind · balance_segment · interest_balance_basis · day_count_convention · tier_treatment · interest_rate_type · interest_timing · rounding_mode · booking_event_type</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Capitalisation &amp; scheduled payout<span class="scope s-merged">merged</span><span class="trig">per schedule</span></strong>
+          <span>Interest added to balance or paid to a settlement account</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">account_capitalisations · account_accrual_journal · account_transactions · account_balances · deposit_schedules · outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">products · deposit_contracts</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">interest_payout_method · interest_kind · deposit_event_type · schedule_status · transaction_type · booking_event_type · frequency</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Withholding tax calculation<span class="scope s-merged">merged</span><span class="trig">EOD</span></strong>
+          <span>Runs on every taxable event the day produces — gross, tax, net — and writes the tax register row for the remittance cycle</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">account_tax_withholdings · account_capitalisations · account_transactions · account_balances · outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">tax_definitions · tax_definition_versions · accounts · deposit_contracts · account_accrual_journal</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">taxable_event · interest_kind · customer_type · booking_event_type · rounding_mode</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Fee charging cycle<span class="scope s-acc">Accounts</span><span class="trig">periodic</span></strong>
+          <span>Maintenance and periodic fees, waiver rules applied against balance condition</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">account_fee_charges · account_transactions · account_balances · outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">product_currency_fees · account_end_of_day_balances</span> · <span class="sv-s">fee_definitions · fee_definition_versions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">fee_charge_status · fee_trigger_type · fee_base · fee_calculation_method · frequency · transaction_type · booking_event_type</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Dormancy detection<span class="scope s-acc">Accounts</span><span class="trig">daily</span></strong>
+          <span>Flags accounts past the product dormancy period, triggers status change</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">accounts · account_status_history · outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">products · account_transactions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">account_status · outbox_message_kind</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Maturity processing<span class="scope s-merged">merged</span><span class="trig">EOD</span></strong>
+          <span>Final interest calculated, proceeds credited to the settlement account — no cross-service instruction</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">deposit_contracts · deposit_schedules · account_capitalisations · account_tax_withholdings · account_transactions · account_balances · outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">account_accrual_journal · products</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">deposit_status · deposit_event_type · schedule_status · interest_payout_method · renewal_type · transaction_type · booking_event_type · taxable_event</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Auto-rollover execution<span class="scope s-dep">Deposits</span><span class="trig">EOD</span></strong>
+          <span>Re-prices at the current board rate and generates the next schedule_version on the same contract — no successor row, no new contract_number</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">deposit_contracts · deposit_schedules · outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">products · product_currencies · product_currency_interest_tiers</span> · <span class="sv-s">interest_rate_versions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">renewal_type · deposit_status · deposit_event_type · schedule_status · interest_rate_type · tier_treatment</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Schedule regeneration<span class="scope s-dep">Deposits</span><span class="trig">on change</span></strong>
+          <span>After partial withdrawal or a change of terms</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">deposit_schedules</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">deposit_contracts · products</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">deposit_event_type · schedule_status · frequency</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>EOD balance snapshot<span class="scope s-merged">merged</span><span class="trig">EOD</span></strong>
+          <span>Opening, closing, min, average, turnover — one snapshot per account per business date. Two consumers: the reconciliation anchor, and the source for period reporting. Published onward through the outbox, never pushed directly</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">account_end_of_day_balances</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">account_balances · account_transactions · account_blocks · account_accrual_journal</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">entry_direction · transaction_status · block_scope · account_status</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>GL reconciliation<span class="scope s-merged">merged</span><span class="trig">next morning</span></strong>
+          <span>Compares the service's roll-forward against the GL daily summary and classifies value breaks</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">account_end_of_day_balances · inbox_messages</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">account_transactions</span> · <span class="sv-g">gl_account_daily_summary</span> <span style="color:var(--c03)">(consumed as an event)</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">reconciliation_break_type · inbox_status</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Unacknowledged booking sweeper<span class="scope s-merged">merged</span><span class="trig">every N min</span></strong>
+          <span>Finds outbox rows sent but never acknowledged — detects delivery failure, not value divergence</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">outbox_delivery_status · gl_booking_status · outbox_message_kind</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Statement generation<span class="scope s-merged">merged</span><span class="trig">per cycle</span></strong>
+          <span>Batch generation and delivery, camt.053 output</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">account_statements · account_statement_lines · accounts</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">account_transactions · account_end_of_day_balances · account_parties</span> · <span class="sv-c">customers</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">statement_frequency · entry_direction · transaction_status</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Reporting<span class="scope s-merged">merged</span><span class="trig">periodic</span></strong>
+          <span>Balance reporting, overdraft exposure, dormancy, DGS eligibility, maturity ladder, deposit concentration, LCR inputs</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">account_end_of_day_balances · accounts · account_balances · account_limits · deposit_contracts · products · account_tax_withholdings</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">account_status · account_type · deposit_status · customer_type · account_limit_type</span></div>
+          </div>
+        </div>
+
+        <div class="item item-mvp">
+          <strong>Variable rate repricing<span class="scope s-merged">merged</span><span class="nomvp">not in MVP</span></strong>
+          <span>Applies a new index fixing to variable-rate accounts and floating-rate contracts; regenerates affected schedules</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">deposit_contracts · deposit_schedules · outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">product_currencies · accounts</span> · <span class="sv-s">interest_rate_versions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">interest_rate_type · schedule_status · deposit_event_type</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- GL BRIDGE -->
+    <div class="zone zone-gl">
+      <div class="zone-title">Accounting bridge — events out</div>
+      <div class="zone-note">One outbox, one event contract — the same table and PascalCase event naming the Loans service already uses. Every row below writes <code style="font-family:var(--font-mono);font-size:10px" class="sv-a">outbox_events</code>; the source table is what the payload is built from, and a relay moves it onto Kafka. Tables in <span class="sv-g">red</span> belong to the Accounting service — never read or written here, only instructed and acknowledged.</div>
+      <div class="items">
+
+        <div class="item">
+          <strong>Every debit / credit → GL entry<span class="scope s-merged">merged</span></strong>
+          <span>Customer movements on any account type, posted as a booking instruction</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">account_transactions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">booking_event_type · outbox_message_kind · outbox_delivery_status · entry_direction</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Deposit opening &amp; funding → GL entry<span class="scope s-dep">Deposits</span></strong>
+          <span>Internal transfer: debit the current account, credit the deposit liability account</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">deposit_contracts · account_transactions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">booking_event_type · entry_direction · deposit_status</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Interest accrual → GL entry<span class="scope s-merged">merged</span></strong>
+          <span>Credit and debit interest, savings and deposits, posted at the product's accrual posting frequency</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">outbox_events · account_accrual_journal</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">booking_event_type · accrual_type · interest_kind · entry_direction · frequency</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Capitalisation &amp; tax → GL entry<span class="scope s-merged">merged</span></strong>
+          <span>Gross interest, withholding tax, net credit — one event shape for all products</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">account_capitalisations · account_tax_withholdings</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">booking_event_type · interest_payout_method · taxable_event · entry_direction</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Maturity payout → GL entry<span class="scope s-dep">Deposits</span></strong>
+          <span>Internal transfer: debit deposit liability, credit the settlement account</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">deposit_contracts · account_transactions</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">booking_event_type · deposit_status · entry_direction</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>EOD balances → GL &amp; downstream<span class="scope s-merged">merged</span></strong>
+          <span>End-of-day figures published onto Kafka for the GL close, reconciliation feedback and period reporting — the same outbox path as every other message, not a direct call</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">account_end_of_day_balances</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">outbox_message_kind · outbox_delivery_status · account_status</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <strong>Fee &amp; penalty income → GL entry<span class="scope s-merged">merged</span></strong>
+          <span>Account fees, overdraft excess penalty, early withdrawal penalty — one income path</span>
+          <div class="tbls">
+            <div class="tline"><span class="tk tk-w">W</span><span class="tv"><span class="sv-a">outbox_events</span></span></div>
+            <div class="tline"><span class="tk tk-r">R</span><span class="tv"><span class="sv-a">account_fee_charges · deposit_withdrawals</span></span></div>
+            <div class="tline"><span class="tk tk-e">E</span><span class="tv-e">booking_event_type · fee_charge_status · deposit_penalty_base · withdrawal_type</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ PLATFORM OWNERSHIP MAP ══ -->
+  <div class="owner">
+    <div class="owner-title">Platform table ownership map — where each table lives now, and where it should end up</div>
+    <p class="owner-sub">
+      Loan-module tables are listed exactly as they are named today. Where a table sits in LoanService only because it was needed in Phase&nbsp;0, the target owner is marked and the reason given. Nothing is renamed in Loans — the move is a relocation, not a redesign.
+    </p>
+    <div class="tw"><table class="otbl">
+      <thead>
+        <tr><th style="width:26%">Table</th><th style="width:14%">Lives in today</th><th style="width:16%">Target owner</th><th>Note</th></tr>
+      </thead>
+      <tbody>
+
+        <tr class="grp"><td colspan="4">LoanService — IAM / RBAC (Phase 0)</td></tr>
+        <tr><td class="tn sv-i">organizations</td><td>LoanService</td><td><span class="mv">→ Shared Services</span></td><td>Every service's tenancy column points at this. It is organisational reference data before it is security data — same class as currencies. IAM references it rather than owning it.</td></tr>
+        <tr><td class="tn sv-i">branches</td><td>LoanService</td><td><span class="mv">→ Shared Services</span></td><td>Same reasoning. Keep the <span class="mono">(organization_id, id)</span> alternate key — composite FKs in every service depend on it to enforce "branch belongs to organization".</td></tr>
+        <tr><td class="tn sv-i">users · user_credentials · refresh_tokens · api_clients</td><td>LoanService</td><td><span class="mv">→ IAM Service</span></td><td>Already flagged in the loan ERD. Credentials and refresh tokens inside a domain service are the strongest argument for extracting early.</td></tr>
+        <tr><td class="tn sv-i">roles · permissions · role_permissions · role_scopes · role_scope_overrides · user_roles · api_client_roles</td><td>LoanService</td><td><span class="mv">→ IAM Service</span></td><td>The <span class="mono">&lt;scope&gt;.&lt;resource&gt;.&lt;action&gt;</span> policy-key shape already anticipates multiple services. Accounts &amp; Deposits will need <span class="mono">branch.account.read</span>, <span class="mono">branch.deposit.break</span> and so on in the same catalog.</td></tr>
+
+        <tr class="grp"><td colspan="4">LoanService — product catalog</td></tr>
+        <tr><td class="tn sv-s">currency_definitions</td><td>LoanService <em>and</em> Accounts draft</td><td><span class="mv">→ Shared Services</span></td><td>Currently duplicated across both loan ERD files and the accounts model. One master, replicated read-only.</td></tr>
+        <tr><td class="tn sv-s">interest_rate_definitions · interest_rate_versions</td><td>LoanService</td><td><span class="mv">→ Shared Services</span></td><td>Treasury sets reference rates once for the platform. Pismo and Mambu both hold rate sources centrally in admin.</td></tr>
+        <tr><td class="tn sv-s">fee_definitions · fee_definition_versions</td><td>LoanService</td><td><span class="mv">→ Shared Services</span></td><td><span class="mono">fee_scope</span> already enumerates loan_product / account / deposit — the table was designed to be shared.</td></tr>
+        <tr><td class="tn sv-l">products · product_categories · product_customer_types · product_currencies · product_currency_fees</td><td>LoanService</td><td><span class="stay">stays in Loans</span></td><td>Loan products. The Accounts service has its own tables of the same names in its own schema — <span class="mono">loans.products</span> vs <span class="mono">accounts.products</span>, never merged.</td></tr>
+        <tr><td class="tn sv-l">penalty_definitions</td><td>LoanService</td><td><span class="stay">stays in Loans</span></td><td>Overdue penalty. The deposit-break equivalent is named <span class="mono">deposit_penalty_definitions</span> here to avoid a same-name / different-meaning collision.</td></tr>
+        <tr><td class="tn sv-l">collection_definitions · collection_definitions_details</td><td>LoanService</td><td><span class="stay">stays in Loans</span></td><td>Repayment allocation order. No deposit equivalent.</td></tr>
+
+        <tr class="grp"><td colspan="4">LoanService — operations</td></tr>
+        <tr><td class="tn sv-c">customers</td><td>LoanService</td><td><span class="mv">→ Customer Service</span></td><td>Holds name, date of birth, gender, address, identity document — this is customer master data, and Accounts &amp; Deposits needs the same rows. Both services then reference <span class="mono">customer_id</span> with no FK.<br><br><b>Also carries the exposure envelope:</b> <span class="mono">total_exposure_limit numeric(18,2)</span>, <span class="mono">exposure_currency_id</span>, <span class="mono">exposure_valid_to date</span>, <span class="mono">exposure_reviewed_at_utc</span>. The ceiling on everything this customer may owe, across every account and product.<br><b>Read once, at grant.</b> Accounts &amp; Deposits consults it when an <span class="mono">account_limits</span> row of type <span class="mono">overdraft</span> is created or increased — never on a transaction. Authorisation reads only <span class="mono">account_balances</span> and the account’s own limit, so the hot path stays a single-row read with no cross-service call.</td></tr>
+        <tr><td class="tn sv-l">loan_accounts · repayment_plans · repayment_schedules · loan_instalment_components · loan_instalment_components_history</td><td>LoanService</td><td><span class="stay">stays in Loans</span></td><td>Core loan servicing. No overlap with deposits.</td></tr>
+        <tr><td class="tn sv-l">loan_transactions · loan_collections · loan_collection_details</td><td>LoanService</td><td><span class="stay">stays in Loans</span></td><td>The loan-side money movement, mirroring <span class="mono">account_transactions</span> here. Both are projections; the GL journal is in Accounting.</td></tr>
+        <tr><td class="tn sv-l">loan_accrual_journal</td><td>LoanService</td><td><span class="stay">stays in Loans</span></td><td>The naming this document mirrors — raw <span class="mono">numeric(18,8)</span> plus rounded <span class="mono">numeric(18,2)</span>, with residuals carried forward.</td></tr>
+        <tr><td class="tn sv-l">loan_end_of_day_balances</td><td>LoanService</td><td><span class="stay">stays in Loans</span></td><td>Serves two purposes: the reconciliation anchor, and the source for period reporting. Delivery to GL and to downstream consumers is <strong>not</strong> a direct call — the EOD figures go out through <span class="mono">outbox_events</span> onto Kafka like every other message. <span class="mono">account_end_of_day_balances</span> works the same way here.</td></tr>
+        <tr><td class="tn sv-l">outbox_events</td><td>LoanService</td><td><span class="stay">stays in Loans</span></td><td>Transactional outbox, one per service. Columns: <span class="mono">id</span> (uuid v7) · <span class="mono">event_type</span> · <span class="mono">aggregate_type</span> · <span class="mono">aggregate_id</span> · <span class="mono">payload</span> · <span class="mono">metadata</span> · <span class="mono">status</span> · <span class="mono">retry_count</span> · <span class="mono">occurred_at_utc</span> · <span class="mono">available_at_utc</span> · <span class="mono">published_at_utc</span> · <span class="mono">last_error</span> · <span class="mono">row_version</span>. Event names are PascalCase (<span class="mono">LoanOpened</span>, <span class="mono">InterestAccrualCompleted</span>); aggregates are <span class="mono">LoanAccount</span> and <span class="mono">AccrualJob</span>. The same column set and naming are adopted here.</td></tr>
+
+        <tr class="grp"><td colspan="4">Accounts &amp; Deposits — this service</td></tr>
+        <tr><td class="tn sv-a">products · product_categories · product_interest_settings · product_overdraft_settings · product_withdrawal_settings · product_deposit_term_settings · product_currencies · product_currency_interest_tiers · product_currency_fees · deposit_penalty_definitions · tax_definitions · tax_definition_versions</td><td colspan="2"><span class="newt">catalog module</span></td><td>Account and deposit product catalog. <span class="mono">product_currency_interest_tiers</span> and the tax tables have no loan equivalent.</td></tr>
+        <tr><td class="tn sv-a">accounts · account_parties · account_balances · account_status_history · account_limits · account_blocks · account_reservations · account_transactions · account_end_of_day_balances</td><td colspan="2"><span class="newt">ledger module</span></td><td>The account master and the money.</td></tr>
+        <tr><td class="tn sv-a">account_accrual_journal · account_capitalisations · account_tax_withholdings · account_fee_charges</td><td colspan="2"><span class="newt">engine module</span></td><td>Product behaviour. <span class="mono">account_accrual_journal</span> carries raw and rounded amounts as <span class="mono">loan_accrual_journal</span> does.</td></tr>
+        <tr><td class="tn sv-a">deposit_contracts · deposit_schedules · deposit_withdrawals</td><td colspan="2"><span class="newt">deposits module — leaf</span></td><td>Nothing depends on these. That is what keeps a future extraction mechanical.</td></tr>
+        <tr><td class="tn sv-a">account_statements · account_statement_lines</td><td colspan="2"><span class="newt">reporting module</span></td><td>camt.053 source.</td></tr>
+        <tr><td class="tn sv-a">outbox_events · inbox_messages</td><td colspan="2"><span class="newt">integration module</span></td><td>Same columns and PascalCase event naming as the Loans outbox, extended for GL booking: <span class="mono">booking_id</span> (uuid, correlation + idempotency key), <span class="mono">message_kind</span>, <span class="mono">gl_transaction_id</span>, <span class="mono">acknowledged_at_utc</span>. <span class="mono">available_at_utc</span> is adopted from Loans for retry back-off. <span class="mono">inbox_messages</span> dedupes GL acknowledgements.</td></tr>
+        <tr><td class="tn sv-a">batch_runs · batch_run_errors · idempotency_records</td><td colspan="2"><span class="newt">platform module</span></td><td>Mirrors the <span class="mono">AccrualJob</span> run record the Loans outbox already publishes — <span class="mono">jobRunId</span>, <span class="mono">runDate</span>, counts evaluated / created / skipped. <span class="mono">batch_run_errors</span> keyed <span class="mono">(batch_run_id, account_id, error)</span> so a 12-row failure out of 600,000 can be re-run alone.</td></tr>
+
+        <tr class="grp"><td colspan="4">Other services</td></tr>
+        <tr><td class="tn sv-s">business_dates · currency_definitions · interest_rate_definitions · interest_rate_versions · fee_definitions · fee_definition_versions · organizations · branches</td><td colspan="2"><span class="newt">Shared Services / Admin</span></td><td>Read-only everywhere else. Only Shared Services advances the business date.</td></tr>
+        <tr><td class="tn sv-g">gl_accounts · gl_products · gl_transactions · gl_postings · gl_account_daily_summary · gl_periods</td><td colspan="2"><span class="newt">Accounting / GL Booking</span></td><td>Names indicative. Reached only through the outbox and its acknowledgements.</td></tr>
+        <tr><td class="tn sv-c">customers</td><td colspan="2"><span class="newt">Customer Service</span></td><td>Referenced by <span class="mono">customer_id</span> from Loans and Accounts &amp; Deposits, no FK either way.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <!-- ══ ENUM REFERENCE ══ -->
+  <div class="enums">
+    <div class="enum-title">Enum reference — possible values</div>
+    <p class="enum-note">
+      Enums marked <span style="color:var(--c04);font-weight:500">platform</span> are shared vocabulary across Loans, Accounts &amp; Deposits and Payments — keep a single definition in the shared contracts library.
+      Those marked <span style="color:var(--c26);font-weight:500">this service</span> are specific to Accounts &amp; Deposits.
+      Those marked <span style="color:var(--c07);font-weight:500">new</span> are not yet in either DBML.
+      Values adopted from the loan module are shown as they appear there.
+    </p>
+    <div class="tw"><table class="etbl">
+      <thead><tr><th style="width:22%">Enum</th><th style="width:11%">Scope</th><th>Values</th></tr></thead>
+      <tbody>
+        <tr><td>lifecycle_status</td><td><span class="eb e-plat">platform</span></td><td class="ev">pending · active · inactive</td></tr>
+        <tr><td>day_count_convention</td><td><span class="eb e-plat">platform</span></td><td class="ev">thirty_360 · act_360 · act_365 · act_act</td></tr>
+        <tr><td>frequency</td><td><span class="eb e-plat">platform</span></td><td class="ev">daily · weekly · monthly · quarterly · half_yearly · annually · <span class="egrey">at_maturity (added for deposits)</span></td></tr>
+        <tr><td>interest_rate_type</td><td><span class="eb e-plat">platform</span></td><td class="ev">fixed · variable</td></tr>
+        <tr><td>interest_timing</td><td><span class="eb e-plat">platform</span></td><td class="ev">beginning_of_period · end_of_period</td></tr>
+        <tr><td>rounding_mode</td><td><span class="eb e-plat">platform</span></td><td class="ev">round_up · round_to_nearest<br><span class="egrey"><b>round_up</b> — any non-zero remainder increases the amount: 0.12001 &rarr; 0.13, 0.1200001 &rarr; 0.13, 0.12 stays 0.12 — in the customer’s favour on credit interest, in the bank’s on debit interest.<br><b>round_to_nearest</b> — nearest minor unit; an exact half goes away from zero. 0.1249 &rarr; 0.12, 0.125 &rarr; 0.13, 0.1251 &rarr; 0.13.<br><b>Signed amounts.</b> <code>round_up</code> is away from zero, not toward +∞: −0.12001 &rarr; −0.13, so debit interest on an overdraft rounds up in magnitude the same way credit interest does.</span></td></tr>
+        <tr><td>accounting_method</td><td><span class="eb e-plat">platform</span></td><td class="ev">accrual · cash</td></tr>
+        <tr><td>customer_type</td><td><span class="eb e-plat">platform</span></td><td class="ev">individual · sme · corporate</td></tr>
+        <tr><td>component_type</td><td><span class="eb e-plat">platform</span></td><td class="ev">principal · interest · fee · penalty</td></tr>
+        <tr><td>fee_scope</td><td><span class="eb e-plat">platform</span></td><td class="ev">loan_product · account · deposit</td></tr>
+        <tr><td>fee_trigger_type</td><td><span class="eb e-plat">platform</span></td><td class="ev">up_front · per_instalment · periodic · event_based</td></tr>
+        <tr><td>fee_calculation_method</td><td><span class="eb e-plat">platform</span></td><td class="ev">percentage · fixed</td></tr>
+        <tr><td>fee_base</td><td><span class="eb e-plat">platform</span></td><td class="ev">loan_amount · per_instalment · outstanding_balance · overdue_amount · <span class="egrey">account_balance · average_balance · transaction_amount · deposit_amount (added for A&amp;D)</span></td></tr>
+        <tr><td>transaction_type</td><td><span class="eb e-plat">platform</span></td><td class="ev">disbursement · collection · principal_repayment · interest_payment · fee_payment · penalty_payment · daily_interest_accrual · daily_penalty_accrual · daily_fee_accrual · reversal · adjustment · waive_off · payoff · <span class="egrey">cash_deposit · cash_withdrawal · transfer_in · transfer_out · capitalisation · tax_withholding · maturity_payout (added for A&amp;D)</span></td></tr>
+        <tr><td>transaction_status</td><td><span class="eb e-plat">platform</span></td><td class="ev">posted · reversed · failed<br><span class="egrey">Whether the customer transaction is recorded in the Accounts subledger, and nothing else. <span class="now">pending is gone</span>: a posting that has moved account_balances is real money moved, and must not read pending because a broker is slow.</span></td></tr>
+        <tr><td>transaction_channel</td><td><span class="eb e-plat">platform</span></td><td class="ev">mobile_app · back_office · <span class="egrey">api · batch (added for A&amp;D)</span></td></tr>
+        <tr><td>cashflow_direction</td><td><span class="eb e-plat">platform</span></td><td class="ev">inflow · outflow</td></tr>
+        <tr><td>accrual_type</td><td><span class="eb e-plat">platform</span></td><td class="ev">interest_accrual · fee_accrual · penalty_accrual</td></tr>
+        <tr><td>batch_status</td><td><span class="eb e-plat">platform</span></td><td class="ev">running · completed · failed · cancelled</td></tr>
+        <tr><td>booking_event_type</td><td><span class="eb e-plat">platform</span></td><td class="ev">account_opening · deposit_placement · cash_deposit · cash_withdrawal · incoming_transfer · outgoing_transfer · internal_transfer · interest_accrual · interest_capitalisation · withholding_tax · fee_charge · fee_waiver · penalty_charge · early_withdrawal_penalty · deposit_maturity · deposit_renewal · account_closure · adjustment · reversal</td></tr>
+        <tr><td><span class="now">outbox_delivery_status</span></td><td><span class="eb e-plat">platform</span></td><td class="ev">pending · published · failed<br><span class="egrey">Whether the event reached the message broker. Every outbox row has one.</span></td></tr>
+        <tr><td><span class="now">gl_booking_status</span></td><td><span class="eb e-own">this service</span></td><td class="ev">awaiting · confirmed · rejected · compensated<br><span class="egrey">What Accounting answered. Only on message_kind = gl_booking; NULL on a domain_event, which nobody acknowledges. Keeps the rejected and compensated states the compensating-event path needs.</span></td></tr>
+        <tr><td>outbox_message_kind</td><td><span class="eb e-plat">platform</span></td><td class="ev">gl_booking · domain_event</td></tr>
+        <tr><td>inbox_status</td><td><span class="eb e-plat">platform</span></td><td class="ev">received · processed · failed · dead_lettered</td></tr>
+
+        <tr><td>account_type</td><td><span class="eb e-own">this service</span></td><td class="ev">current · savings · term_deposit</td></tr>
+        <tr><td>account_status</td><td><span class="eb e-own">this service</span></td><td class="ev">pending · active · blocked · dormant · closing · closed</td></tr>
+        <tr><td>initial_account_state</td><td><span class="eb e-own">this service</span></td><td class="ev">pending · active <span class="egrey">— Loans also has inactive; dropped here as unused</span></td></tr>
+        <tr><td>account_party_role</td><td><span class="eb e-own">this service</span></td><td class="ev">owner · joint_owner · authorised_signatory · beneficial_owner · legal_guardian · power_of_attorney</td></tr>
+        <tr><td>signing_rights</td><td><span class="eb e-own">this service</span></td><td class="ev">sole · joint · any_two</td></tr>
+        <tr><td>account_limit_type</td><td><span class="eb e-own">this service</span></td><td class="ev">overdraft · daily_debit · daily_credit · per_transaction · monthly_withdrawal_count</td></tr>
+        <tr><td>block_type</td><td><span class="eb e-own">this service</span></td><td class="ev">court_order · tax_authority · aml_freeze · pledge · customer_request · internal_investigation · deceased</td></tr>
+        <tr><td>block_scope</td><td><span class="eb e-own">this service</span></td><td class="ev">debit_only · credit_only · full · amount_only</td></tr>
+        <tr><td>reservation_status</td><td><span class="eb e-own">this service</span></td><td class="ev">active · released · settled · expired</td></tr>
+        <tr><td>entry_direction</td><td><span class="eb e-own">this service</span></td><td class="ev">debit · credit</td></tr>
+        <tr><td>statement_frequency</td><td><span class="eb e-own">this service</span></td><td class="ev">none · daily · weekly · monthly · quarterly · half_yearly · annually · on_demand</td></tr>
+        <tr><td>interest_kind</td><td><span class="eb e-own">this service</span></td><td class="ev">credit · debit</td></tr>
+        <tr><td>balance_segment</td><td><span class="eb e-own">this service</span></td><td class="ev">credit · overdraft_within_limit · overdraft_excess<br><span class="egrey">Which slice of the balance a rate applies to. The zones are named, not numbered, because the boundary between the last two is <i>the account’s own</i> <code>account_limits.overdraft</code> — two customers on the same product have different boundaries, so it cannot be an amount band in a product-level rate chart.<br>A balance of −5 000 against a 3 000 limit spans two segments: 3 000 at the within-limit rate and 2 000 at the excess rate, so the engine writes <b>two accrual rows for that one day</b>. That is why <code>balance_segment</code> is in the unique index on <code>account_accrual_journal</code>, and why the GL can post within-limit and over-limit interest to different income accounts.</span></td></tr>
+        <tr><td>interest_payout_method</td><td><span class="eb e-own">this service</span></td><td class="ev">capitalise · settlement_account · external_account</td></tr>
+        <tr><td>fee_charge_status</td><td><span class="eb e-own">this service</span></td><td class="ev">pending · charged · waived · failed</td></tr>
+        <tr><td>deposit_status</td><td><span class="eb e-own">this service</span></td><td class="ev">pending · active · matured · renewed · closed · broken</td></tr>
+        <tr><td>deposit_event_type</td><td><span class="eb e-own">this service</span></td><td class="ev">interest_payout · capitalisation · maturity · renewal</td></tr>
+        <tr><td>schedule_status</td><td><span class="eb e-own">this service</span></td><td class="ev">pending · executed · skipped · cancelled</td></tr>
+        <tr><td>renewal_type</td><td><span class="eb e-own">this service</span></td><td class="ev">principal_only · principal_and_interest · manual<br><span class="egrey">The <span class="mono">none</span> value is gone: renewal_allowed already answers whether, and the column is NULL unless it is set.</span></td></tr>
+        <tr><td>withdrawal_type</td><td><span class="eb e-own">this service</span></td><td class="ev">partial · full_break · at_maturity</td></tr>
+        <tr><td>deposit_penalty_base</td><td><span class="eb e-own">this service</span></td><td class="ev">accrued_interest · paid_interest · withdrawn_amount · principal_amount <span class="egrey">— distinct from the Loans penalty_base (outstanding_principal · total_outstanding · overdue_amount)</span></td></tr>
+        <tr><td><span class="now">deposit_schedule_change_reason</span></td><td><span class="eb e-own">this service</span></td><td class="ev">rate_change · partial_withdrawal · early_break · principal_adjustment · tax_change · correction · recalculation · renewal_closeout<br><span class="egrey">Why a quoted instalment moved. Reported on, so an enum rather than free text.</span></td></tr>
+        <tr><td>tier_treatment</td><td><span class="eb e-own">this service</span></td><td class="ev">whole_balance · banded<br><span class="egrey">Says how to read the chart, not which band to use. whole_balance = find the band the balance falls into, apply that one rate to the entire balance; banded = pay each slice at its own band's rate.</span></td></tr>
+        <tr><td>taxable_event</td><td><span class="eb e-own">this service</span></td><td class="ev">on_accrual_period · on_capitalisation · on_payout<br><span class="egrey">on_capitalisation is the EU norm; on_accrual_period covers TDS-style regimes.</span></td></tr>
+        <tr><td>interest_balance_basis</td><td><span class="eb e-own">this service</span></td><td class="ev">daily_closing_balance · minimum_period_balance<br><span class="egrey">Which balance <code>account_accrual_journal.basis_balance</code> is taken from. daily_closing_balance reads the end-of-day balance each accrual day; minimum_period_balance reads the lowest balance reached across the capitalisation period, so a withdrawal mid-period reduces the whole period's interest. NULL means no balance basis applies, as on a term deposit.</span></td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="enum-foot">
+      <strong>Three enums now cross both modules and must live in the shared contracts library:</strong>
+      <span class="ev">transaction_type</span>, <span class="ev">transaction_status</span> and <span class="ev">accrual_type</span> came from Loans and are adopted here. Adding values is safe; renaming or removing one breaks the other module and the GL mapping.
+    </div>
+  </div>
+
+  <!-- ══ TABLES WITH FIELDS ══ -->
+  <div class="ddl">
+    <div class="ddl-title">Accounts &amp; Deposits — tables and fields</div>
+    <p class="ddl-note">All 32 tables of the service, grouped by module. Every operational table additionally carries <span class="mono">organization_id uuid NOT NULL</span>, <span class="mono">branch_id uuid</span> and the flattened <span class="mono">audit_trail</span> columns (<span class="mono">created_at_utc</span>, <span class="mono">created_by</span>, <span class="mono">updated_at_utc</span>, <span class="mono">updated_by</span>, <span class="mono">deleted_at_utc</span>, <span class="mono">deleted_by</span>); these are not repeated per table. Unique indexes are filtered on <span class="mono">deleted_at_utc IS NULL</span>. Rates are <span class="mono">numeric(9,6)</span>, amounts <span class="mono">numeric(18,2)</span>, raw and residual values <span class="mono">numeric(18,8)</span>.</p>
+    <div class="ddl-mod" style="color:var(--c28);background:var(--c27);border-color:var(--c15)">catalog</div>
+    <div class="dt" style="border-left-color:var(--c15)">
+      <div class="dt-name" style="color:var(--c28)">product_categories <span class="dt-flag">no tenancy columns</span></div>
+      <div class="dt-purpose">Grouping for the product catalog.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">int PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">name</td><td class="c2">varchar(64)</td><td class="c3">NOT NULL, unique</td></tr>
+        <tr><td class="c1">status</td><td class="c2">lifecycle_status</td><td class="c3">NOT NULL, default pending</td></tr>
+      </tbody></table>
+    </div>
+    <div class="dt" style="border-left-color:var(--c15)">
+      <div class="dt-name" style="color:var(--c28)">products</div>
+      <div class="dt-purpose">Account and deposit product master — identity, lifecycle, and the parameters that are meaningful for <em>every</em> account type. <span class="mono">account_type</span> is the discriminator, but it no longer selects a field group inside this table: it decides which <em>settings table</em> the product has a row in. <strong>No column here is NULL because of the account type</strong> — the one deliberate exception is noted below. Everything money-denominated lives in product_currencies.</div>
+      <div class="dt-meta"><span class="dt-lbl">Replaces</span> the former COMMON / ACC / DEP field groups. A parameter set scoped to one account type, or varying by currency or date, now earns its own table; what is left here is true of all three.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">int PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">code</td><td class="c2">varchar(50)</td><td class="c3">NOT NULL — unique, and what every other table points at</td></tr>
+        <tr><td class="c1">name</td><td class="c2">varchar(100)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">category_id</td><td class="c2">int FK</td><td class="c3">→ product_categories</td></tr>
+        <tr><td class="c1">account_type</td><td class="c2">account_type</td><td class="c3">NOT NULL — discriminator; decides which settings tables carry a row</td></tr>
+        <tr><td class="c1">status</td><td class="c2">lifecycle_status</td><td class="c3">NOT NULL, default pending</td></tr>
+        <tr><td class="c1">initial_account_state</td><td class="c2">initial_account_state</td><td class="c3">NOT NULL, default pending</td></tr>
+        <tr><td class="c1"><span class="now">customer_type</span></td><td class="c2">customer_type</td><td class="c3">NOT NULL — <span class="now">one value, absorbed from the former product_customer_types junction</span>. A product for individuals is a different product from the SME version: its own pricing, its own eligibility</td></tr>
+        <tr><td class="c1">valid_from / valid_to</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">joint_account_allowed</td><td class="c2">boolean</td><td class="c3">NOT NULL, default true</td></tr>
+        <tr><td class="c1">iban_required</td><td class="c2">boolean</td><td class="c3">NOT NULL, default true — an identity question, not a behavioural one; a term deposit deliberately has none</td></tr>
+        <tr><td class="c1">statement_frequency</td><td class="c2">statement_frequency</td><td class="c3">NOT NULL, default monthly — a term deposit's <span class="mono">none</span> is a real answer, not a missing one</td></tr>
+        <tr><td class="c1"><span class="now">min_holder_age / max_holder_age</span></td><td class="c2">int</td><td class="c3">NULL = no bound. Checked at opening, and by the age-out job thereafter</td></tr>
+        <tr><td class="c1"><span class="now">multiple_payin_allowed</span></td><td class="c2">boolean</td><td class="c3">NOT NULL, default true. Off = a single funding event and nothing after it</td></tr>
+        <tr><td class="c1"><span class="now">multiple_payout_allowed</span></td><td class="c2">boolean</td><td class="c3">NOT NULL, default true. <span class="now">Replaces partial_withdrawal_allowed</span>, which asked the same question in deposit-only language</td></tr>
+        <tr><td class="c1"><span class="now">safeguarded</span></td><td class="c2">boolean</td><td class="c3">NOT NULL, default false. Balances are client money held under a safeguarding arrangement, not deposits on the institution's balance sheet. Segregated at a credit institution and reconciled daily</td></tr>
+        <tr><td class="c1">dgs_eligible</td><td class="c2">boolean</td><td class="c3">deposit guarantee scheme reporting — all three account types</td></tr>
+        <tr><td class="c1">dormancy_period_in_days</td><td class="c2">int</td><td class="c3"><strong>The one exception:</strong> asked only of a current account, so NULL for savings and term deposits. A savings balance is governed by its notice terms and a term deposit runs to maturity rather than lying idle. A table of its own for a single integer buys nothing</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(organization_id, code, valid_from) unique — filtered on deleted_at_utc IS NULL</span> · <span class="mono">(account_type, status)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> safeguarded = true ⇒ dgs_eligible = false (segregation, not the guarantee scheme) · safeguarded = true ⇒ no product_overdraft_settings row (no credit from client money) · account_type ≠ current ⇒ dormancy_period_in_days IS NULL · exactly the settings tables listed for the account_type carry a row, and no others</div>
+    </div>
+
+    <div class="dt" style="border-left-color:var(--c15)">
+      <div class="dt-name" style="color:var(--c28)">product_interest_settings <span class="dt-flag">new</span></div>
+      <div class="dt-purpose">VERSIONED, not per currency. How interest is <em>calculated</em>, for every account type. Dated rather than currency-keyed because none of it varies by currency — <span class="mono">day_count_convention</span> was the one candidate and was confirmed uniform across a product's currencies; had it varied, this table would be <span class="mono">product_currency_interest_settings</span>. Changing a method opens a new row rather than restating interest already posted. The <em>rate</em> is an amount question and lives in product_currencies.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">product_id</td><td class="c2">int FK</td><td class="c3">→ products, ON DELETE CASCADE</td></tr>
+        <tr><td class="c1">valid_from</td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">interest_bearing</td><td class="c2">boolean</td><td class="c3">NOT NULL, default true</td></tr>
+        <tr><td class="c1">interest_balance_basis</td><td class="c2">interest_balance_basis</td><td class="c3">which balance the accrual engine reads; NULL for term_deposit, which accrues on contract principal</td></tr>
+        <tr><td class="c1">interest_calculation_method</td><td class="c2">day_count_convention</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">interest_calculation_frequency</td><td class="c2">frequency</td><td class="c3">NOT NULL — <span class="now">widened beyond daily and monthly</span></td></tr>
+        <tr><td class="c1">capitalisation_frequency</td><td class="c2">frequency</td><td class="c3">NULL when not interest bearing</td></tr>
+        <tr><td class="c1">interest_timing</td><td class="c2">interest_timing</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">accounting_method</td><td class="c2">accounting_method</td><td class="c3">NOT NULL, default accrual</td></tr>
+        <tr><td class="c1">accruals_posting_frequency</td><td class="c2">frequency</td><td class="c3">NULL when accounting_method = cash</td></tr>
+        <tr><td class="c1"><span class="now">rounding_mode</span></td><td class="c2">rounding_mode</td><td class="c3">NOT NULL. <span class="now">Moved here</span> — interest is the only thing it rounds. Precision itself comes from the currency's minor unit</td></tr>
+        <tr><td class="c1"><span class="now">withholding_tax_applicable</span></td><td class="c2">boolean</td><td class="c3">NOT NULL, default false. <span class="now">Moved here</span> — it applies to interest and nothing else</td></tr>
+        <tr><td class="c1">tax_definition_id</td><td class="c2">int FK</td><td class="c3">→ tax_definitions; required when tax applicable</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(product_id, valid_from) unique</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> interest_bearing = false ⇒ capitalisation_frequency IS NULL · accounting_method = cash ⇒ accruals_posting_frequency IS NULL · account_type = term_deposit ⇒ interest_balance_basis IS NULL</div>
+    </div>
+
+    <div class="dt" style="border-left-color:var(--c15)">
+      <div class="dt-name" style="color:var(--c28)">product_overdraft_settings <span class="dt-flag">new · current accounts</span></div>
+      <div class="dt-purpose">Two flags, and nothing else. <strong>Having no row at all is how a savings or term-deposit product says it has no overdraft</strong>, rather than carrying a column that is permanently false. The ceiling and both rates are amounts, so they live in product_currencies — which is also why the currency is not in this table's key.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">product_id</td><td class="c2">int PK, FK</td><td class="c3">→ products, ON DELETE CASCADE. A shared primary key, not a surrogate beside a unique constraint: two overdraft rows for one product become impossible to insert</td></tr>
+        <tr><td class="c1">overdraft_allowed</td><td class="c2">boolean</td><td class="c3">NOT NULL, default false — whether a limit may be <em>granted</em>. The facility, not the charging</td></tr>
+        <tr><td class="c1">debit_interest_applicable</td><td class="c2">boolean</td><td class="c3">NOT NULL, default false — whether a debit balance is charged <em>however it arose</em>: a fee posted on an empty account, an FX settlement difference, a card authorisation settling higher. It does not require a granted limit, which is the case Mambu types as <em>technical overdraft</em></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> a row exists only where account_type = current and safeguarded = false · granting the facility switches the pricing on: overdraft_allowed = true ⇒ debit_interest_applicable = true unless deliberately waived</div>
+    </div>
+
+    <div class="dt" style="border-left-color:var(--c15)">
+      <div class="dt-name" style="color:var(--c28)">product_withdrawal_settings <span class="dt-flag">new · savings</span></div>
+      <div class="dt-purpose">The notice and allowance rules that only a savings product has.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">product_id</td><td class="c2">int PK, FK</td><td class="c3">→ products, ON DELETE CASCADE</td></tr>
+        <tr><td class="c1">notice_in_days</td><td class="c2">int</td><td class="c3">0 = instant access; 32 and 95 are the usual notice tenors</td></tr>
+        <tr><td class="c1">free_withdrawals_per_period</td><td class="c2">int</td><td class="c3">NULL = unlimited</td></tr>
+        <tr><td class="c1">withdrawal_deposit_period</td><td class="c2">frequency</td><td class="c3">one window: it resets the free-withdrawal count and measures the pay-in ceiling</td></tr>
+        <tr><td class="c1">excess_withdrawal_fee_id</td><td class="c2">int FK</td><td class="c3">→ fee_definitions (Shared). A reference, so repricing never touches a product</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> a row exists only where account_type = savings</div>
+    </div>
+
+    <div class="dt" style="border-left-color:var(--c15)">
+      <div class="dt-name" style="color:var(--c28)">product_deposit_term_settings <span class="dt-flag">new · term deposits</span></div>
+      <div class="dt-purpose">Tenor and maturity. Named <span class="mono">deposit_term</span> rather than <span class="mono">term</span>, which was ambiguous with terms and conditions.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">product_id</td><td class="c2">int PK, FK</td><td class="c3">→ products, ON DELETE CASCADE</td></tr>
+        <tr><td class="c1">min_term_in_days / max_term_in_days</td><td class="c2">int</td><td class="c3">NOT NULL. Days throughout, the same unit the rate chart's tenor bands use</td></tr>
+        <tr><td class="c1">renewal_allowed</td><td class="c2">boolean</td><td class="c3">NOT NULL, default false</td></tr>
+        <tr><td class="c1">default_renewal_type</td><td class="c2">renewal_type</td><td class="c3">NULL unless renewal_allowed. <span class="now">The enum's <span class="mono">none</span> value is gone</span>: the flag already answers whether</td></tr>
+        <tr><td class="c1">early_withdrawal_allowed</td><td class="c2">boolean</td><td class="c3">NOT NULL, default false</td></tr>
+        <tr><td class="c1"><span class="now">early_withdrawal_fee_id</span></td><td class="c2">int FK</td><td class="c3">→ deposit_penalty_definitions. <span class="now">Renamed from deposit_penalty_definition_id</span> for the same reason the screen label changed from <em>break cost</em></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> a row exists only where account_type = term_deposit · max_term ≥ min_term · default_renewal_type IS NOT NULL ⇔ renewal_allowed · early_withdrawal_fee_id IS NULL unless early_withdrawal_allowed</div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c15)">
+      <div class="dt-name" style="color:var(--c28)">product_currencies</div>
+      <div class="dt-purpose">VERSIONED. <strong>Every amount and every rate in the model lives here</strong>, because an amount without a currency means nothing — which is the test that moved the overdraft ceiling and its two rates in from the overdraft settings. The assignment point for currency-specific rates, limits and fees; an account pins the row it was opened on.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">int PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">product_id</td><td class="c2">int FK</td><td class="c3">→ products</td></tr>
+        <tr><td class="c1">currency_id</td><td class="c2">int FK</td><td class="c3">→ currency_definitions (Shared)</td></tr>
+        <tr><td class="c1">credit_interest_rate_id</td><td class="c2">int FK</td><td class="c3">→ interest_rate_definitions (Shared); variable only</td></tr>
+        <tr><td class="c1">credit_interest_rate_type</td><td class="c2">interest_rate_type</td><td class="c3">NOT NULL, default fixed</td></tr>
+        <tr><td class="c1">credit_fixed_rate</td><td class="c2">numeric(9,6)</td><td class="c3">fixed only</td></tr>
+        <tr><td class="c1">credit_margin_rate</td><td class="c2">numeric(9,6)</td><td class="c3">variable only</td></tr>
+        <tr><td class="c1">has_rate_chart</td><td class="c2">boolean</td><td class="c3">NOT NULL, default false</td></tr>
+        <tr><td class="c1">tier_treatment</td><td class="c2">tier_treatment</td><td class="c3">required when has_rate_chart</td></tr>
+        <tr><td class="c1">debit_interest_rate_id</td><td class="c2">int FK</td><td class="c3">overdraft within limit, variable only</td></tr>
+        <tr><td class="c1">debit_interest_rate_type</td><td class="c2">interest_rate_type</td><td class="c3">NOT NULL, default fixed</td></tr>
+        <tr><td class="c1">debit_fixed_rate</td><td class="c2">numeric(9,6)</td><td class="c3">no margin — an overdraft is quoted as a rate, not as a spread</td></tr>
+        <tr><td class="c1">excess_interest_rate_id</td><td class="c2">int FK</td><td class="c3">overdraft beyond the limit, variable only</td></tr>
+        <tr><td class="c1">excess_interest_rate_type</td><td class="c2">interest_rate_type</td><td class="c3">NOT NULL, default fixed</td></tr>
+        <tr><td class="c1">excess_fixed_rate</td><td class="c2">numeric(9,6)</td><td class="c3">no margin; usually capped by the jurisdiction’s usury ceiling</td></tr>
+        <tr><td class="c1">min_opening_amount</td><td class="c2">numeric(18,2)</td><td class="c3"></td></tr>
+        <tr><td class="c1">min_balance_amount</td><td class="c2">numeric(18,2)</td><td class="c3"></td></tr>
+        <tr><td class="c1"><span class="now">max_amount</span></td><td class="c2">numeric(18,2)</td><td class="c3"><span class="now">Merged from max_balance_amount and the deposit's maximum placement</span>, which asked the same question twice. Rejects the credit that would breach it — caps a promotion without capping the rate</td></tr>
+        <tr><td class="c1"><span class="now">min_withdrawal_amount</span></td><td class="c2">numeric(18,2)</td><td class="c3">savings — keeps the free-withdrawal allowance meaningful</td></tr>
+        <tr><td class="c1"><span class="now">max_deposit_per_period</span></td><td class="c2">numeric(18,2)</td><td class="c3">savings — measured over product_withdrawal_settings.withdrawal_deposit_period</td></tr>
+        <tr><td class="c1">max_overdraft_limit</td><td class="c2">numeric(18,2)</td><td class="c3">current — <span class="now">the ceiling now lives here</span> rather than beside the overdraft flags: it is an amount</td></tr>
+        <tr><td class="c1">valid_from / valid_to</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">status</td><td class="c2">lifecycle_status</td><td class="c3">NOT NULL, default pending</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(product_id, currency_id, valid_from) unique</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> fixed ⇒ rate_id IS NULL and fixed_rate IS NOT NULL · variable ⇒ rate_id IS NOT NULL · has_rate_chart = true ⇒ resolve from product_currency_interest_tiers; fixed_rate ignored · the credit side is the only one with a margin: on the debit and excess sides, <span class="mono">variable</span> means the reference rate applies as quoted, with no spread · overdraft_allowed = false ⇒ debit and excess rates IS NULL · excess rate ≥ debit rate · <span class="now">has_rate_chart is available to savings and term deposits only — a current account prices on one credit rate per currency</span> · <span class="now">a flat credit rate or a chart, never both</span></div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c15)">
+      <div class="dt-name" style="color:var(--c28)">product_currency_interest_tiers</div>
+      <div class="dt-purpose">The published rate chart: amount band × tenor band → rate. <span class="now">Available to savings as well as term deposits</span>; the tenor axis stays term-deposit-only, so a savings chart is a one-dimensional ladder by amount. The chart is the alternative to a flat credit rate, never an addition to it, and it is optional in both.
+        <br><br><span class="mono">tier_treatment</span> on the parent row says <strong>how to read this chart, not which band to use</strong>: <em>whole_balance</em> finds the band the balance falls into and applies that one rate to the entire balance; <em>banded</em> pays each slice at its own band's rate. On 150,000 across bands 0–100k at 1% and 100k+ at 2%, the first pays 3,000 and the second 2,000 — same bands, a third less money.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">product_currency_id</td><td class="c2">int FK</td><td class="c3">→ product_currencies</td></tr>
+        <tr><td class="c1">tier_order</td><td class="c2">int</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">from_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">to_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NULL on top band</td></tr>
+        <tr><td class="c1">from_term_in_days</td><td class="c2">int</td><td class="c3">NULL for savings — the tenor axis is term-deposit-only</td></tr>
+        <tr><td class="c1">to_term_in_days</td><td class="c2">int</td><td class="c3">NULL on open-ended band</td></tr>
+        <tr><td class="c1">rate</td><td class="c2">numeric(9,6)</td><td class="c3">fixed products</td></tr>
+        <tr><td class="c1">margin_rate</td><td class="c2">numeric(9,6)</td><td class="c3">variable products</td></tr>
+        <tr><td class="c1">valid_from / valid_to</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">status</td><td class="c2">lifecycle_status</td><td class="c3">NOT NULL, default pending</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(product_currency_id, tier_order, valid_from) unique</span> · <span class="mono">(product_currency_id, from_amount, from_term_in_days)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> Bands contiguous within a validity window; first from_amount = 0; exactly one to_amount IS NULL · fixed ⇒ rate NOT NULL, margin_rate NULL; variable ⇒ margin_rate NOT NULL</div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c15)">
+      <div class="dt-name" style="color:var(--c28)">product_currency_fees</div>
+      <div class="dt-purpose">Product-to-fee mapping. The fee catalog itself is in Shared Services.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">product_currency_id</td><td class="c2">int FK</td><td class="c3">→ product_currencies</td></tr>
+        <tr><td class="c1">fee_definition_id</td><td class="c2">int FK</td><td class="c3">→ fee_definitions (Shared)</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(product_currency_id, fee_definition_id) unique</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> fee_definitions.currency_id must match the product currency; scope ∈ {account, deposit}</div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c15)">
+      <div class="dt-name" style="color:var(--c28)">deposit_penalty_definitions</div>
+      <div class="dt-purpose">Early-withdrawal break cost. Distinct from the Loans penalty_definitions, which carries overdue semantics.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">int PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">name</td><td class="c2">varchar(100)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">calculation_method</td><td class="c2">day_count_convention</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">penalty_base</td><td class="c2">deposit_penalty_base</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">penalty_rate</td><td class="c2">numeric(9,6)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">clawback_paid_interest</td><td class="c2">boolean</td><td class="c3">NOT NULL, default false</td></tr>
+        <tr><td class="c1">valid_from / valid_to</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">status</td><td class="c2">lifecycle_status</td><td class="c3">NOT NULL, default pending</td></tr>
+      </tbody></table>
+    </div>
+    <div class="dt" style="border-left-color:var(--c15)">
+      <div class="dt-name" style="color:var(--c28)">tax_definitions</div>
+      <div class="dt-purpose">Withholding tax header. One definition serves savings and deposit interest.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">int PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">name</td><td class="c2">varchar(100)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">tax_code</td><td class="c2">varchar(32)</td><td class="c3">NOT NULL, unique</td></tr>
+        <tr><td class="c1">country_code</td><td class="c2">varchar(2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">taxable_event</td><td class="c2">taxable_event</td><td class="c3">NOT NULL — when the liability arises</td></tr>
+        <tr><td class="c1">applies_to_customer_type</td><td class="c2">customer_type</td><td class="c3">NULL = all</td></tr>
+        <tr><td class="c1">status</td><td class="c2">lifecycle_status</td><td class="c3">NOT NULL, default pending</td></tr>
+      </tbody></table>
+    </div>
+    <div class="dt" style="border-left-color:var(--c15)">
+      <div class="dt-name" style="color:var(--c28)">tax_definition_versions</div>
+      <div class="dt-purpose">Dated tax rates and exemption thresholds.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">tax_definition_id</td><td class="c2">int FK</td><td class="c3">→ tax_definitions</td></tr>
+        <tr><td class="c1">valid_from</td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">valid_to</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">tax_rate</td><td class="c2">numeric(9,6)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">exempt_threshold_amount</td><td class="c2">numeric(18,2)</td><td class="c3">per customer per tax year, across accounts</td></tr>
+        <tr><td class="c1">status</td><td class="c2">lifecycle_status</td><td class="c3">NOT NULL, default pending</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(tax_definition_id, valid_from, valid_to) unique</span></div>
+    </div>
+    <div class="ddl-mod" style="color:var(--c04);background:var(--c10);border-color:var(--c11)">ledger</div>
+    <div class="dt" style="border-left-color:var(--c11)">
+      <div class="dt-name" style="color:var(--c04)">accounts</div>
+      <div class="dt-purpose">Customer account master — current, savings, term deposit. GL accounts live in Accounting.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">account_number</td><td class="c2">varchar(50)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">iban</td><td class="c2">varchar(34)</td><td class="c3"></td></tr>
+        <tr><td class="c1">bic</td><td class="c2">varchar(11)</td><td class="c3"></td></tr>
+        <tr><td class="c1">product_id</td><td class="c2">int FK</td><td class="c3">→ products</td></tr>
+        <tr><td class="c1">product_currency_id</td><td class="c2">int FK</td><td class="c3">→ product_currencies — pins the pricing version</td></tr>
+        <tr><td class="c1">currency_id</td><td class="c2">int FK</td><td class="c3">denormalised; must match product_currency</td></tr>
+        <tr><td class="c1">customer_id</td><td class="c2">bigint</td><td class="c3">Customer service reference — no FK</td></tr>
+        <tr><td class="c1">customer_type</td><td class="c2">customer_type</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">tax_definition_id</td><td class="c2">int FK</td><td class="c3">per-account override of the product default</td></tr>
+        <tr><td class="c1">account_name</td><td class="c2">varchar(200)</td><td class="c3"></td></tr>
+        <tr><td class="c1">purpose_description</td><td class="c2">varchar(500)</td><td class="c3"></td></tr>
+        <tr><td class="c1">status</td><td class="c2">account_status</td><td class="c3">NOT NULL, default pending</td></tr>
+        <tr><td class="c1">opened_date</td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">activated_date</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">last_activity_date</td><td class="c2">date</td><td class="c3">drives dormancy</td></tr>
+        <tr><td class="c1">dormancy_date</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">closure_requested_date</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">closed_date</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">statement_frequency</td><td class="c2">statement_frequency</td><td class="c3"></td></tr>
+        <tr><td class="c1">next_statement_date</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">row_version</td><td class="c2">bytea</td><td class="c3">optimistic concurrency</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(organization_id, account_number) unique — filtered on deleted_at_utc IS NULL</span> · <span class="mono">(iban) unique — filtered</span> · <span class="mono">(customer_id, status)</span> · <span class="mono">(organization_id, branch_id)</span> · <span class="mono">(status, last_activity_date)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> status = closed ⇒ closed_date NOT NULL and booked_balance = 0 · iban NOT NULL when products.iban_required = true</div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c11)">
+      <div class="dt-name" style="color:var(--c04)">account_parties</div>
+      <div class="dt-purpose">Ownership and mandates — joint accounts, signatories, power of attorney.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts</td></tr>
+        <tr><td class="c1">customer_id</td><td class="c2">bigint</td><td class="c3">Customer service reference — no FK</td></tr>
+        <tr><td class="c1">role</td><td class="c2">account_party_role</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">signing_rights</td><td class="c2">signing_rights</td><td class="c3"></td></tr>
+        <tr><td class="c1">ownership_percentage</td><td class="c2">numeric(9,6)</td><td class="c3"></td></tr>
+        <tr><td class="c1">valid_from</td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">valid_to</td><td class="c2">date</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(account_id, customer_id, role, valid_from) unique — filtered</span> · <span class="mono">(customer_id)</span></div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c11)">
+      <div class="dt-name" style="color:var(--c04)">account_balances</div>
+      <div class="dt-purpose">ONE row per account, updated in place. The operational balance, not the accounting balance. Row lock here serialises postings.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">account_id</td><td class="c2">bigint PK/FK</td><td class="c3">1:1 with accounts</td></tr>
+        <tr><td class="c1">currency_id</td><td class="c2">int FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">booked_balance</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, default 0 — <span class="now">what the customer actually has: on a term deposit, current_principal <strong>plus</strong> interest already capitalised into the account. Equal to current_principal until the first capitalisation, and different after it</span></td></tr>
+        <tr><td class="c1">available_balance</td><td class="c2">numeric(18,2)</td><td class="c3">stored, not computed — read on every authorisation</td></tr>
+        <tr><td class="c1">blocked_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">pending_debit_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">pending_credit_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">overdraft_limit</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">accrued_credit_interest</td><td class="c2">numeric(18,2)</td><td class="c3"></td></tr>
+        <tr><td class="c1">accrued_debit_interest</td><td class="c2">numeric(18,2)</td><td class="c3"></td></tr>
+        <tr><td class="c1">accrued_fees</td><td class="c2">numeric(18,2)</td><td class="c3"></td></tr>
+        <tr><td class="c1">last_transaction_id</td><td class="c2">bigint</td><td class="c3"></td></tr>
+        <tr><td class="c1">last_movement_date</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">row_version</td><td class="c2">bytea</td><td class="c3">optimistic concurrency</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> available_balance = booked_balance + overdraft_limit − blocked_amount − pending_debit_amount · booked_balance = Σ credits − Σ debits over posted account_transactions</div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c11)">
+      <div class="dt-name" style="color:var(--c04)">account_status_history</div>
+      <div class="dt-purpose">Every status transition with its reason.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts</td></tr>
+        <tr><td class="c1">old_status / new_status</td><td class="c2">account_status</td><td class="c3"></td></tr>
+        <tr><td class="c1">reason_code</td><td class="c2">varchar(32)</td><td class="c3"></td></tr>
+        <tr><td class="c1">reason_description</td><td class="c2">varchar(500)</td><td class="c3"></td></tr>
+        <tr><td class="c1">changed_at_utc</td><td class="c2">timestamptz</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">changed_by</td><td class="c2">varchar(255)</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(account_id, changed_at_utc)</span></div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c11)">
+      <div class="dt-name" style="color:var(--c04)">account_limits</div>
+      <div class="dt-purpose">Overdraft and transaction limits — product defaults overridden per account.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts</td></tr>
+        <tr><td class="c1">limit_type</td><td class="c2">account_limit_type</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">limit_amount</td><td class="c2">numeric(18,2)</td><td class="c3">amount-based limits</td></tr>
+        <tr><td class="c1">limit_count</td><td class="c2">int</td><td class="c3">count-based limits</td></tr>
+        <tr><td class="c1">currency_id</td><td class="c2">int FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">valid_from</td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">valid_to</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">approved_by</td><td class="c2">varchar(255)</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(account_id, limit_type, valid_from) unique — filtered</span></div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c11)">
+      <div class="dt-name" style="color:var(--c04)">account_blocks</div>
+      <div class="dt-purpose">Legal and regulatory blocks. Long-lived, released by the issuing authority.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts</td></tr>
+        <tr><td class="c1">block_type</td><td class="c2">block_type</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">block_scope</td><td class="c2">block_scope</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">amount</td><td class="c2">numeric(18,2)</td><td class="c3">required when scope = amount_only</td></tr>
+        <tr><td class="c1">currency_id</td><td class="c2">int FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">reference_number</td><td class="c2">varchar(100)</td><td class="c3">court or authority reference</td></tr>
+        <tr><td class="c1">issuing_authority</td><td class="c2">varchar(200)</td><td class="c3"></td></tr>
+        <tr><td class="c1">reason</td><td class="c2">varchar(500)</td><td class="c3"></td></tr>
+        <tr><td class="c1">placed_at_utc</td><td class="c2">timestamptz</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">placed_by</td><td class="c2">varchar(255)</td><td class="c3"></td></tr>
+        <tr><td class="c1">expires_at_utc</td><td class="c2">timestamptz</td><td class="c3"></td></tr>
+        <tr><td class="c1">released_at_utc</td><td class="c2">timestamptz</td><td class="c3"></td></tr>
+        <tr><td class="c1">released_by</td><td class="c2">varchar(255)</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(account_id, released_at_utc)</span> · <span class="mono">(reference_number)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> block_scope = amount_only ⇒ amount NOT NULL · Σ active amount_only blocks = account_balances.blocked_amount</div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c11)">
+      <div class="dt-name" style="color:var(--c04)">account_reservations</div>
+      <div class="dt-purpose">Short-lived reservations — card authorisations, outgoing SCT in flight. Reduce available, never booked. Machine-released on settle or expiry, unlike account_blocks which an authority releases.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts</td></tr>
+        <tr><td class="c1">amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">currency_id</td><td class="c2">int FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">direction</td><td class="c2">entry_direction</td><td class="c3">NOT NULL, default debit</td></tr>
+        <tr><td class="c1">reference</td><td class="c2">varchar(100)</td><td class="c3">NOT NULL, unique</td></tr>
+        <tr><td class="c1">originating_service</td><td class="c2">varchar(50)</td><td class="c3">payments, cards, loans</td></tr>
+        <tr><td class="c1">description</td><td class="c2">varchar(500)</td><td class="c3"></td></tr>
+        <tr><td class="c1">status</td><td class="c2">reservation_status</td><td class="c3">NOT NULL, default active</td></tr>
+        <tr><td class="c1">placed_at_utc</td><td class="c2">timestamptz</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">expires_at_utc</td><td class="c2">timestamptz</td><td class="c3"></td></tr>
+        <tr><td class="c1">released_at_utc</td><td class="c2">timestamptz</td><td class="c3"></td></tr>
+        <tr><td class="c1">settled_transaction_id</td><td class="c2">bigint</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(reference) unique</span> · <span class="mono">(account_id, status)</span> · <span class="mono">(status, expires_at_utc)</span></div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c11)">
+      <div class="dt-name" style="color:var(--c04)">account_transactions</div>
+      <div class="dt-purpose">APPEND ONLY. Customer-visible money movement. Mirrors loan_transactions. The GL journal itself is in Accounting.
+        <br><br><span class="now"><strong>One key, not two.</strong> The former <code>outbox_event_id</code> FK is gone: it duplicated <code>booking_id</code>, and it pointed the wrong way. One business event can raise several outbox messages — a GL booking and a domain event for notification — which a single FK cannot express, while booking_id can because outbox rows carry it too and it is unique there. And the outbox is a <em>queue</em>: rows are published and eventually purged, so a permanent ledger table should not hold a foreign key into it. Correlation now runs one way, from booking_id to whatever outbox rows quote it.</span>
+        <span class="now">PARTITION BY RANGE (booking_date), monthly</span>.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts</td></tr>
+        <tr><td class="c1">transaction_type</td><td class="c2">transaction_type</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">direction</td><td class="c2">entry_direction</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, ≠ 0</td></tr>
+        <tr><td class="c1">currency_id</td><td class="c2">int FK</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">instructed_amount</td><td class="c2">numeric(18,2)</td><td class="c3">FX only</td></tr>
+        <tr><td class="c1">instructed_currency_id</td><td class="c2">int FK</td><td class="c3">FX only</td></tr>
+        <tr><td class="c1">fx_rate</td><td class="c2">numeric(18,8)</td><td class="c3">FX only</td></tr>
+        <tr><td class="c1">transaction_time</td><td class="c2">timestamptz</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">booking_date</td><td class="c2">date</td><td class="c3">NOT NULL — <span class="now">partition key</span>. The date the entry hit the ledger; it only ever moves forward</td></tr>
+        <tr><td class="c1">value_date</td><td class="c2">date</td><td class="c3">NOT NULL — when the money counts for interest. <span class="now">Freely back- and forward-dated, which is why it is indexed but not the partition key</span></td></tr>
+        <tr><td class="c1">balance_after</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, denormalised on purpose</td></tr>
+        <tr><td class="c1">booking_id</td><td class="c2">uuid</td><td class="c3">NOT NULL, generated here. <span class="now"><strong>The grouping key for one business event.</strong> A 100.00 payment and its 2.00 fee are two rows sharing one booking_id, and one GL booking message covers both. Also the correlation key into outbox_events, which carries the same value</span></td></tr>
+        <tr><td class="c1"><span class="now">leg_number</span></td><td class="c2">int</td><td class="c3">NOT NULL, default 1 — <span class="now">order within the booking: 1 the principal movement, 2 the fee, and so on. Renders a statement in the order the event happened rather than by insertion accident</span></td></tr>
+        <tr><td class="c1">gl_transaction_id</td><td class="c2">varchar(64)</td><td class="c3">echoed back by Accounting</td></tr>
+        <tr><td class="c1">narrative</td><td class="c2">varchar(500)</td><td class="c3"></td></tr>
+        <tr><td class="c1">end_to_end_id</td><td class="c2">varchar(35)</td><td class="c3">ISO 20022 link to Payments</td></tr>
+        <tr><td class="c1">counterparty_name</td><td class="c2">varchar(140)</td><td class="c3"></td></tr>
+        <tr><td class="c1">counterparty_account</td><td class="c2">varchar(34)</td><td class="c3"></td></tr>
+        <tr><td class="c1">channel</td><td class="c2">transaction_channel</td><td class="c3"></td></tr>
+        <tr><td class="c1">source_system</td><td class="c2">varchar(50)</td><td class="c3"></td></tr>
+        <tr><td class="c1">status</td><td class="c2">transaction_status</td><td class="c3">NOT NULL, <span class="now">default posted</span> — the subledger is authoritative the moment the row and the balance are written in one transaction. <span class="now">It is never changed by anything downstream</span></td></tr>
+        <tr><td class="c1">reversal_transaction_id</td><td class="c2">bigint FK</td><td class="c3">self-reference</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="now mono">(account_id, booking_date, id)</span> — the statement and end-of-day read path · <span class="now mono">(booking_date, booking_id, leg_number) unique</span> — carries the partition key, so unlike the old running_sequence it can actually be built · <span class="mono">(account_id, value_date)</span> — the interest read path · <span class="mono">(gl_transaction_id)</span> · <span class="mono">(end_to_end_id)</span> · <span class="mono">(status, booking_date)</span> · <span class="mono">(organization_id, branch_id)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Why the partition key moved</span> <span class="now">Two reasons, and the second is fatal to the old design.
+        <br><br><strong>One — value_date is not monotonic.</strong> It is a business fact, not a clock: back-dated for a correction, a returned payment or a late-advised item, forward-dated for a future instruction. A posting made today can land in last month's partition, so a detached or archived partition makes the insert fail. booking_date only moves forward. And this table is what fills <code>account_end_of_day_balances</code>, which is keyed by business date — partitioning on value_date made every end-of-day run scan across partitions to assemble one day's movements.
+        <br><br><strong>Two — a unique index on a partitioned table must contain the partition key.</strong> PostgreSQL will not create <code>(account_id, running_sequence) unique</code> on a table partitioned by any date column, so that constraint could never have been built. The other two partitioned tables are fine: <code>account_end_of_day_balances</code> is unique on <code>(account_id, business_date)</code> and <code>account_accrual_journal</code> on <code>(account_id, accrual_date, …)</code>, both carrying their partition key.</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> amount ≠ 0 · Corrections are new rows; never update a posted transaction · reversal target must belong to the same account and not already be reversed · <span class="now">every leg of one booking_id shares the same booking_date and together forms a complete double entry</span></div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c11)">
+      <div class="dt-name" style="color:var(--c04)">account_end_of_day_balances</div>
+      <div class="dt-purpose">One snapshot per account per business date &mdash; <span class="now">the account's own close, and nothing about the ledger</span>. Consumers: period reporting, statements, and Accounting, which reads this snapshot as one side of <em>its</em> reconciliation. Published onward via the outbox. PARTITION BY RANGE (business_date), monthly.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts</td></tr>
+        <tr><td class="c1">business_date</td><td class="c2">date</td><td class="c3">NOT NULL — partition key</td></tr>
+        <tr><td class="c1">opening_balance</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">closing_balance</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">minimum_balance</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">average_balance</td><td class="c2">numeric(18,2)</td><td class="c3"></td></tr>
+        <tr><td class="c1">turnover_debit / turnover_credit</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">transaction_count</td><td class="c2">int</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">accrued_interest</td><td class="c2">numeric(18,2)</td><td class="c3">the day's accrual, copied from account_accrual_journal. <strong>No raw or residual column here:</strong> this table stores figures already calculated elsewhere and computes nothing of its own, so there is no rounding of its own to record</td></tr>
+        <tr><td class="c1">blocked_amount</td><td class="c2">numeric(18,2)</td><td class="c3"></td></tr>
+        <tr><td class="c1">overdraft_utilisation</td><td class="c2">numeric(18,2)</td><td class="c3">reporting input</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(account_id, business_date) unique</span> · <span class="mono">(business_date)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> opening_balance + turnover_credit − turnover_debit = closing_balance · <span class="now">the snapshot is immutable once written: a correction is a new transaction on a later business date, never an edit here</span></div>
+    </div>
+    <div class="ambient" style="margin:20px 0 14px">
+      <strong><span class="now">Which amount is which — principal versus balance.</span></strong>
+      <span class="now">Three columns hold money for a term deposit and they are <em>not</em> interchangeable. Every
+      calculation in this service names which one it reads, because reading the wrong one is a defect that
+      reconciles to the penny on day one and diverges the first time interest capitalises.</span>
+      <br><br>
+      <code>deposit_contracts.principal_amount</code> — <strong>the original principal, as placed.</strong>
+      Immutable for the life of the term. It is a historical fact, not a running figure, and nothing accrues on it.
+      <br>
+      <code>deposit_contracts.current_principal</code> — <strong>principal still placed</strong>: the original, less
+      any principal returned by partial withdrawal. It never includes interest, capitalised or otherwise.
+      <br>
+      <code>account_balances.booked_balance</code> — <strong>what the customer actually has</strong> on the account:
+      current principal <em>plus</em> interest already capitalised into it. This is the operational balance a
+      payment, a block or an authorisation reads.
+      <br><br>
+      <strong>The accrual base is where the overlap used to bite</strong>, and it depends on where interest goes:
+      with <code>interest_payout_method = capitalise</code> the interest joins the balance and compounds, so the
+      base is <code>booked_balance</code>; paying to a settlement account it leaves, nothing compounds, and the base
+      stays <code>current_principal</code>. The two are equal until the first capitalisation and differ from then
+      on — which is why a system that reads the wrong one still balances in testing.
+      <code>account_accrual_journal.basis_balance</code> records whichever was used, so a day can be re-proved.
+      <br><br>
+      Everything downstream follows from that. Maturity proceeds are current_principal plus interest not yet paid.
+      A partial withdrawal reduces current_principal and booked_balance by the principal part only. The
+      <code>deposit_penalty_base</code> enum names its own base explicitly and its <code>principal_amount</code>
+      value means the original, never the balance.
+      <br><br>
+      <strong>Rounding convention — raw, rounded, residual.</strong>
+      Every table that <em>calculates</em> an amount from a rate carries three columns, not one: the
+      <code>raw</code> figure at full precision, the <code>rounded</code> figure actually posted at the currency's
+      minor unit, and the difference between them. A single rounded column loses the remainder silently, and on a
+      daily accrual that is up to half a minor unit a day — on the order of two units a year, per account, in the
+      bank's favour or the customer's depending on the rule. Auditors ask for it and regulators sometimes require it.
+    </div>
+    <div class="ddl-mod" style="color:var(--c18);background:var(--c24);border-color:var(--c16)">engine</div>
+    <div class="dt" style="border-left-color:var(--c16)">
+      <div class="dt-name" style="color:var(--c18)">account_accrual_journal</div>
+      <div class="dt-purpose">Daily accrual per account or contract. The audit trail an auditor asks for — do not collapse it. Raw and rounded, with residual carried forward, as loan_accrual_journal does. PARTITION BY RANGE (accrual_date), monthly.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts</td></tr>
+        <tr><td class="c1">contract_id</td><td class="c2">bigint FK</td><td class="c3">→ deposit_contracts; deposits only</td></tr>
+        <tr><td class="c1">accrual_date</td><td class="c2">date</td><td class="c3">NOT NULL — partition key</td></tr>
+        <tr><td class="c1">accrual_type</td><td class="c2">accrual_type</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">interest_kind</td><td class="c2">interest_kind</td><td class="c3">credit or debit — the GL direction</td></tr>
+        <tr><td class="c1">balance_segment</td><td class="c2">balance_segment</td><td class="c3">which slice of the balance produced this line; one row per segment per day</td></tr>
+        <tr><td class="c1">basis_balance</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL — <span class="now">the figure the day's interest was actually taken on, stored rather than re-derived. For a term deposit that is booked_balance where interest capitalises and current_principal where it is paid away; for a current or savings account it is whichever balance interest_balance_basis names</span></td></tr>
+        <tr><td class="c1">applied_rate</td><td class="c2">numeric(9,6)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">tier_id</td><td class="c2">bigint FK</td><td class="c3">→ product_currency_interest_tiers; which band resolved</td></tr>
+        <tr><td class="c1">day_count_convention</td><td class="c2">day_count_convention</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">day_count</td><td class="c2">int</td><td class="c3">NOT NULL, default 1</td></tr>
+        <tr><td class="c1">interest_accrued</td><td class="c2">numeric(18,8)</td><td class="c3">NOT NULL — raw</td></tr>
+        <tr><td class="c1">interest_accrued_rounded</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">residual_amount_of_interest_accrued</td><td class="c2">numeric(18,8)</td><td class="c3">NOT NULL — carried to next day</td></tr>
+        <tr><td class="c1">accrued_interest_balance</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL — cumulative</td></tr>
+        <tr><td class="c1">cumulative_accrual_from_last_capitalisation</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">posted</td><td class="c2">boolean</td><td class="c3">NOT NULL, default false</td></tr>
+        <tr><td class="c1">outbox_event_id</td><td class="c2">uuid FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">capitalisation_id</td><td class="c2">bigint FK</td><td class="c3">→ account_capitalisations</td></tr>
+        <tr><td class="c1">batch_run_id</td><td class="c2">bigint FK</td><td class="c3">→ batch_runs</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(account_id, accrual_date, accrual_type, interest_kind, balance_segment) unique</span> · <span class="mono">(accrual_date, posted)</span> · <span class="mono">(contract_id)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> Accrual must be idempotent per (account_id, accrual_date, accrual_type) · <b>the product’s rounding_mode is NOT applied here.</b> The daily loop computes <span class="mono">interest_accrued</span> at full numeric(18,8) precision and carries the sub-unit part forward in <span class="mono">residual_amount_of_interest_accrued</span>. <span class="mono">interest_accrued_rounded</span> is a display and reconciliation convenience, rounded half-up to the currency’s minor unit, and is never the figure that gets capitalised.</div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c16)">
+      <div class="dt-name" style="color:var(--c18)">account_capitalisations</div>
+      <div class="dt-purpose">Interest capitalisation or payout — gross, tax, net.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts</td></tr>
+        <tr><td class="c1">contract_id</td><td class="c2">bigint FK</td><td class="c3">deposits only</td></tr>
+        <tr><td class="c1">period_from / period_to</td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">interest_kind</td><td class="c2">interest_kind</td><td class="c3"></td></tr>
+        <tr><td class="c1">gross_amount</td><td class="c2">numeric(18,6)</td><td class="c3">NOT NULL — <span class="now">raw</span>: the sum of the period's unrounded accruals, at full precision</td></tr>
+        <tr><td class="c1"><span class="now">gross_amount_rounded</span></td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL — what is actually posted, at the currency's minor unit</td></tr>
+        <tr><td class="c1"><span class="now">residual_amount_of_gross</span></td><td class="c2">numeric(18,6)</td><td class="c3">NOT NULL, default 0 — <strong>carried forward</strong>. gross_amount − gross_amount_rounded, returned to the accrual journal's running residual so it is eventually paid, not lost</td></tr>
+        <tr><td class="c1">tax_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, default 0 — the rounded figure from account_tax_withholdings</td></tr>
+        <tr><td class="c1">net_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL — gross_amount_rounded − tax_amount</td></tr>
+        <tr><td class="c1">payout_method</td><td class="c2">interest_payout_method</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">target_account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts; payout destination</td></tr>
+        <tr><td class="c1">transaction_id</td><td class="c2">bigint FK</td><td class="c3">→ account_transactions</td></tr>
+        <tr><td class="c1">outbox_event_id</td><td class="c2">uuid FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">batch_run_id</td><td class="c2">bigint FK</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(account_id, period_to)</span> · <span class="mono">(contract_id)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> net_amount = gross_amount − tax_amount · <b>this is the one place the product’s rounding_mode is applied.</b> <span class="mono">gross_amount</span> = the full-precision accrual summed across the period, then rounded once by <span class="mono">products.rounding_mode</span> to the currency’s minor unit. Rounding each daily accrual instead would, on a small balance and a low rate, produce more interest from the rounding than from the rate. Tax is then computed on the rounded gross, so <span class="mono">net_amount</span> needs no second rounding.</div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c16)">
+      <div class="dt-name" style="color:var(--c18)">account_tax_withholdings</div>
+      <div class="dt-purpose">Withholding tax register — separated from fees because it is a liability to remit, not income.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts</td></tr>
+        <tr><td class="c1">capitalisation_id</td><td class="c2">bigint FK</td><td class="c3">→ account_capitalisations</td></tr>
+        <tr><td class="c1">tax_definition_id</td><td class="c2">int FK</td><td class="c3">→ tax_definitions</td></tr>
+        <tr><td class="c1">tax_definition_version_id</td><td class="c2">bigint FK</td><td class="c3">the version that priced it</td></tr>
+        <tr><td class="c1">customer_id</td><td class="c2">bigint</td><td class="c3">for the per-customer annual threshold</td></tr>
+        <tr><td class="c1">tax_period_from / tax_period_to</td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">taxable_event</td><td class="c2">taxable_event</td><td class="c3">NOT NULL — what triggered it</td></tr>
+        <tr><td class="c1">base_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">tax_rate</td><td class="c2">numeric(9,6)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1"><span class="now">tax_amount_raw</span></td><td class="c2">numeric(18,6)</td><td class="c3">NOT NULL — base_amount × tax_rate at full precision, which is what has to be shown to the tax authority</td></tr>
+        <tr><td class="c1">tax_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL — withheld and remitted. Rounded by the <em>jurisdiction's</em> rule, which is often not the product's rounding_mode</td></tr>
+        <tr><td class="c1"><span class="now">rounding_difference_of_tax</span></td><td class="c2">numeric(18,6)</td><td class="c3">NOT NULL, default 0 — <strong>not carried forward</strong>. tax_amount_raw − tax_amount, posted to the rounding-difference GL account in the period it arises. Carrying it would mean remitting a different figure from the one calculated on the event</td></tr>
+        <tr><td class="c1">currency_id</td><td class="c2">int FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">remitted</td><td class="c2">boolean</td><td class="c3">NOT NULL, default false</td></tr>
+        <tr><td class="c1">remitted_date</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">transaction_id</td><td class="c2">bigint FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">outbox_event_id</td><td class="c2">uuid FK</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(account_id, tax_period_to)</span> · <span class="mono">(remitted, tax_period_to)</span> · <span class="mono">(customer_id, tax_period_to)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> Exemption threshold is evaluated per customer per tax year across all their accounts</div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c16)">
+      <div class="dt-name" style="color:var(--c18)">account_fee_charges</div>
+      <div class="dt-purpose">What was actually charged, with the pricing version that produced it.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts</td></tr>
+        <tr><td class="c1">contract_id</td><td class="c2">bigint FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">fee_definition_id</td><td class="c2">int FK</td><td class="c3">→ fee_definitions (Shared)</td></tr>
+        <tr><td class="c1">fee_definition_version_id</td><td class="c2">bigint FK</td><td class="c3">the version that priced it</td></tr>
+        <tr><td class="c1">charge_date</td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">period_from / period_to</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">base_amount</td><td class="c2">numeric(18,2)</td><td class="c3"></td></tr>
+        <tr><td class="c1"><span class="now">calculated_amount_raw</span></td><td class="c2">numeric(18,6)</td><td class="c3">NOT NULL — base_amount × rate at full precision, before rounding. A percentage fee on a balance rounds; a flat fee does not, and the two are equal there</td></tr>
+        <tr><td class="c1">calculated_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL — rounded to the currency's minor unit</td></tr>
+        <tr><td class="c1"><span class="now">rounding_difference_of_fee</span></td><td class="c2">numeric(18,6)</td><td class="c3">NOT NULL, default 0 — <strong>not carried forward</strong>; posted to the rounding-difference GL account. A fee is charged once, so there is no later occasion to pay the remainder into</td></tr>
+        <tr><td class="c1">waived_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">charged_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">currency_id</td><td class="c2">int FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">waiver_reason</td><td class="c2">varchar(200)</td><td class="c3"></td></tr>
+        <tr><td class="c1">status</td><td class="c2">fee_charge_status</td><td class="c3">NOT NULL, default pending</td></tr>
+        <tr><td class="c1">transaction_id</td><td class="c2">bigint FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">outbox_event_id</td><td class="c2">uuid FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">batch_run_id</td><td class="c2">bigint FK</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(account_id, charge_date)</span> · <span class="mono">(status, charge_date)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> charged_amount = calculated_amount − waived_amount</div>
+    </div>
+    <div class="ddl-mod" style="color:var(--c26);background:var(--c25);border-color:var(--c14)">deposits</div>
+    <div class="dt" style="border-left-color:var(--c14)">
+      <div class="dt-name" style="color:var(--c26)">deposit_contracts</div>
+      <div class="dt-purpose">Term deposit commercial terms. The contract carries the terms; its account carries the balance. <span class="now"><strong>One term-deposit account has exactly one contract, for the life of the account — closed ones included.</strong> Renewal no longer creates a successor row: it generates the next <code>schedule_version</code> on this contract, so the deposit has one identity and one contract_number from opening to final closure.</span></div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">contract_number</td><td class="c2">varchar(50)</td><td class="c3">NOT NULL, unique per org</td></tr>
+        <tr><td class="c1">account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts, <span class="now">ON DELETE CASCADE</span>; the deposit account. Unique and unfiltered — see below</td></tr>
+        <tr><td class="c1">settlement_account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts; where interest and principal are paid</td></tr>
+        <tr><td class="c1">external_settlement_iban</td><td class="c2">varchar(34)</td><td class="c3"></td></tr>
+        <tr><td class="c1">product_currency_id</td><td class="c2">int FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">currency_id</td><td class="c2">int FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">principal_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL — <span class="now">the original principal as placed, immutable for the life of the term. A historical fact; nothing accrues on it</span></td></tr>
+        <tr><td class="c1">current_principal</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL — <span class="now">principal still placed: the original less any principal returned by partial withdrawal. <strong>Never includes capitalised interest</strong></span></td></tr>
+        <tr><td class="c1">interest_rate</td><td class="c2">numeric(9,6)</td><td class="c3">NOT NULL — locked at placement</td></tr>
+        <tr><td class="c1">interest_rate_type</td><td class="c2">interest_rate_type</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">interest_rate_id</td><td class="c2">int FK</td><td class="c3">variable only</td></tr>
+        <tr><td class="c1">margin_rate</td><td class="c2">numeric(9,6)</td><td class="c3"></td></tr>
+        <tr><td class="c1">tier_id</td><td class="c2">bigint FK</td><td class="c3">which chart band priced it</td></tr>
+        <tr><td class="c1">day_count_convention</td><td class="c2">day_count_convention</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">term_in_days</td><td class="c2">int</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">start_date</td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">maturity_date</td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">interest_payout_frequency</td><td class="c2">frequency</td><td class="c3">NOT NULL, default at_maturity</td></tr>
+        <tr><td class="c1">interest_payout_method</td><td class="c2">interest_payout_method</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">renewal_type</td><td class="c2">renewal_type</td><td class="c3"><span class="now">NULL unless the contract renews</span> &mdash; the enum no longer has a <span class="mono">none</span> value to default to</td></tr>
+        <tr><td class="c1">renewal_count</td><td class="c2">int</td><td class="c3">NOT NULL, default 0 — <span class="now">now simply the highest schedule_version minus one</span></td></tr>
+        <tr><td class="c1">early_withdrawal_allowed</td><td class="c2">boolean</td><td class="c3"></td></tr>
+        <tr><td class="c1"><span class="now">multiple_payout_allowed</span></td><td class="c2">boolean</td><td class="c3"><span class="now">Renamed from partial_withdrawal_allowed</span>, matching the products column it is pinned from</td></tr>
+        <tr><td class="c1"><span class="now">early_withdrawal_fee_id</span></td><td class="c2">int FK</td><td class="c3">&rarr; deposit_penalty_definitions. <span class="now">Renamed from deposit_penalty_definition_id</span>, matching the product_deposit_term_settings column it is pinned from</td></tr>
+        <tr><td class="c1">total_interest_accrued</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">total_interest_paid</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">total_tax_withheld</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">status</td><td class="c2">deposit_status</td><td class="c3">NOT NULL, default pending</td></tr>
+        <tr><td class="c1">closed_date</td><td class="c2">date</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(organization_id, contract_number) unique — filtered</span> · <span class="now mono">(account_id) unique — unfiltered</span> · <span class="mono">(maturity_date, status)</span> · <span class="mono">(status)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Why unfiltered</span> <span class="now">The relationship is <strong>one term-deposit account to one contract, permanently</strong>, so the constraint carries no predicate at all — not on status, and <em>not on deleted_at_utc</em>. Two earlier drafts were weaker and both were wrong. Partial on the open statuses was only needed while renewal created a successor row, and versioning the schedule removed that need. Filtering on deleted_at_utc was wrong for a different reason: the relationship is established at opening, when nothing is deleted, and it has to <strong>survive</strong> both closure and deletion. Exclude soft-deleted rows and a second contract can be inserted against an account whose first was soft-deleted, which is precisely the ambiguity the constraint exists to prevent — and it would be reintroduced at the one moment nobody is looking.<br><br>Deletion propagates instead of being filtered around: <span class="mono">ON DELETE CASCADE</span> on account_id for a hard delete, and a soft delete of the account sets deleted_at_utc on the contract and its schedule rows in the same transaction. The contract never outlives its account, and no account ever carries two.</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> maturity_date > start_date · interest_payout_method = settlement_account ⇒ settlement_account_id NOT NULL · <span class="now">renewal increments renewal_count and inserts a new schedule_version; the contract row stays and returns to active</span> · <span class="now">the referenced account must have account_type = term_deposit — a cross-table rule a plain FK cannot express, so it needs either a trigger or account_type denormalised onto this table and included in a composite FK</span> · <span class="now">previous_contract_id, where set, must point at a row on the same account_id</span></div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c14)">
+      <div class="dt-name" style="color:var(--c26)">deposit_schedules</div>
+      <div class="dt-purpose">Expected interest, capitalisation and maturity events. Generated at activation and <span class="now">re-generated as a new <code>schedule_version</code> at each renewal</span>, the superseded version kept in full so a past term can still be read. <span class="now">Each instalment is a calculation, not a guess</span> — principal × rate × days — so it rounds, and the residue is carried down the schedule in the same way a loan's amortisation carries it, with the last event absorbing the remainder.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">contract_id</td><td class="c2">bigint FK</td><td class="c3">→ deposit_contracts</td></tr>
+        <tr><td class="c1"><span class="now">schedule_version</span></td><td class="c2">int</td><td class="c3">NOT NULL, default 1 — <span class="now">one version per term.</span> Renewal does not create a new contract: it closes the current version and generates the next, so the whole history of a deposit hangs off one contract row</td></tr>
+        <tr><td class="c1">sequence_number</td><td class="c2">int</td><td class="c3">NOT NULL — restarts at 1 in each version</td></tr>
+        <tr><td class="c1">event_date</td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">event_type</td><td class="c2">deposit_event_type</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1"><span class="now">expected_amount_raw</span></td><td class="c2">numeric(18,6)</td><td class="c3">NOT NULL — the instalment computed at full precision from principal, rate and the period's day count</td></tr>
+        <tr><td class="c1">expected_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL — rounded to the currency's minor unit; the figure the customer is quoted</td></tr>
+        <tr><td class="c1"><span class="now">residual_amount_of_expected</span></td><td class="c2">numeric(18,6)</td><td class="c3">NOT NULL, default 0 — <strong>carried forward</strong> to the next row in the schedule, the final event absorbing what is left. Without it the instalments do not sum to the contract's total interest</td></tr>
+        <tr><td class="c1">actual_amount</td><td class="c2">numeric(18,2)</td><td class="c3">what was in fact posted, copied from the capitalisation. Differs from expected_amount when the rate moved, the contract broke, or tax changed</td></tr>
+        <tr><td class="c1">status</td><td class="c2">schedule_status</td><td class="c3">NOT NULL, default pending</td></tr>
+        <tr><td class="c1">executed_at_utc</td><td class="c2">timestamptz</td><td class="c3"></td></tr>
+        <tr><td class="c1">outbox_event_id</td><td class="c2">uuid FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">batch_run_id</td><td class="c2">bigint FK</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="now mono">(contract_id, schedule_version, sequence_number) unique</span> · <span class="mono">(event_date, status)</span> · <span class="now mono">(contract_id, schedule_version)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> EOD selects event_date <= business_date AND status = pending</div>
+    </div>
+
+    <div class="dt" style="border-left-color:var(--c14)">
+      <div class="dt-name" style="color:var(--c26)">deposit_schedule_history <span class="dt-flag">new</span></div>
+      <div class="dt-purpose"><span class="now">Append-only audit of every change to a <code>deposit_schedules</code> row</span>, on the pattern of <span class="mono">loan_instalment_components_history</span>. A schedule is not static: a rate change mid-term, a partial withdrawal that cuts the principal, a tax change or a plain correction all rewrite instalments that a customer has already been quoted. Overwrite them in place and the question &ldquo;what were we telling the customer in March, and why did it change?&rdquo; has no answer.
+        <br><br><strong>Each row holds the state as it was <em>before</em> the change</strong>, written in the same transaction as the update. The live table therefore always holds current, history holds every superseded state, and the two together are the full timeline with nothing stored twice. Renewal is the exception: it opens a new <code>schedule_version</code> rather than editing rows, so what history records there is only the closing status change on the outgoing version.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">deposit_schedule_id</td><td class="c2">bigint FK</td><td class="c3">&rarr; deposit_schedules, ON DELETE CASCADE &mdash; the row this records</td></tr>
+        <tr><td class="c1">contract_id</td><td class="c2">bigint FK</td><td class="c3">&rarr; deposit_contracts. Denormalised so a whole deposit's history reads without a join</td></tr>
+        <tr><td class="c1">schedule_version</td><td class="c2">int</td><td class="c3">NOT NULL &mdash; copied, for the same reason</td></tr>
+        <tr><td class="c1">sequence_number</td><td class="c2">int</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">change_sequence</td><td class="c2">int</td><td class="c3">NOT NULL &mdash; 1, 2, 3&hellip; per schedule row. Gives a deterministic order where two changes share a timestamp</td></tr>
+        <tr><td class="c1">changed_at_utc</td><td class="c2">timestamptz</td><td class="c3">NOT NULL, default now()</td></tr>
+        <tr><td class="c1">changed_by</td><td class="c2">varchar(100)</td><td class="c3">the user, or the job name for a batch change</td></tr>
+        <tr><td class="c1">change_reason</td><td class="c2">deposit_schedule_change_reason</td><td class="c3">NOT NULL &mdash; see the enum below. Never free text: this column is reported on</td></tr>
+        <tr><td class="c1">batch_run_id</td><td class="c2">bigint FK</td><td class="c3">&rarr; batch_runs where a job made the change; NULL for an API change</td></tr>
+        <tr class="gh"><td colspan="3">the superseded state &mdash; every value column of deposit_schedules, as it stood before the change</td></tr>
+        <tr><td class="c1">event_date</td><td class="c2">date</td><td class="c3"></td></tr>
+        <tr><td class="c1">event_type</td><td class="c2">deposit_event_type</td><td class="c3"></td></tr>
+        <tr><td class="c1">expected_amount_raw</td><td class="c2">numeric(18,6)</td><td class="c3"></td></tr>
+        <tr><td class="c1">expected_amount</td><td class="c2">numeric(18,2)</td><td class="c3"></td></tr>
+        <tr><td class="c1">residual_amount_of_expected</td><td class="c2">numeric(18,6)</td><td class="c3">carried as it stood, so a superseded schedule still sums correctly</td></tr>
+        <tr><td class="c1">actual_amount</td><td class="c2">numeric(18,2)</td><td class="c3"></td></tr>
+        <tr><td class="c1">status</td><td class="c2">schedule_status</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(deposit_schedule_id, change_sequence) unique</span> &middot; <span class="mono">(contract_id, schedule_version)</span> &middot; <span class="mono">(changed_at_utc)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> append only &mdash; no UPDATE, no DELETE except the cascade &middot; written in the same transaction as the change it records, so a schedule can never move without the trail moving with it &middot; the value columns mirror deposit_schedules exactly: a column added there has to be added here, or the trail stops being a trail</div>
+      <div class="dt-meta"><span class="dt-lbl">Assumption</span> <span class="now">Modelled on the standard superseded-row pattern, since this repository documents loan_schedule, loan_instalment and loan_instalment_components but not the history table. If the lending module's version differs &mdash; field-level deltas rather than whole-row snapshots, or storing the new state rather than the old &mdash; this should follow it rather than the other way round.</span></div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c14)">
+      <div class="dt-name" style="color:var(--c26)">deposit_withdrawals</div>
+      <div class="dt-purpose">Partial withdrawal, early break or maturity payout, with penalty and clawback.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">contract_id</td><td class="c2">bigint FK</td><td class="c3">→ deposit_contracts</td></tr>
+        <tr><td class="c1">withdrawal_type</td><td class="c2">withdrawal_type</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">request_date</td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">value_date</td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">withdrawn_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">remaining_principal</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL — <span class="now">current_principal as it stands after this withdrawal, snapshotted on the event. The withdrawal reduces current_principal and booked_balance by the principal part only; any interest paid out alongside moves booked_balance alone</span></td></tr>
+        <tr><td class="c1">penalty_base</td><td class="c2">deposit_penalty_base</td><td class="c3"></td></tr>
+        <tr><td class="c1">penalty_rate</td><td class="c2">numeric(9,6)</td><td class="c3"></td></tr>
+        <tr><td class="c1"><span class="now">penalty_amount_raw</span></td><td class="c2">numeric(18,6)</td><td class="c3">NOT NULL, default 0 — penalty_base × penalty_rate × days at full precision</td></tr>
+        <tr><td class="c1">penalty_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, default 0 — charged</td></tr>
+        <tr><td class="c1"><span class="now">rounding_difference_of_penalty</span></td><td class="c2">numeric(18,6)</td><td class="c3">NOT NULL, default 0 — <strong>not carried forward</strong>; the contract is closing, so there is nothing to carry into</td></tr>
+        <tr><td class="c1"><span class="now">interest_clawback_amount_raw</span></td><td class="c2">numeric(18,6)</td><td class="c3">NOT NULL, default 0 — the unrounded interest being reversed, taken from the accrual journal's raw column so the reversal matches what was accrued</td></tr>
+        <tr><td class="c1">interest_clawback_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, default 0 — reversed</td></tr>
+        <tr><td class="c1"><span class="now">rounding_difference_of_clawback</span></td><td class="c2">numeric(18,6)</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">tax_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">net_payout_amount</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">approved_by</td><td class="c2">varchar(255)</td><td class="c3"></td></tr>
+        <tr><td class="c1">transaction_id</td><td class="c2">bigint FK</td><td class="c3"></td></tr>
+        <tr><td class="c1">outbox_event_id</td><td class="c2">uuid FK</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(contract_id, request_date)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> net_payout = withdrawn_amount − penalty_amount − interest_clawback_amount − tax_amount</div>
+    </div>
+    <div class="ddl-mod" style="color:var(--c31);background:var(--c30);border-color:var(--c32)">reporting</div>
+    <div class="dt" style="border-left-color:var(--c32)">
+      <div class="dt-name" style="color:var(--c31)">account_statements</div>
+      <div class="dt-purpose">Generated statement header — the source for camt.053.
+        <br><br><span class="now"><strong>Only official, numbered statements live here.</strong> It reads <code>account_transactions</code> and <code>account_end_of_day_balances</code> — both in this service, so no boundary is crossed — but it does so <em>once, at generation</em>, and the result is then frozen in the lines below. An ad-hoc &ldquo;show me last 30 days&rdquo; is rendered straight from transactions and <strong>not stored</strong>: persisting it would consume a <code>statement_number</code>, and that number is a gapless legal sequence per account. Burn numbers on screen views and nobody can answer which statement was actually sent, which is the question an auditor or a disputing customer asks.</span></div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">account_id</td><td class="c2">bigint FK</td><td class="c3">→ accounts</td></tr>
+        <tr><td class="c1">statement_number</td><td class="c2">int</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">period_from / period_to</td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">opening_balance / closing_balance</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">total_debits / total_credits</td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">transaction_count</td><td class="c2">int</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">generated_at_utc</td><td class="c2">timestamptz</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">delivered_at_utc</td><td class="c2">timestamptz</td><td class="c3"></td></tr>
+        <tr><td class="c1">document_reference</td><td class="c2">varchar(200)</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(account_id, statement_number) unique</span> · <span class="mono">(account_id, period_to)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> <span class="now">statement_number is gapless per account and assigned only on generation of an official statement · periods are contiguous and must not overlap · a generated statement is immutable: a later correction appears on the next period's statement, never by rewriting one already issued</span></div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c32)">
+      <div class="dt-name" style="color:var(--c31)">account_statement_lines</div>
+      <div class="dt-purpose"><span class="now"><strong>A snapshot of the line as issued</strong>, not a pointer to a live row. camt.053 is a legal document that has to reproduce identically years later, and two things make a pointer insufficient: a later correction would silently change a statement already sent, and <code>account_transactions</code> is partitioned — detach 2023 and every 2023 statement becomes an empty shell. The transaction and booking ids stay, as references rather than as the only content.</span></div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">statement_id</td><td class="c2">bigint FK</td><td class="c3">→ account_statements</td></tr>
+        <tr><td class="c1">line_number</td><td class="c2">int</td><td class="c3">NOT NULL — order within the statement</td></tr>
+        <tr class="gh"><td colspan="3"><span class="now">the line as issued — frozen at generation</span></td></tr>
+        <tr><td class="c1"><span class="now">booking_date / value_date</span></td><td class="c2">date</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1"><span class="now">amount</span></td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1"><span class="now">direction</span></td><td class="c2">entry_direction</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1"><span class="now">currency_id</span></td><td class="c2">int FK</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1"><span class="now">balance_after</span></td><td class="c2">numeric(18,2)</td><td class="c3">NOT NULL — the running balance as printed</td></tr>
+        <tr><td class="c1"><span class="now">narrative</span></td><td class="c2">varchar(500)</td><td class="c3"></td></tr>
+        <tr><td class="c1"><span class="now">counterparty_name / counterparty_account</span></td><td class="c2">varchar</td><td class="c3"></td></tr>
+        <tr><td class="c1"><span class="now">end_to_end_id</span></td><td class="c2">varchar(35)</td><td class="c3">carried into camt.053</td></tr>
+        <tr class="gh"><td colspan="3"><span class="now">references, not content</span></td></tr>
+        <tr><td class="c1">transaction_id</td><td class="c2">bigint</td><td class="c3">→ account_transactions. <span class="now">Not a hard FK: the target partition may be detached long before the statement is</span></td></tr>
+        <tr><td class="c1"><span class="now">booking_id</span></td><td class="c2">uuid</td><td class="c3">groups a payment with its fee on the face of the statement</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(statement_id, line_number) unique</span></div>
+    </div>
+    <div class="ddl-mod" style="color:var(--c07);background:var(--c29);border-color:var(--c17)">integration</div>
+    <div class="dt" style="border-left-color:var(--c17)">
+      <div class="dt-name" style="color:var(--c07)">outbox_events</div>
+      <div class="dt-purpose">Transactional outbox — written in the same transaction as the business change, relayed to Kafka. Same columns and PascalCase event naming as the Loans outbox, extended for GL booking.
+        <br><br><span class="now"><strong>Three statuses, not one.</strong> The subledger, the broker and the general ledger fail independently, so each gets its own column and none of them waits on another. <code>account_transactions.status</code> is the customer's truth and is <em>posted</em> the moment the row and the balance are written together. <code>delivery_status</code> is the relay's problem. <code>gl_status</code> is Accounting's answer. Collapsing them, as the old <code>booking_status</code> did, meant a broker outage left every customer transaction reading <em>pending</em> while the money had already moved — the balance and the status contradicting each other on the same screen. Reconciliation against the GL is <strong>not in this service at all</strong>: Accounting owns the ledger, so it owns the comparison, reading this service's end-of-day snapshot as one side of it.</span></div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">uuid PK</td><td class="c3">uuid v7, time-ordered</td></tr>
+        <tr><td class="c1">event_type</td><td class="c2">varchar(100)</td><td class="c3">NOT NULL — PascalCase: AccountOpened, DepositPlaced, InterestAccrualCompleted</td></tr>
+        <tr><td class="c1">aggregate_type</td><td class="c2">varchar(50)</td><td class="c3">NOT NULL — Account, DepositContract, AccrualJob</td></tr>
+        <tr><td class="c1">aggregate_id</td><td class="c2">varchar(50)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">payload</td><td class="c2">jsonb</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">metadata</td><td class="c2">jsonb</td><td class="c3"></td></tr>
+        <tr><td class="c1">message_kind</td><td class="c2">outbox_message_kind</td><td class="c3">NOT NULL — gl_booking or domain_event</td></tr>
+        <tr><td class="c1">booking_id</td><td class="c2">uuid</td><td class="c3">gl_booking only — correlation and idempotency key</td></tr>
+        <tr><td class="c1">correlation_id</td><td class="c2">varchar(64)</td><td class="c3"></td></tr>
+        <tr><td class="c1">causation_id</td><td class="c2">varchar(64)</td><td class="c3"></td></tr>
+        <tr><td class="c1">topic</td><td class="c2">varchar(200)</td><td class="c3"></td></tr>
+        <tr><td class="c1">partition_key</td><td class="c2">varchar(64)</td><td class="c3">use account_id for per-account ordering</td></tr>
+        <tr><td class="c1"><span class="now">delivery_status</span></td><td class="c2">outbox_delivery_status</td><td class="c3">NOT NULL, default pending — the relay's own state. Drives the retry scan</td></tr>
+        <tr><td class="c1"><span class="now">gl_status</span></td><td class="c2">gl_booking_status</td><td class="c3">gl_booking rows only, default awaiting; NULL on a domain_event. Set from the acknowledgement, and <strong>rejected drives the compensating event</strong></td></tr>
+        <tr><td class="c1">retry_count</td><td class="c2">int</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">occurred_at_utc</td><td class="c2">timestamptz</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">available_at_utc</td><td class="c2">timestamptz</td><td class="c3">NOT NULL — retry back-off, not before</td></tr>
+        <tr><td class="c1">published_at_utc</td><td class="c2">timestamptz</td><td class="c3"></td></tr>
+        <tr><td class="c1">gl_transaction_id</td><td class="c2">varchar(64)</td><td class="c3">gl_booking only — returned by Accounting</td></tr>
+        <tr><td class="c1">acknowledged_at_utc</td><td class="c2">timestamptz</td><td class="c3">gl_booking only</td></tr>
+        <tr><td class="c1">last_error</td><td class="c2">text</td><td class="c3"></td></tr>
+        <tr><td class="c1">compensating_event_id</td><td class="c2">uuid FK</td><td class="c3">self-reference</td></tr>
+        <tr><td class="c1">row_version</td><td class="c2">bytea</td><td class="c3">optimistic concurrency</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(booking_id) unique — filtered on NOT NULL</span> · <span class="mono">(status, available_at_utc) — relay scan</span> · <span class="mono">(status, occurred_at_utc) — unacknowledged sweeper</span> · <span class="mono">(aggregate_type, aggregate_id)</span> · <span class="mono">(gl_transaction_id)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> message_kind = gl_booking ⇒ booking_id NOT NULL · message_kind = domain_event ⇒ status reaches confirmed on publish; gl_transaction_id stays NULL</div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c17)">
+      <div class="dt-name" style="color:var(--c07)">inbox_messages <span class="dt-flag">no tenancy columns</span></div>
+      <div class="dt-purpose">Every consumed message, for exactly-once effect. Insert in the same transaction that applies the effect; a unique violation means already handled.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">message_id</td><td class="c2">varchar(64)</td><td class="c3">NOT NULL, unique</td></tr>
+        <tr><td class="c1">booking_id</td><td class="c2">uuid</td><td class="c3">correlation back to outbox_events</td></tr>
+        <tr><td class="c1">correlation_id</td><td class="c2">varchar(64)</td><td class="c3"></td></tr>
+        <tr><td class="c1">topic</td><td class="c2">varchar(200)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">event_type</td><td class="c2">varchar(100)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">source_service</td><td class="c2">varchar(50)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">payload</td><td class="c2">jsonb</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">received_at_utc</td><td class="c2">timestamptz</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">processed_at_utc</td><td class="c2">timestamptz</td><td class="c3"></td></tr>
+        <tr><td class="c1">status</td><td class="c2">inbox_status</td><td class="c3">NOT NULL, default received</td></tr>
+        <tr><td class="c1">retry_count</td><td class="c2">int</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">last_error</td><td class="c2">text</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(message_id) unique</span> · <span class="mono">(booking_id)</span> · <span class="mono">(status, received_at_utc)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> TTL-cleaned after the broker retention window</div>
+    </div>
+    <div class="ddl-mod" style="color:var(--c20);background:var(--c21);border-color:var(--c32)">platform</div>
+    <div class="dt" style="border-left-color:var(--c32)">
+      <div class="dt-name" style="color:var(--c20)">batch_runs</div>
+      <div class="dt-purpose">One row per job execution. Restartability, idempotency, ordering and window monitoring. Mirrors the AccrualJob run record the Loans outbox publishes.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">batch_type</td><td class="c2">varchar(50)</td><td class="c3">NOT NULL — accrual, fee_cycle, maturity, snapshot…</td></tr>
+        <tr><td class="c1">business_date</td><td class="c2">date</td><td class="c3">NOT NULL — the date being processed, not today</td></tr>
+        <tr><td class="c1">attempt_no</td><td class="c2">int</td><td class="c3">NOT NULL, default 1</td></tr>
+        <tr><td class="c1">status</td><td class="c2">batch_status</td><td class="c3">NOT NULL, default running</td></tr>
+        <tr><td class="c1">started_at_utc</td><td class="c2">timestamptz</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">completed_at_utc</td><td class="c2">timestamptz</td><td class="c3"></td></tr>
+        <tr><td class="c1">total_count / success_count / failed_count</td><td class="c2">int</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">skipped_count</td><td class="c2">int</td><td class="c3">NOT NULL, default 0</td></tr>
+        <tr><td class="c1">last_processed_id</td><td class="c2">bigint</td><td class="c3">the restart point</td></tr>
+        <tr><td class="c1">depends_on_batch_run_id</td><td class="c2">bigint FK</td><td class="c3">self-reference — EOD ordering</td></tr>
+        <tr><td class="c1">parameters</td><td class="c2">jsonb</td><td class="c3"></td></tr>
+        <tr><td class="c1">last_error</td><td class="c2">text</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(organization_id, batch_type, business_date, attempt_no) unique</span> · <span class="mono">(status)</span> · <span class="mono">(business_date, batch_type)</span></div>
+      <div class="dt-meta"><span class="dt-lbl">Rules</span> A job may not start until depends_on_batch_run_id has status = completed</div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c32)">
+      <div class="dt-name" style="color:var(--c20)">batch_run_errors</div>
+      <div class="dt-purpose">Per-item failures inside a run, so 12 failures out of 600,000 can be re-run alone.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">batch_run_id</td><td class="c2">bigint FK</td><td class="c3">→ batch_runs</td></tr>
+        <tr><td class="c1">account_id</td><td class="c2">bigint</td><td class="c3"></td></tr>
+        <tr><td class="c1">contract_id</td><td class="c2">bigint</td><td class="c3"></td></tr>
+        <tr><td class="c1">error_code</td><td class="c2">varchar(64)</td><td class="c3"></td></tr>
+        <tr><td class="c1">error_message</td><td class="c2">text</td><td class="c3"></td></tr>
+        <tr><td class="c1">occurred_at_utc</td><td class="c2">timestamptz</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">resolved_at_utc</td><td class="c2">timestamptz</td><td class="c3"></td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(batch_run_id, account_id)</span> · <span class="mono">(batch_run_id, resolved_at_utc)</span></div>
+    </div>
+    <div class="dt" style="border-left-color:var(--c32)">
+      <div class="dt-name" style="color:var(--c20)">idempotency_records <span class="dt-flag">no tenancy columns</span></div>
+      <div class="dt-purpose">API-level idempotency, mandatory on every mutating endpoint.</div>
+      <table class="dtbl"><tbody>
+        <tr><td class="c1">id</td><td class="c2">bigserial PK</td><td class="c3"></td></tr>
+        <tr><td class="c1">idempotency_key</td><td class="c2">varchar(64)</td><td class="c3">NOT NULL, unique</td></tr>
+        <tr><td class="c1">endpoint</td><td class="c2">varchar(200)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">request_hash</td><td class="c2">varchar(128)</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">response_status</td><td class="c2">int</td><td class="c3"></td></tr>
+        <tr><td class="c1">response_body</td><td class="c2">jsonb</td><td class="c3"></td></tr>
+        <tr><td class="c1">created_at_utc</td><td class="c2">timestamptz</td><td class="c3">NOT NULL</td></tr>
+        <tr><td class="c1">expires_at_utc</td><td class="c2">timestamptz</td><td class="c3">NOT NULL</td></tr>
+      </tbody></table>
+      <div class="dt-meta"><span class="dt-lbl">Indexes</span> <span class="mono">(idempotency_key) unique</span> · <span class="mono">(expires_at_utc)</span></div>
+    </div>
+  </div>
+
+</div>
+
+
+</body>
+</html>
