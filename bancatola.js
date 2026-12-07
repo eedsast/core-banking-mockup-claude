@@ -3624,6 +3624,10 @@ function btViewOpening() {
   const introEnd = btIntroEnds(intro, d.openingDate);
   const total    = btTotalInterest(board, intro, d.preferential);
   const bearing  = !!(prod && prod.interestBearing);
+  /* A multi-currency product opens ONE position now — the primary. The rest
+     open later on the customer's instruction, so this screen asks which
+     currency is the anchor, not which currencies the account will hold. */
+  const multiCcy = !!(prod && prod.multiCurrency);
   /* an account the interest may be swept to: this customer's, open, and not a
      placement of its own — a term deposit cannot receive someone's interest */
   const payoutCands = (function () {
@@ -3706,8 +3710,32 @@ function btViewOpening() {
       '<div class="bt-open-grid2">' +
         fld('Product', sel('productId', prods.map(p => [p.id, p.code + ' — ' + p.name]),
             'Select a product')) +
-        fld('Currency', sel('currency', ccys.map(c => c.currency),
-            prod ? 'Select a currency' : 'Select a product first', !prod)) +
+        fld(multiCcy ? 'Primary currency' : 'Currency',
+            sel('currency', ccys.map(c => c.currency),
+            prod ? 'Select a currency' : 'Select a product first', !prod),
+            multiCcy
+              ? 'The anchor position, opened now. It is the fallback for fees, the default for an '
+                + 'indicative total, and the last position to close.'
+              : '') +
+        (multiCcy
+          ? '<div class="bt-f wide"><div class="bt-note-sg">'
+            + '<b>Multi-currency account.</b> One IBAN'
+            + (prod.ibanAssignment === 'per_currency' ? ' per currency position' : ' for every currency')
+            + ', and one position per currency in <b>account_currencies</b>. '
+            + (ccys.length > 1
+                ? 'Only the primary is opened now; the others this product offers \u2014 '
+                  + ccys.map(c => c.currency).join(' \u00b7 ')
+                  + ' \u2014 open later on the customer\u2019s instruction. '
+                : 'Only the primary is opened now. This product offers no second currency yet, so add '
+                  + 'one to the product before an account can hold more than one position. ')
+            + 'A credit arriving in a currency '
+            + 'with no position is '
+            + (prod.unknownCcyPolicy === 'reject' ? 'rejected and returned.'
+               : prod.unknownCcyPolicy === 'convert_to_primary'
+                 ? 'converted into the primary position at the dealt rate.'
+                 : 'opened automatically, in the same transaction as the credit.')
+            + '</div></div>'
+          : '') +
         fld('Opening date', txt('openingDate', '', 'date'), '', 'opening-date') +
         fld('Account name (optional)', txt('accountName', 'Shown on statements')) +
         fld(isTerm ? 'Deposit amount' : 'Initial deposit' + (cur && Number(cur.minOpening) ? '' : ' (optional)'),
@@ -4086,6 +4114,11 @@ const AP_ENUM = {
                  ['tenants_in_common','Tenants in common']],
   mandate:      [['any_one','Any one holder may instruct'],['any_two','Any two holders together'],
                  ['all_holders','All holders together']],
+  ibanAssign:   [['account_level','One IBAN serves every currency'],
+                 ['per_currency','A separate IBAN per currency']],
+  unknownCcy:   [['reject','Reject the payment'],
+                 ['auto_open','Open the position automatically'],
+                 ['convert_to_primary','Convert into the primary currency']],
   durationType: [['offer_window','Until the offer window closes'],
                  ['months_from_opening','N months from account opening'],
                  ['account_lifetime','For the life of the account']]
@@ -4112,6 +4145,7 @@ function btBlankProduct() {
     rounding:'round_to_nearest', whtApplicable:false, taxDefId:'',
     dgsEligible:true, safeguarded:false, interestPayoutTarget:'capitalise',
     multiPayin:true, multiPayout:true, minAge:'', maxAge:'',
+    multiCurrency:false, ibanAssignment:'account_level', unknownCcyPolicy:'auto_open',
     acc:{ interestBalanceBasis:'daily_closing_balance', overdraftAllowed:false, debitInterest:false,
           maxOverdraft:'', debitRate:'', excessRate:'',
           ibanRequired:true, statementFreq:'monthly', dormancyDays:'730', closureNoticeDays:'' },
@@ -4335,6 +4369,32 @@ function btViewProductForm() {
         : apChk('', 'dgsEligible', d.dgsEligible, 'Deposit guarantee eligible',
             'Balances count towards the deposit guarantee scheme. Valid for all three account types.',
             'deposit-guarantee')) +
+      /* A term deposit is single-currency by nature: a placement is made in
+         one currency and matures in it, so the group is removed rather than
+         offered and refused. */
+      (isTD ? '' :
+        apChk('', 'multiCurrency', d.multiCurrency, 'Multi-currency account',
+          'One account holding a position per currency, each with its own balance, rate and '
+          + 'statement. Off means exactly one position, the primary.') +
+        (d.multiCurrency
+          ? apSel('', 'ibanAssignment', d.ibanAssignment, AP_ENUM.ibanAssign,
+              { label:'IBAN assignment',
+                hint:'An IBAN identifies an account and carries no currency, so both are valid. '
+                   + 'One IBAN is the retail model, inbound payments resolved on IBAN plus the '
+                   + 'message currency.' }) +
+            apSel('', 'unknownCcyPolicy', d.unknownCcyPolicy, AP_ENUM.unknownCcy,
+              { label:'Credit in an unheld currency',
+                hint:'What happens when money arrives in a currency this account has no position in. '
+                   + 'Bounded by the currencies below \u2014 one the product does not offer can never be opened.' }) +
+            '<div class="bt-f wide"><div class="bt-note-sg">'
+            + '<b>What this flag adds.</b> The account gains a row per currency in '
+            + '<b>account_currencies</b>, each with its own balance, limits, accruals and statement. '
+            + 'Only the primary currency is opened at account opening; the rest open on the '
+            + 'customer\u2019s instruction. Closing order is per position, and the primary closes last. '
+            + 'A balance shown across currencies is indicative only \u2014 authorisation always reads '
+            + 'one position.</div></div>'
+          : '')) +
+
       /* Current accounts only: a savings balance is governed by its notice
          terms, and a term deposit runs to maturity rather than lying idle. */
       (isCur
