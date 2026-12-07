@@ -4314,9 +4314,6 @@ function btViewProductForm() {
             'every account type · no column null because of the type', false,
       apTxt('', 'code', d.code, { label:'Product code', placeholder:'CA-STD-002' }) +
       apTxt('', 'name', d.name, { label:'Product name', placeholder:'Standard Current Account' }) +
-      apSel('', 'status', d.status, AP_ENUM.status, { label:'Status' }) +
-      apTxt('', 'validFrom', d.validFrom, { label:'Valid from', type:'date' }) +
-      apTxt('', 'validTo', d.validTo, { label:'Valid to', type:'date' }) +
       /* One value, picked by radio. A product for individuals is a different
          product from the SME version — its own pricing, its own eligibility. */
       '<div class="bt-f wide"><label>Customer type</label>' +
@@ -4482,6 +4479,29 @@ function btViewProductForm() {
             hint:'A reference to a fee definition, so repricing a break never touches a product.' })
         : '')) +
     '</div></div>';
+
+  /* ── 4. validity, status and audit, at the foot ────────────────────── */
+  /* Still products columns, so the badge still says products. They sit last
+     because they are the same three questions on every product and answer
+     none of what the product actually does — the shape of the form should
+     lead with what differs, not with the dates. */
+  h += '<div class="bt-card"><div class="bt-cb">' +
+    apGroup('com', 'products', 'Validity & status', 'every account type', false,
+      apTxt('', 'validFrom', d.validFrom, { label:'Valid from', type:'date' }) +
+      apTxt('', 'validTo', d.validTo, { label:'Valid to', type:'date',
+        hint:'Empty is open-ended. Closing a product stops new accounts opening on it and leaves '
+           + 'the accounts already open alone.' }) +
+      apSel('', 'status', d.status, AP_ENUM.status, { label:'Status' })) +
+    '</div></div>';
+
+  /* Edit only: a product that does not exist yet has no trail to show. */
+  if (!isNew) h += '<div class="bt-card"><div class="bt-ch"><h2>Audit trail</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle)">read-only</span></div>' +
+    '<div class="bt-cb"><div class="bt-g">' +
+      btReadonly('Created at', d.audit.createdAt) + btReadonly('Created by', d.audit.createdBy) +
+      btReadonly('Updated at', d.audit.updatedAt) + btReadonly('Updated by', d.audit.updatedBy) +
+      btReadonly('Deleted at', d.audit.deletedAt) + btReadonly('Deleted by', d.audit.deletedBy) +
+    '</div></div></div>';
 
   return h;
 }
