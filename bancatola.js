@@ -692,6 +692,12 @@ function btInjectCss() {
   padding:32px max(24px,env(safe-area-inset-right,0px)) 72px max(24px,env(safe-area-inset-left,0px))}
 .bt-wrap{max-width:1152px;margin:0 auto}
 .bt-h{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+/* A form long enough to scroll keeps its Cancel / Save pair in view, rather
+   than stranding them at the top of the page. The negative offset cancels the
+   scroller's own 32px top padding so the bar lands flush with the edge. */
+.bt-h.stick{position:sticky;top:-32px;z-index:6;margin:-12px 0 12px;padding:14px 0 12px;
+  background-image:var(--bt-canvas);background-attachment:local;
+  border-bottom:1px solid var(--bt-line)}
 .bt-h h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
 .bt-h p{margin:4px 0 0;font-size:12.5px;color:var(--bt-subtle);max-width:64ch}
 .bt-h .bt-sp{margin-left:auto}
@@ -918,6 +924,38 @@ td.bt-a{text-align:right;white-space:nowrap}
 .bt-badge{display:inline-block;border:1px solid var(--border);background:var(--opening-surface);
   border-radius:var(--radius-md);padding:5px 11px;font-size:12px;color:var(--bt-subtle)}
 
+/* ── the guided view: one question at a time, down a numbered rail ────── */
+.bt-wiz{display:flex;flex-direction:column}
+.bt-wz{display:grid;grid-template-columns:34px 1fr;gap:16px;align-items:stretch}
+.bt-wz-rail{display:flex;flex-direction:column;align-items:center;padding-top:16px}
+.bt-wz-num{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:12.5px;font-weight:650;flex:none;border:1.5px solid var(--bt-rule);
+  color:var(--bt-subtle);background:var(--bt-card)}
+.bt-wz.on   .bt-wz-num{border-color:var(--bt-accent);color:var(--bt-accent);
+  box-shadow:0 0 0 4px var(--bt-accent-soft)}
+.bt-wz.done .bt-wz-num{background:var(--bt-accent);border-color:var(--bt-accent);color:var(--bt-on-accent)}
+.bt-wz-line{flex:1;width:2px;background:var(--bt-rule);margin:8px 0 0}
+.bt-wz.done .bt-wz-line{background:var(--bt-accent)}
+.bt-wz:last-child .bt-wz-line{display:none}
+.bt-wz-body{min-width:0;padding-bottom:14px}
+.bt-wz-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:15px 20px}
+.bt-wz-head h3{margin:0;font-size:14px;font-weight:650;color:var(--bt-ink)}
+.bt-wz-head p{margin:3px 0 0;font-size:11.5px;color:var(--bt-subtle);width:100%}
+.bt-wz-sp{margin-left:auto;display:flex;gap:8px;align-items:center}
+.bt-wz-st{font-size:10.5px;font-weight:650;letter-spacing:.055em;text-transform:uppercase;
+  border-radius:var(--radius-md);padding:3px 9px;border:1px solid var(--bt-rule);color:var(--bt-subtle)}
+.bt-wz-st.ready{border-color:var(--bt-accent);color:var(--bt-accent);background:var(--bt-accent-soft)}
+.bt-wz-st.done{border-color:var(--bt-ok);color:var(--bt-ok)}
+.bt-wz.wait .bt-wz-body{opacity:.55}
+.bt-wz-sum{padding:0 20px 15px;font-size:12px;color:var(--bt-subtle);display:flex;gap:18px;flex-wrap:wrap}
+.bt-wz-sum b{color:var(--bt-ink);font-weight:600}
+.bt-wz-foot{padding:0 20px 18px;display:flex;gap:9px;align-items:center}
+.bt-wz-err{color:var(--bt-bad);font-size:12px}
+.bt-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-bottom:16px}
+.bt-bar{height:7px;border-radius:99px;background:var(--bt-rule);overflow:hidden;margin-top:9px}
+.bt-bar i{display:block;height:100%;background:var(--bt-accent);border-radius:99px;
+  transition:width .25s ease}
+
 /* palette picker */
 .bt-pal-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;
   flex:none;border:1px solid var(--bt-rule);border-radius:8px;background:#fff;color:var(--bt-ink-2);
@@ -1097,6 +1135,17 @@ function btOpen() {
   btApplyPalette();
   app.addEventListener('click', btClick);
   app.addEventListener('change', btChange);
+  /* The deferred half of the date fix above: once the caret has left the date
+     field, anything that depends on its value is re-rendered. */
+  app.addEventListener('focusout', function (e) {
+    if (!BT.dateDirty) return;
+    if (!(e.target.tagName === 'INPUT' && e.target.type === 'date')) return;
+    setTimeout(function () {
+      const a = document.activeElement;
+      if (a && a.tagName === 'INPUT' && a.type === 'date') return;  /* moved to another date box */
+      BT.dateDirty = false; btRender();
+    }, 0);
+  });
   app.addEventListener('input', btInputLive);
 
   // Every visit starts at the sign-in window; nothing is remembered between
@@ -1565,7 +1614,7 @@ function btViewAccounts() {
 
 function btClick(e) {
   if (BT.palMenu && !e.target.closest('.bt-pal-wrap')) { BT.palMenu = false; btRender(); }
-  const el = e.target.closest('[data-bt-ptype],[data-bt-prodrow],[data-bt-prodedit],[data-bt-proddel],[data-bt-pccyedit],[data-bt-pccydel],[data-bt-ptierdel],[data-bt-pintrodel],[data-bt-ohdel],[data-bt-help],[data-bt-helpclose],[data-bt-helpfull],[data-bt-pctype],[data-bt-pc],[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-refedit],[data-bt-refdel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
+  const el = e.target.closest('[data-bt-ptype],[data-bt-prodrow],[data-bt-prodedit],[data-bt-proddel],[data-bt-wizopen],[data-bt-wiznext],[data-bt-wizclose],[data-bt-pccyedit],[data-bt-pccydel],[data-bt-ptierdel],[data-bt-pintrodel],[data-bt-ohdel],[data-bt-help],[data-bt-helpclose],[data-bt-helpfull],[data-bt-pctype],[data-bt-pc],[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-refedit],[data-bt-refdel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
   if (!el) return;
 
   if (el.hasAttribute('data-bt-orgext')) {
@@ -1617,6 +1666,26 @@ function btClick(e) {
     btToast('Product deleted'); btRender(); return;
   }
 
+  const wizOpen = el.getAttribute('data-bt-wizopen');
+  if (wizOpen !== null) { BT.wizOpen = Number(wizOpen); BT.wizErr = ''; btRender(); return; }
+  if (el.getAttribute('data-bt-wizclose') !== null) { BT.wizOpen = -1; BT.wizErr = ''; btRender(); return; }
+  const wizNext = el.getAttribute('data-bt-wiznext');
+  if (wizNext !== null) {
+    const d = BT.prodDraft;
+    const i = Number(wizNext);
+    const steps = btWizSteps(d, d.accountType === 'term_deposit',
+                             d.accountType === 'savings', d.accountType === 'current');
+    const st = steps[i];
+    const err = st && st.check ? st.check() : '';
+    if (err) { BT.wizErr = err; btRender(); return; }
+    BT.wizErr = '';
+    if (i >= (BT.wizDone || 0)) BT.wizDone = i + 1;
+    /* walk on to the next step that actually applies */
+    let n = i + 1;
+    while (n < steps.length && steps[n].skip) { n++; BT.wizDone = n; }
+    BT.wizOpen = n < steps.length ? n : -1;
+    btRender(); return;
+  }
   const ccyEditIdx = el.getAttribute('data-bt-pccyedit');
   if (ccyEditIdx) { const i = Number(ccyEditIdx);
                     BT.ccyIdx = (BT.ccyIdx === i) ? null : i; btRender(); return; }
@@ -1879,9 +1948,15 @@ function btClick(e) {
 
   if (act === 'prod-add')    { BT.prodDraft = btBlankProduct(); BT.ccyIdx = null;
                                BT.section = 'bt-prod-form'; btRender(); return; }
+  if (act === 'prod-cancel' || act === 'prod-save') { BT.wizDone = undefined; BT.wizOpen = undefined; BT.wizErr = ''; }
   if (act === 'prod-cancel') { BT.prodDraft = null; BT.ccyIdx = null;
                                BT.section = 'bt-products'; btRender(); return; }
   if (act === 'prod-save')   { btSaveProduct(); return; }
+  /* Switching view keeps the draft: the two render the same object. */
+  if (act === 'prod-mode-guided') { BT.prodMode = 'guided';
+                                    BT.wizDone = undefined; BT.wizOpen = undefined;
+                                    BT.wizErr = ''; btRender(); return; }
+  if (act === 'prod-mode-form')   { BT.prodMode = 'form'; BT.wizErr = ''; btRender(); return; }
   if (act === 'pccy-add')    { const d = BT.prodDraft;
                                d.currencies = d.currencies || [];
                                d.currencies.push(btBlankCurrency());
@@ -2101,6 +2176,14 @@ function btChange(e) {
     if (e.target.tagName === 'INPUT' && e.target.type !== 'date') return;
     hit.apply(hit.key, e.target.value, e.target);
     if (hit.attr === 'data-bt-lf') { btRenderLogin(); return; }
+    /* A date input fires change the moment its three segments make a valid
+       date, which is in the MIDDLE of typing: re-rendering there replaces the
+       element under the caret, so the rest of the year goes nowhere and the
+       field ends up holding something like 0002-03-15. Keep the value, leave
+       the DOM alone, and re-render once focus has actually left the field. */
+    if (e.target.tagName === 'INPUT' && e.target.type === 'date') {
+      BT.dateDirty = true; return;
+    }
     btRender(); return;
   }
   const k = e.target.getAttribute('data-bt-d');
@@ -4136,6 +4219,18 @@ function btFeeOptions() {
   return [['', 'No fee']].concat(list.map(f => [String(f.id), f.code + ' \u2014 ' + f.name]));
 }
 
+/* Currencies this product may still be priced in, plus the one this row
+   already carries so an edit keeps its own value. */
+function btFreeCurrencyOptions(own) {
+  const taken = ((BT.prodDraft || {}).currencies || [])
+    .map(c => c.currency).filter(c => c && c !== own);
+  const list = (btCurrencies() || [])
+    .filter(c => c.status === 'Active' && taken.indexOf(c.code) < 0)
+    .map(c => [c.code, c.code + ' \u2014 ' + c.name]);
+  if (!list.length) return [['', 'Every currency is already priced']];
+  return list;
+}
+
 function btBlankProduct() {
   return { id:null, code:'', name:'', accountType:'current', categoryId:1, initialState:'pending',
     jointAllowed:true, validFrom:btToday(), validTo:'', status:'active',
@@ -4156,8 +4251,23 @@ function btBlankProduct() {
     audit:{ createdAt:'—', createdBy:'—', updatedAt:'—', updatedBy:'—' } };
 }
 
+/* The next currency the product does NOT already price, taken from the
+   currency master. A product that already has EUR should not be offered EUR
+   again: the pair (product, currency) is unique on product_currencies. */
+function btNextCurrency() {
+  const taken = ((BT.prodDraft || {}).currencies || []).map(c => c.currency);
+  const free = (btCurrencies() || [])
+    .filter(c => c.status === 'Active' && taken.indexOf(c.code) < 0);
+  if (!free.length) return '';
+  /* The organisation's base currency first, while it is still free: it is the
+     one a product is most often priced in. After that, master order. */
+  const baseId = ((btOrgs() || [])[0] || {}).baseCurrency;
+  const base = baseId ? free.find(c => String(c.id) === String(baseId)) : null;
+  return (base || free[0]).code;
+}
+
 function btBlankCurrency() {
-  return { currency:'EUR', creditType:'fixed', creditRate:'', creditRefId:'', creditMargin:'',
+  return { currency:btNextCurrency(), creditType:'fixed', creditRate:'', creditRefId:'', creditMargin:'',
     hasChart:false, tierTreatment:'whole_balance', tiers:[],
     debitType:'fixed', debitRate:'', debitRefId:'',
     excessType:'fixed', excessRate:'', excessRefId:'',
@@ -4248,6 +4358,18 @@ function apSel(path, key, value, options, opts) {
       (String(value) === String(o[0]) ? ' selected' : '') + '>' + btEsc(o[1]) + '</option>').join('') +
     '</select>' + (opts.hint ? '<span class="hint">' + opts.hint + '</span>' : '') + '</div>';
 }
+/* A flag another flag has already decided. It stays on screen, because a
+   field that vanishes reads as a bug rather than as a rule: the user wants to
+   see that deposit guarantee is OFF and why, not find the question gone. */
+function apChkFixed(label, value, hint, help) {
+  return '<div class="bt-f"><label>' + btEsc(label) + btHelpBtn(help) + '</label>' +
+    '<label style="display:flex;align-items:center;gap:8px;height:36px;font-size:13px;' +
+    'font-weight:400;opacity:.6;cursor:not-allowed">' +
+    '<input type="checkbox" disabled' + (value ? ' checked' : '') +
+    ' style="width:auto;height:auto"> ' + (value ? 'Yes' : 'No') + '</label>' +
+    (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
+}
+
 function apChk(path, key, value, label, hint, help) {
   return '<div class="bt-f"><label>' + btEsc(label) + btHelpBtn(help) + '</label>' +
     '<label style="display:flex;align-items:center;gap:8px;height:36px;font-size:13px;font-weight:400">' +
@@ -4272,7 +4394,410 @@ function apGroup(kind, table, title, note, hide, body) {
 
 /* ── the product form ────────────────────────────────────────────────────── */
 
+/* The fields of each group, defined once so the plain form and the guided
+   view render the same questions rather than drifting apart. */
+
+function apbIdentity(d, isTD, isSav, isCur) {
+  return apTxt('', 'code', d.code, { label:'Product code', placeholder:'CA-STD-002' }) +
+      apTxt('', 'name', d.name, { label:'Product name', placeholder:'Standard Current Account' }) +
+
+      /* Each row is its own grid, so the three below start at the left edge
+         whatever the window width rather than flowing on from the row above. */
+      '</div><div class="bt-g">' +
+
+      /* One value, picked by radio. A product for individuals is a different
+         product from the SME version — its own pricing, its own eligibility. */
+      '<div class="bt-f"><label>Customer type</label>' +
+        '<div style="display:flex;gap:16px;flex-wrap:wrap;min-height:36px;align-items:center">' +
+        AP_CUST_TYPES.map(t =>
+          '<label style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:400">' +
+          '<input type="radio" name="bt-pctype" data-bt-pctype="' + t[0] + '"' +
+          ((d.customerTypes || [])[0] === t[0] ? ' checked' : '') +
+          ' style="width:auto;height:auto"> ' + t[1] + '</label>').join('') +
+        '</div></div>' +
+      apTxt('', 'minAge', d.minAge, { help:'holder-age', label:'Minimum holder age', type:'number',
+        hint:'Checked at opening. Empty means no bound.' }) +
+      apTxt('', 'maxAge', d.maxAge, { help:'holder-age', label:'Maximum holder age', type:'number',
+        hint:'Checked at opening, and by the age-out job thereafter.' }) +
+      apChk('', 'jointAllowed', d.jointAllowed, 'Joint holders allowed', '', 'joint-account') +
+
+      '</div><div class="bt-g">' +
+
+      /* A term deposit is single-currency by nature: a placement is made in one
+         currency and matures in it, so the flag is removed rather than offered
+         and refused. It sits beside IBAN required because the two together
+         decide how many IBANs and how many positions an account carries. */
+      (isTD ? '' :
+        apChk('', 'multiCurrency', d.multiCurrency, 'Multi-currency account',
+          'One account holding a position per currency, each with its own balance, rate and '
+          + 'statement. Off means exactly one position, the primary.')) +
+      apChk('acc', 'ibanRequired', d.acc.ibanRequired, 'IBAN required',
+        'An identity question, not a behavioural one — which is why it sits here rather than with '
+        + 'the account rules. A term deposit deliberately has none.', 'iban-required') +
+      apSel('acc', 'statementFreq', d.acc.statementFreq, AP_ENUM.stmtFreq,
+        { help:'statement-frequency', label:'Statement frequency' }) +
+      apSel('', 'initialState', d.initialState, AP_ENUM.initialState, { label:'Accounts open in' }) +
+
+      /* Revealed below the row rather than inside it, so the four fields above
+         keep their row whether the flag is on or off. */
+      (!isTD && d.multiCurrency
+        ? '</div><div class="bt-g">' +
+          apSel('', 'ibanAssignment', d.ibanAssignment, AP_ENUM.ibanAssign,
+            { label:'IBAN assignment',
+              hint:'An IBAN identifies an account and carries no currency, so both are valid. '
+                 + 'One IBAN is the retail model, inbound payments resolved on IBAN plus the '
+                 + 'message currency.' }) +
+          apSel('', 'unknownCcyPolicy', d.unknownCcyPolicy, AP_ENUM.unknownCcy,
+            { label:'New currency income',
+              hint:'What happens when money arrives in a currency this account has no position in. '
+                 + 'Bounded by the currencies below \u2014 one the product does not offer can never be opened.' }) +
+          '<div class="bt-f wide"><div class="bt-note-sg">'
+          + '<b>What this flag adds.</b> The account gains a row per currency in '
+          + '<b>account_currencies</b>, each with its own balance, limits, accruals and statement. '
+          + 'Only the primary currency is opened at account opening; the rest open on the '
+          + 'customer\u2019s instruction. Closing order is per position, and the primary closes last. '
+          + 'A balance shown across currencies is indicative only \u2014 authorisation always reads '
+          + 'one position.</div></div>'
+        : '');
+}
+
+function apbOther(d, isTD, isSav, isCur) {
+  return apChk('', 'multiPayin', d.multiPayin, 'Multiple pay-in allowed',
+        'Off means a single funding event and nothing after it — a fixed placement, or a one-shot bonus saver.',
+        'multiple-payin') +
+      apChk('', 'multiPayout', d.multiPayout, 'Multiple pay-out allowed',
+        'Off on a term deposit means one payout, at maturity or breakage.',
+        'multiple-payout') +
+      apChk('', 'safeguarded', d.safeguarded, 'Safeguarded account',
+        'Balances are client money held under a safeguarding arrangement, not deposits on the '
+        + 'institution’s own balance sheet. Segregated at a credit institution and reconciled daily.',
+        'safeguarded') +
+      (d.safeguarded
+        ? apChkFixed('Deposit guarantee eligible', false,
+            'Forced off, and not yours to set, while the account is safeguarded: client money is '
+            + 'protected by segregation instead of by the scheme. Clear the safeguarded flag to '
+            + 'set it again.', 'deposit-guarantee') +
+          '<div class="bt-f wide"><div class="bt-note-sg">' +
+            '<b>What this flag removes.</b> Safeguarded funds are protected by segregation rather than by the '
+            + 'deposit guarantee scheme, so the guarantee flag is gone rather than merely off. No credit may be '
+            + 'extended from client money, so this product has no row in <b>product_overdraft_settings</b> and '
+            + 'the overdraft group is gone with it. Which institution holds the money, and in which account per '
+            + 'currency, is a shared-services parameter, not a product one.' +
+            (d.interestBearing
+              ? ' <b>And one to check:</b> this product is interest bearing, which EMD2 prohibits on e-money '
+                + 'where the return depends on how long the funds are held. Allowed on a safeguarded payment '
+                + 'account at a PI, so this is a warning rather than a block — confirm which licence it sits under.'
+              : '') +
+          '</div></div>'
+        : apChk('', 'dgsEligible', d.dgsEligible, 'Deposit guarantee eligible',
+            'Balances count towards the deposit guarantee scheme. Valid for all three account types.',
+            'deposit-guarantee')) +
+      /* Current accounts only: a savings balance is governed by its notice
+         terms, and a term deposit runs to maturity rather than lying idle. */
+      (isCur
+        ? apTxt('acc', 'dormancyDays', d.acc.dormancyDays, { help:'dormancy',
+            label:'Dormancy after (days)', type:'number',
+            hint:'Days without a customer-initiated movement before the account is marked dormant.' })
+        : '');
+}
+
+function apbInterest(d, isTD, isSav, isCur) {
+  return apChk('', 'interestBearing', d.interestBearing, 'Interest bearing', '', 'interest-bearing') +
+      (d.interestBearing
+        ? (isTD ? '' : apSel('acc', 'interestBalanceBasis', d.acc.interestBalanceBasis, AP_ENUM.basis,
+              { label:'Balance used for interest',
+                hint:'Which balance the daily accrual is taken on. A term deposit has one balance for the '
+                   + 'whole tenor, so the question does not arise.' })) +
+          apSel('', 'calcMethod', d.calcMethod, AP_ENUM.calcMethod, { help:'day-count', label:'Day count' }) +
+          apSel('', 'calcFreq', d.calcFreq, AP_ENUM.calcFreq, { help:'calculation-frequency', label:'Calculation frequency' }) +
+          apSel('', 'capFreq', d.capFreq, AP_ENUM.capFreq, { help:'capitalisation', label:'Capitalisation' }) +
+          apSel('', 'interestTiming', d.interestTiming, AP_ENUM.timing, { help:'interest-timing', label:'Interest timing' }) +
+          apSel('', 'accountingMethod', d.accountingMethod, AP_ENUM.accounting, { help:'accounting-method', label:'Accounting method' }) +
+          (d.accountingMethod === 'accrual'
+            ? apSel('', 'accrualPostFreq', d.accrualPostFreq, AP_ENUM.postFreq,
+                { label:'Accrual posting', hint:'How often accrued interest is posted to the ledger.' })
+            : '') +
+          apSel('', 'rounding', d.rounding, AP_ENUM.rounding, { help:'rounding-mode', label:'Rounding mode',
+            hint:'Here, not in a flags group: interest is the only thing it rounds. Round up — any '
+               + 'remainder increases the amount. Round to nearest — exact halves go up.' }) +
+          apChk('', 'whtApplicable', d.whtApplicable, 'Withholding tax',
+            'Interest is taxed at source before it reaches the customer. It applies to interest and nothing '
+            + 'else, which is why it sits on this table.', 'withholding-tax')
+        : '<div class="bt-f wide"><span class="hint">Nothing else on this table applies. A product that '
+          + 'pays no interest has no day count, no capitalisation and no accrual to post — so the row '
+          + 'carries the one flag and stops.</span></div>') +
+      '<div class="bt-f wide"><span class="hint">The row is dated, not per currency: changing the accounting '
+      + 'method or the capitalisation opens a new row rather than restating interest already posted. The rate '
+      + 'itself is an amount question, so it lives per currency below.</span></div>';
+}
+
+function apbOverdraft(d, isTD, isSav, isCur) {
+  return apChk('acc', 'overdraftAllowed', d.acc.overdraftAllowed, 'Overdraft allowed',
+        'Whether a negative limit may be granted on the account. The facility, not the charging — '
+        + 'but granting it switches the pricing on, since the two rates are what make it a product.',
+        'overdraft-allowed') +
+      apChk('acc', 'debitInterest', d.acc.debitInterest, 'Debit interest',
+        'Charge interest on a debit balance however it arose — granted facility, fee posted on an empty '
+        + 'account, FX settlement difference or a card authorisation settling higher. It does not require a '
+        + 'granted limit.', 'debit-interest') +
+      '<div class="bt-f wide"><span class="hint">The ceiling and both rates are amounts, so they live per '
+      + 'currency on <b>product_currencies</b> — open a currency row below to set them. Having no row in '
+      + 'this table at all is how savings and term deposits say they have no overdraft, rather than carrying '
+      + 'a flag that is permanently false.</span></div>';
+}
+
+function apbWithdrawals(d, isTD, isSav, isCur) {
+  return apTxt('sav', 'noticeDays', d.sav.noticeDays, { help:'withdrawal-notice', label:'Withdrawal notice (days)', type:'number',
+        hint:'Zero is instant access. 32 and 95 are the usual notice tenors.' }) +
+      apTxt('sav', 'freeWithdrawals', d.sav.freeWithdrawals, { help:'free-withdrawals', label:'Free withdrawals per period', type:'number' }) +
+      apSel('sav', 'wdPeriod', d.sav.wdPeriod, AP_ENUM.wdPeriod, { help:'withdrawal-deposit-period', label:'Withdrawal / deposit period',
+        hint:'One window: it resets the free-withdrawal count and measures the pay-in ceiling.' }) +
+      apSel('sav', 'excessFeeId', d.sav.excessFeeId, btFeeOptions(), { help:'excess-withdrawal-fee', label:'Excess withdrawal fee',
+        hint:'Charged beyond the free allowance. A reference — the fee carries its own versioned value.' });
+}
+
+function apbTerm(d, isTD, isSav, isCur) {
+  return apTxt('dep', 'minTerm', d.dep.minTerm, { help:'term-rules', label:'Minimum term (days)', type:'number' }) +
+      apTxt('dep', 'maxTerm', d.dep.maxTerm, { help:'term-rules', label:'Maximum term (days)', type:'number',
+        hint:'Days throughout, the same unit the rate chart bands use. There is no default term: the placement '
+           + 'tenor arrives with the opening request.' }) +
+      apChk('dep', 'renewalAllowed', d.dep.renewalAllowed, 'Renewal allowed', '', 'renewal') +
+      (d.dep.renewalAllowed
+        ? apSel('dep', 'renewalType', d.dep.renewalType, AP_ENUM.renewalType, { help:'renewal', label:'Renewal type',
+            hint:'Shown only when renewal is allowed, and the none value is gone — the flag answers whether.' })
+        : '') +
+      apChk('dep', 'earlyWithdrawal', d.dep.earlyWithdrawal, 'Early withdrawal allowed', '', 'early-withdrawal') +
+      (d.dep.earlyWithdrawal
+        ? apSel('dep', 'penaltyId', d.dep.penaltyId, btFeeOptions(), { help:'break-cost', label:'Early withdrawal fee',
+            hint:'A reference to a fee definition, so repricing a break never touches a product.' })
+        : '');
+}
+
+function apbValidity(d, isTD, isSav, isCur) {
+  return apTxt('', 'validFrom', d.validFrom, { label:'Valid from', type:'date' }) +
+      apTxt('', 'validTo', d.validTo, { label:'Valid to', type:'date',
+        hint:'Empty is open-ended. Closing a product stops new accounts opening on it and leaves '
+           + 'the accounts already open alone.' }) +
+      apSel('', 'status', d.status, AP_ENUM.status, { label:'Status' });
+}
+
+
+/* ── the guided view ─────────────────────────────────────────────────────
+   The same product, the same fields, asked one step at a time instead of
+   all at once. It exists beside the plain form rather than replacing it:
+   the form is faster once you know the model, the steps are kinder when
+   you do not. Both render from the apb* builders above, so a field added
+   to one appears in the other.                                           */
+
+/* What each step is, and when it counts as answered. `table` is the table
+   the step writes to, shown on the badge exactly as the form shows it. */
+function btWizSteps(d, isTD, isSav, isCur) {
+  const typeStep = isTD
+    ? { key:'dep', table:'product_deposit_term_settings', title:'Term & maturity',
+        note:'How long the money is placed, and what happens at the end of it.',
+        body:function () { return apbTerm(d, isTD, isSav, isCur); } }
+    : isSav
+      ? { key:'sav', table:'product_withdrawal_settings', title:'Withdrawals',
+          note:'Notice, the free allowance, and what a withdrawal beyond it costs.',
+          body:function () { return apbWithdrawals(d, isTD, isSav, isCur); } }
+      : { key:'ovr', table:'product_overdraft_settings', title:'Overdraft',
+          note:'Whether a negative balance may be granted, and whether it is charged for.',
+          body:function () { return apbOverdraft(d, isTD, isSav, isCur); },
+          skip:!!d.safeguarded,
+          skipWhy:'Safeguarded client money cannot be lent against, so this product has no row '
+                + 'in product_overdraft_settings at all.' };
+
+  return [
+    { key:'type', table:'products', title:'Account type',
+      note:'The discriminator. It decides which settings tables this product has a row in, so '
+         + 'every step below changes with it.',
+      body:function () { return btWizTypePicker(d); },
+      sum:function () { return [['Type', btHuman(d.accountType)]]; } },
+
+    { key:'id', table:'products', title:'Identity & eligibility',
+      note:'What the product is called, who may hold it, and how it is identified.',
+      body:function () { return '<div class="bt-g">' + apbIdentity(d, isTD, isSav, isCur) + '</div>'; },
+      check:function () {
+        if (!String(d.code || '').trim()) return 'A product code is needed.';
+        if (!String(d.name || '').trim()) return 'A product name is needed.';
+        return '';
+      },
+      sum:function () { return [['Code', d.code], ['Name', d.name],
+        ['Holder', ((d.customerTypes || [])[0] || '—')]]; } },
+
+    { key:'other', table:'products', title:'Other parameters',
+      note:'How the account behaves once it is open.',
+      body:function () { return '<div class="bt-g">' + apbOther(d, isTD, isSav, isCur) + '</div>'; },
+      sum:function () { return [['Pay-in', d.multiPayin ? 'Multiple' : 'Single'],
+        ['Pay-out', d.multiPayout ? 'Multiple' : 'Single'],
+        ['Guarantee', d.safeguarded ? 'Safeguarded' : (d.dgsEligible ? 'DGS' : 'None')]]; } },
+
+    { key:'int', table:'product_interest_settings', title:'Interest calculation and accruals',
+      note:'Whether interest is earned at all, and by what method it is worked out. The rate '
+         + 'itself is an amount, so it comes later, per currency.',
+      body:function () { return '<div class="bt-g">' + apbInterest(d, isTD, isSav, isCur) + '</div>'; },
+      sum:function () { return d.interestBearing
+        ? [['Interest', 'Bearing'], ['Day count', btHuman(d.calcMethod)],
+           ['Capitalisation', d.capFreq ? btHuman(d.capFreq) : 'None']]
+        : [['Interest', 'Not bearing']]; } },
+
+    typeStep,
+
+    { key:'ccy', table:'product_currencies', title:'Currencies and pricing',
+      note:'Every amount and every rate, per currency. A product cannot be opened in a currency '
+         + 'it is not priced in.',
+      body:function () { return btProductCurrencies(d) +
+        (d.interestBearing ? btProductIntroRates(d) : ''); },
+      bare:true,
+      check:function () {
+        return (d.currencies || []).length ? '' : 'Add at least one currency before continuing.';
+      },
+      sum:function () { return [['Priced in',
+        (d.currencies || []).map(function (c) { return c.currency; }).join(' · ') || '—']]; } },
+
+    { key:'val', table:'products', title:'Validity & status',
+      note:'From when the product may be sold, and whether it is on sale now.',
+      body:function () { return '<div class="bt-g">' + apbValidity(d, isTD, isSav, isCur) + '</div>'; },
+      check:function () { return d.validFrom ? '' : 'A valid-from date is needed.'; },
+      sum:function () { return [['Valid from', d.validFrom || '—'],
+        ['Valid to', d.validTo || 'Open-ended'], ['Status', btHuman(d.status)]]; } }
+  ];
+}
+
+/* The three type cards, shared by both views. */
+function btWizTypePicker(d) {
+  const locked = !!d.id;
+  const inUse = d.id ? btAccounts().filter(function (a) {
+    return String(a.productId) === String(d.id); }).length : 0;
+  const TYPES = [
+    ['current','Current account','Daily balance, overdraft, statements and dormancy rules'],
+    ['savings','Savings account','Interest-bearing balance, optional rate chart by amount band'],
+    ['term_deposit','Term deposit','Fixed tenor, renewal and early-withdrawal rules; chart by amount × tenor']
+  ];
+  return '<div class="bt-types">' + TYPES.map(function (t) {
+      return '<label class="bt-type' + (d.accountType === t[0] ? ' on' : '') +
+      (locked ? ' locked' : '') + '">' +
+      '<input type="radio" name="bt-ptype" value="' + t[0] + '"' +
+        (d.accountType === t[0] ? ' checked' : '') + (locked ? ' disabled' : '') +
+        ' data-bt-ptype="' + t[0] + '">' +
+      '<span class="bt-type-t"><b>' + btEsc(t[1]) + '</b><em>' + btEsc(t[2]) + '</em></span></label>';
+    }).join('') + '</div>' +
+    (locked ? '<p style="margin:-6px 0 0;font-size:11.5px;color:var(--bt-subtle)">' +
+       'Account type is fixed once a product exists' +
+       (inUse ? ' — ' + inUse + ' account' + (inUse === 1 ? ' is' : 's are') + ' open on it' : '') +
+       '. Create a new product to use a different type.</p>' : '');
+}
+
+function btViewProductWizard() {
+  const d = BT.prodDraft || (BT.prodDraft = btBlankProduct());
+  const isNew = !d.id;
+  const isTD  = d.accountType === 'term_deposit';
+  const isSav = d.accountType === 'savings';
+  const isCur = d.accountType === 'current';
+  const steps = btWizSteps(d, isTD, isSav, isCur);
+
+  /* An existing product is already answered everywhere, so editing starts
+     with every step closed and reachable. A new one walks forward. */
+  if (typeof BT.wizDone !== 'number') BT.wizDone = isNew ? 0 : steps.length;
+  if (typeof BT.wizOpen !== 'number') BT.wizOpen = isNew ? 0 : -1;
+  /* A step that does not apply is not a step to walk through. */
+  steps.forEach(function (st, i) { if (st.skip && BT.wizDone === i) BT.wizDone = i + 1; });
+  if (BT.wizDone > steps.length) BT.wizDone = steps.length;
+  const done = Math.min(BT.wizDone, steps.length);
+  const next = steps[done];
+
+  let h = '<div class="bt-h stick"><div>' +
+    '<button class="bt-btn sm" data-bt-go="bt-products" style="margin-bottom:9px">&larr; Catalog</button>' +
+    '<h1>' + (isNew ? 'New product' : btEsc(d.code || 'Product')) + '</h1>' +
+    '<p>Guided setup. Each step writes to one table, and unlocks the next once it is answered.</p></div>' +
+    '<div class="bt-sp">' +
+      '<button class="bt-btn sm" data-bt-act="prod-mode-form">Switch to full form</button>' +
+      '<button class="bt-btn" data-bt-act="prod-cancel">Cancel</button>' +
+      '<button class="bt-btn pri" data-bt-act="prod-save"' +
+        (done < steps.length ? ' disabled title="Answer every step first"' : '') + '>' +
+        (isNew ? 'Create product' : 'Save') + '</button>' +
+    '</div></div>';
+
+  /* the three summary cards */
+  h += '<div class="bt-kpis">' +
+    '<div class="bt-card"><div class="bt-cb">' +
+      '<div style="font-size:11.5px;color:var(--bt-subtle);margin-bottom:6px">Account type</div>' +
+      '<div style="font-size:19px;font-weight:650">' + btEsc(btHuman(d.accountType)) + '</div></div></div>' +
+    '<div class="bt-card"><div class="bt-cb">' +
+      '<div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--bt-subtle)">' +
+      '<span>Steps answered</span><span>' + done + ' / ' + steps.length + '</span></div>' +
+      '<div class="bt-bar"><i style="width:' +
+        Math.round(done / steps.length * 100) + '%"></i></div></div></div>' +
+    '<div class="bt-card"><div class="bt-cb">' +
+      '<div style="font-size:11.5px;color:var(--bt-subtle);margin-bottom:8px">Status</div>' +
+      '<span class="bt-wz-st ' + (next ? 'ready' : 'done') + '">' +
+        (next ? 'Next: ' + btEsc(next.title) : 'Every step answered') + '</span></div></div>' +
+  '</div>';
+
+  if (BT.wizErr) h += '<div class="bt-card" style="margin-bottom:16px"><div class="bt-err" ' +
+    'style="padding:13px 16px">' + btEsc(BT.wizErr) + '</div></div>';
+
+  h += '<div class="bt-card"><div class="bt-cb"><div class="bt-wiz">';
+
+  steps.forEach(function (st, i) {
+    const isDone = i < done;
+    const isOpen = i === BT.wizOpen && !st.skip;
+    const isWait = i > done;
+    const cls = isOpen ? 'on' : (isDone ? 'done' : (isWait ? 'wait' : 'on'));
+    const state = st.skip ? 'Not applicable' : (isDone ? 'Answered' : (isWait ? 'Waiting' : 'Ready'));
+    const stCls = st.skip ? '' : (isDone ? 'done' : (isWait ? '' : 'ready'));
+
+    h += '<div class="bt-wz ' + cls + (isDone ? ' done' : '') + '">' +
+      '<div class="bt-wz-rail"><div class="bt-wz-num">' +
+        (isDone ? '✓' : String(i + 1)) + '</div><div class="bt-wz-line"></div></div>' +
+      '<div class="bt-wz-body">' +
+        '<div class="bt-wz-head">' +
+          '<span class="bt-gb ' + btEsc(st.key === 'id' || st.key === 'other' || st.key === 'type' ||
+            st.key === 'val' ? 'com' : st.key) + '">' + btEsc(st.table) + '</span>' +
+          '<h3>' + btEsc(st.title) + '</h3>' +
+          '<div class="bt-wz-sp">' +
+            '<span class="bt-wz-st ' + stCls + '">' + btEsc(state) + '</span>' +
+            (!isOpen && !isWait && !st.skip
+              ? '<button class="bt-btn sm" data-bt-wizopen="' + i + '">' +
+                (isDone ? 'Edit' : 'Open') + '</button>' : '') +
+          '</div>' +
+          '<p>' + (st.skip ? btEsc(st.skipWhy) : btEsc(st.note)) + '</p>' +
+        '</div>';
+
+    if (isOpen) {
+      h += (st.bare ? '' : '<div style="padding:0 20px">') + st.body() +
+           (st.bare ? '' : '</div>') +
+        '<div class="bt-wz-foot">' +
+          '<button class="bt-btn pri" data-bt-wiznext="' + i + '">' +
+            (i === steps.length - 1 ? 'Finish' : 'Continue') + '</button>' +
+          (isDone ? '<button class="bt-btn sm" data-bt-wizclose="1">Close</button>' : '') +
+        '</div>';
+    } else if (isDone && st.sum) {
+      h += '<div class="bt-wz-sum">' + st.sum().map(function (kv) {
+        return '<span>' + btEsc(kv[0]) + ' <b>' + btEsc(kv[1] == null || kv[1] === ''
+          ? '—' : kv[1]) + '</b></span>'; }).join('') + '</div>';
+    } else if (!isOpen) {
+      h += '<div style="height:4px"></div>';
+    }
+    h += '</div></div>';
+  });
+
+  h += '</div></div></div>';
+
+  if (!isNew) h += '<div class="bt-card" style="margin-top:16px">' +
+    '<div class="bt-ch"><h2>Audit trail</h2>' +
+    '<span style="font-size:11.5px;color:var(--bt-subtle)">read-only</span></div>' +
+    '<div class="bt-cb"><div class="bt-g">' +
+      btReadonly('Created at', d.audit.createdAt) + btReadonly('Created by', d.audit.createdBy) +
+      btReadonly('Updated at', d.audit.updatedAt) + btReadonly('Updated by', d.audit.updatedBy) +
+      btReadonly('Deleted at', d.audit.deletedAt) + btReadonly('Deleted by', d.audit.deletedBy) +
+    '</div></div></div>';
+
+  return h;
+}
+
 function btViewProductForm() {
+  if (BT.prodMode === 'guided') return btViewProductWizard();
   const d = BT.prodDraft || (BT.prodDraft = btBlankProduct());
   const isNew = !d.id;
   const isTD  = d.accountType === 'term_deposit';
@@ -4280,12 +4805,13 @@ function btViewProductForm() {
   const isCur = d.accountType === 'current';
   const inUse = d.id ? btAccounts().filter(a => String(a.productId) === String(d.id)).length : 0;
 
-  let h = '<div class="bt-h"><div>' +
+  let h = '<div class="bt-h stick"><div>' +
     '<button class="bt-btn sm" data-bt-go="bt-products" style="margin-bottom:9px">&larr; Catalog</button>' +
     '<h1>' + (isNew ? 'New product' : btEsc(d.code || 'Product')) + '</h1>' +
     '<p>Account type is the discriminator — it decides which settings tables this product has a ' +
     'row in. A group that is not shown is a table with no row at all, not a group of null columns.</p></div>' +
     '<div class="bt-sp">' +
+      '<button class="bt-btn sm" data-bt-act="prod-mode-guided">Guided setup</button>' +
       '<button class="bt-btn" data-bt-act="prod-cancel">Cancel</button>' +
       '<button class="bt-btn pri" data-bt-act="prod-save">' + (isNew ? 'Create product' : 'Save') + '</button>' +
     '</div></div>';
@@ -4312,173 +4838,40 @@ function btViewProductForm() {
 
     apGroup('com', 'products', 'Identity & common parameters',
             'every account type · no column null because of the type', false,
-      apTxt('', 'code', d.code, { label:'Product code', placeholder:'CA-STD-002' }) +
-      apTxt('', 'name', d.name, { label:'Product name', placeholder:'Standard Current Account' }) +
-      /* One value, picked by radio. A product for individuals is a different
-         product from the SME version — its own pricing, its own eligibility. */
-      '<div class="bt-f wide"><label>Customer type</label>' +
-        '<div style="display:flex;gap:16px;flex-wrap:wrap;min-height:36px;align-items:center">' +
-        AP_CUST_TYPES.map(t =>
-          '<label style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:400">' +
-          '<input type="radio" name="bt-pctype" data-bt-pctype="' + t[0] + '"' +
-          ((d.customerTypes || [])[0] === t[0] ? ' checked' : '') +
-          ' style="width:auto;height:auto"> ' + t[1] + '</label>').join('') +
-        '</div></div>' +
-      apTxt('', 'minAge', d.minAge, { help:'holder-age', label:'Minimum holder age', type:'number',
-        hint:'Checked at opening. Empty means no bound.' }) +
-      apTxt('', 'maxAge', d.maxAge, { help:'holder-age', label:'Maximum holder age', type:'number',
-        hint:'Checked at opening, and by the age-out job thereafter.' }) +
-      apChk('', 'jointAllowed', d.jointAllowed, 'Joint holders allowed', '', 'joint-account') +
-      apChk('acc', 'ibanRequired', d.acc.ibanRequired, 'IBAN required',
-        'An identity question, not a behavioural one — which is why it sits here rather than with '
-        + 'the account rules. A term deposit deliberately has none.', 'iban-required') +
-      apSel('acc', 'statementFreq', d.acc.statementFreq, AP_ENUM.stmtFreq,
-        { help:'statement-frequency', label:'Statement frequency' }) +
-      apSel('', 'initialState', d.initialState, AP_ENUM.initialState, { label:'Accounts open in' })) +
+      apbIdentity(d, isTD, isSav, isCur)) +
 
     /* Still product columns, so the badge still says products. A second group
        rather than a longer first one: what is above identifies the product and
        who may hold it, what is below is how it then behaves. */
     apGroup('com', 'products', 'Other parameters', 'every account type', false,
-      apChk('', 'multiPayin', d.multiPayin, 'Multiple pay-in allowed',
-        'Off means a single funding event and nothing after it — a fixed placement, or a one-shot bonus saver.',
-        'multiple-payin') +
-      apChk('', 'multiPayout', d.multiPayout, 'Multiple pay-out allowed',
-        'Off on a term deposit means one payout, at maturity or breakage.',
-        'multiple-payout') +
-      apChk('', 'safeguarded', d.safeguarded, 'Safeguarded account',
-        'Balances are client money held under a safeguarding arrangement, not deposits on the '
-        + 'institution’s own balance sheet. Segregated at a credit institution and reconciled daily.',
-        'safeguarded') +
-      (d.safeguarded
-        ? '<div class="bt-f wide"><div class="bt-note-sg">' +
-            '<b>What this flag removes.</b> Safeguarded funds are protected by segregation rather than by the '
-            + 'deposit guarantee scheme, so the guarantee flag is gone rather than merely off. No credit may be '
-            + 'extended from client money, so this product has no row in <b>product_overdraft_settings</b> and '
-            + 'the overdraft group is gone with it. Which institution holds the money, and in which account per '
-            + 'currency, is a shared-services parameter, not a product one.' +
-            (d.interestBearing
-              ? ' <b>And one to check:</b> this product is interest bearing, which EMD2 prohibits on e-money '
-                + 'where the return depends on how long the funds are held. Allowed on a safeguarded payment '
-                + 'account at a PI, so this is a warning rather than a block — confirm which licence it sits under.'
-              : '') +
-          '</div></div>'
-        : apChk('', 'dgsEligible', d.dgsEligible, 'Deposit guarantee eligible',
-            'Balances count towards the deposit guarantee scheme. Valid for all three account types.',
-            'deposit-guarantee')) +
-      /* A term deposit is single-currency by nature: a placement is made in
-         one currency and matures in it, so the group is removed rather than
-         offered and refused. */
-      (isTD ? '' :
-        apChk('', 'multiCurrency', d.multiCurrency, 'Multi-currency account',
-          'One account holding a position per currency, each with its own balance, rate and '
-          + 'statement. Off means exactly one position, the primary.') +
-        (d.multiCurrency
-          ? apSel('', 'ibanAssignment', d.ibanAssignment, AP_ENUM.ibanAssign,
-              { label:'IBAN assignment',
-                hint:'An IBAN identifies an account and carries no currency, so both are valid. '
-                   + 'One IBAN is the retail model, inbound payments resolved on IBAN plus the '
-                   + 'message currency.' }) +
-            apSel('', 'unknownCcyPolicy', d.unknownCcyPolicy, AP_ENUM.unknownCcy,
-              { label:'Credit in an unheld currency',
-                hint:'What happens when money arrives in a currency this account has no position in. '
-                   + 'Bounded by the currencies below \u2014 one the product does not offer can never be opened.' }) +
-            '<div class="bt-f wide"><div class="bt-note-sg">'
-            + '<b>What this flag adds.</b> The account gains a row per currency in '
-            + '<b>account_currencies</b>, each with its own balance, limits, accruals and statement. '
-            + 'Only the primary currency is opened at account opening; the rest open on the '
-            + 'customer\u2019s instruction. Closing order is per position, and the primary closes last. '
-            + 'A balance shown across currencies is indicative only \u2014 authorisation always reads '
-            + 'one position.</div></div>'
-          : '')) +
-
-      /* Current accounts only: a savings balance is governed by its notice
-         terms, and a term deposit runs to maturity rather than lying idle. */
-      (isCur
-        ? apTxt('acc', 'dormancyDays', d.acc.dormancyDays, { help:'dormancy',
-            label:'Dormancy after (days)', type:'number',
-            hint:'Days without a customer-initiated movement before the account is marked dormant.' })
-        : '')) +
+      apbOther(d, isTD, isSav, isCur)) +
     '</div><div class="bt-err" id="bt-prod-err"></div></div>';
 
-  /* ── 2. currencies, before the behaviour groups ────────────────────── */
-  h += btProductCurrencies(d);
-
-  /* introductory rates, wherever a credit rate exists to be beaten */
-  if (d.interestBearing) h += btProductIntroRates(d);
-
-  /* ── 3. the behaviour groups ───────────────────────────────────────── */
+  /* ── 2. the behaviour groups, BEFORE the currencies ────────────── */
+  /* The flags decide which amounts are asked for at all, so they have to
+     come first: the currency card used to ask for a credit rate before the
+     product had said it bears interest, and for an overdraft ceiling before
+     it had said it allows one. Behaviour first, then the amounts. */
   h += '<div class="bt-card"><div class="bt-cb">' +
     apGroup('int', 'product_interest_settings', 'Interest calculation and accruals',
             'every account type · dated, not per currency', false,
-      apChk('', 'interestBearing', d.interestBearing, 'Interest bearing', '', 'interest-bearing') +
-      (d.interestBearing
-        ? (isTD ? '' : apSel('acc', 'interestBalanceBasis', d.acc.interestBalanceBasis, AP_ENUM.basis,
-              { label:'Balance used for interest',
-                hint:'Which balance the daily accrual is taken on. A term deposit has one balance for the '
-                   + 'whole tenor, so the question does not arise.' })) +
-          apSel('', 'calcMethod', d.calcMethod, AP_ENUM.calcMethod, { help:'day-count', label:'Day count' }) +
-          apSel('', 'calcFreq', d.calcFreq, AP_ENUM.calcFreq, { help:'calculation-frequency', label:'Calculation frequency' }) +
-          apSel('', 'capFreq', d.capFreq, AP_ENUM.capFreq, { help:'capitalisation', label:'Capitalisation' }) +
-          apSel('', 'interestTiming', d.interestTiming, AP_ENUM.timing, { help:'interest-timing', label:'Interest timing' }) +
-          apSel('', 'accountingMethod', d.accountingMethod, AP_ENUM.accounting, { help:'accounting-method', label:'Accounting method' }) +
-          (d.accountingMethod === 'accrual'
-            ? apSel('', 'accrualPostFreq', d.accrualPostFreq, AP_ENUM.postFreq,
-                { label:'Accrual posting', hint:'How often accrued interest is posted to the ledger.' })
-            : '') +
-          apSel('', 'rounding', d.rounding, AP_ENUM.rounding, { help:'rounding-mode', label:'Rounding mode',
-            hint:'Here, not in a flags group: interest is the only thing it rounds. Round up — any '
-               + 'remainder increases the amount. Round to nearest — exact halves go up.' }) +
-          apChk('', 'whtApplicable', d.whtApplicable, 'Withholding tax',
-            'Interest is taxed at source before it reaches the customer. It applies to interest and nothing '
-            + 'else, which is why it sits on this table.', 'withholding-tax')
-        : '<div class="bt-f wide"><span class="hint">Nothing else on this table applies. A product that '
-          + 'pays no interest has no day count, no capitalisation and no accrual to post — so the row '
-          + 'carries the one flag and stops.</span></div>') +
-      '<div class="bt-f wide"><span class="hint">The row is dated, not per currency: changing the accounting '
-      + 'method or the capitalisation opens a new row rather than restating interest already posted. The rate '
-      + 'itself is an amount question, so it lives per currency below.</span></div>') +
+      apbInterest(d, isTD, isSav, isCur)) +
 
     apGroup('ovr', 'product_overdraft_settings', 'Overdraft', 'current account · PK = product_id',
             !isCur || d.safeguarded,
-      apChk('acc', 'overdraftAllowed', d.acc.overdraftAllowed, 'Overdraft allowed',
-        'Whether a negative limit may be granted on the account. The facility, not the charging — '
-        + 'but granting it switches the pricing on, since the two rates are what make it a product.',
-        'overdraft-allowed') +
-      apChk('acc', 'debitInterest', d.acc.debitInterest, 'Debit interest',
-        'Charge interest on a debit balance however it arose — granted facility, fee posted on an empty '
-        + 'account, FX settlement difference or a card authorisation settling higher. It does not require a '
-        + 'granted limit.', 'debit-interest') +
-      '<div class="bt-f wide"><span class="hint">The ceiling and both rates are amounts, so they live per '
-      + 'currency on <b>product_currencies</b> — open a currency row above to set them. Having no row in '
-      + 'this table at all is how savings and term deposits say they have no overdraft, rather than carrying '
-      + 'a flag that is permanently false.</span></div>') +
+      apbOverdraft(d, isTD, isSav, isCur)) +
 
     apGroup('sav', 'product_withdrawal_settings', 'Withdrawals', 'savings · PK = product_id', !isSav,
-      apTxt('sav', 'noticeDays', d.sav.noticeDays, { help:'withdrawal-notice', label:'Withdrawal notice (days)', type:'number',
-        hint:'Zero is instant access. 32 and 95 are the usual notice tenors.' }) +
-      apTxt('sav', 'freeWithdrawals', d.sav.freeWithdrawals, { help:'free-withdrawals', label:'Free withdrawals per period', type:'number' }) +
-      apSel('sav', 'wdPeriod', d.sav.wdPeriod, AP_ENUM.wdPeriod, { help:'withdrawal-deposit-period', label:'Withdrawal / deposit period',
-        hint:'One window: it resets the free-withdrawal count and measures the pay-in ceiling.' }) +
-      apSel('sav', 'excessFeeId', d.sav.excessFeeId, btFeeOptions(), { help:'excess-withdrawal-fee', label:'Excess withdrawal fee',
-        hint:'Charged beyond the free allowance. A reference — the fee carries its own versioned value.' })) +
+      apbWithdrawals(d, isTD, isSav, isCur)) +
 
     apGroup('dep', 'product_deposit_term_settings', 'Term & maturity', 'term deposit · PK = product_id', !isTD,
-      apTxt('dep', 'minTerm', d.dep.minTerm, { help:'term-rules', label:'Minimum term (days)', type:'number' }) +
-      apTxt('dep', 'maxTerm', d.dep.maxTerm, { help:'term-rules', label:'Maximum term (days)', type:'number',
-        hint:'Days throughout, the same unit the rate chart bands use. There is no default term: the placement '
-           + 'tenor arrives with the opening request.' }) +
-      apChk('dep', 'renewalAllowed', d.dep.renewalAllowed, 'Renewal allowed', '', 'renewal') +
-      (d.dep.renewalAllowed
-        ? apSel('dep', 'renewalType', d.dep.renewalType, AP_ENUM.renewalType, { help:'renewal', label:'Renewal type',
-            hint:'Shown only when renewal is allowed, and the none value is gone — the flag answers whether.' })
-        : '') +
-      apChk('dep', 'earlyWithdrawal', d.dep.earlyWithdrawal, 'Early withdrawal allowed', '', 'early-withdrawal') +
-      (d.dep.earlyWithdrawal
-        ? apSel('dep', 'penaltyId', d.dep.penaltyId, btFeeOptions(), { help:'break-cost', label:'Early withdrawal fee',
-            hint:'A reference to a fee definition, so repricing a break never touches a product.' })
-        : '')) +
+      apbTerm(d, isTD, isSav, isCur)) +
     '</div></div>';
+
+  /* ── 3. the amounts, per currency ────────────────────────── */
+  h += btProductCurrencies(d);
+  /* introductory rates, wherever a credit rate exists to be beaten */
+  if (d.interestBearing) h += btProductIntroRates(d);
 
   /* ── 4. validity, status and audit, at the foot ────────────────────── */
   /* Still products columns, so the badge still says products. They sit last
@@ -4487,11 +4880,7 @@ function btViewProductForm() {
      lead with what differs, not with the dates. */
   h += '<div class="bt-card"><div class="bt-cb">' +
     apGroup('com', 'products', 'Validity & status', 'every account type', false,
-      apTxt('', 'validFrom', d.validFrom, { label:'Valid from', type:'date' }) +
-      apTxt('', 'validTo', d.validTo, { label:'Valid to', type:'date',
-        hint:'Empty is open-ended. Closing a product stops new accounts opening on it and leaves '
-           + 'the accounts already open alone.' }) +
-      apSel('', 'status', d.status, AP_ENUM.status, { label:'Status' })) +
+      apbValidity(d, isTD, isSav, isCur)) +
     '</div></div>';
 
   /* Edit only: a product that does not exist yet has no trail to show. */
@@ -4619,7 +5008,13 @@ function btCurrencyEditor(c, i, d) {
     'Every amount and every rate lives here, because an amount without a currency means nothing. ' +
     'That now includes the overdraft ceiling and its two rates, which used to sit beside the two ' +
     'overdraft flags.</p><div class="bt-g">' +
-    apTxt(px, 'currency', c.currency, { label:'Currency code', placeholder:'EUR' }) +
+    /* A select, not a free-text box: the code has to exist in the currency
+       master, and a code already priced on this product would break the
+       (product_id, currency_id) unique index. The row's own code stays in the
+       list so editing it does not blank the field. */
+    apSel(px, 'currency', c.currency, btFreeCurrencyOptions(c.currency),
+      { label:'Currency code',
+        hint:'Currencies already priced on this product are not offered again.' }) +
     apSel(px, 'status', c.status, AP_ENUM.status, { label:'Status' }) +
     apTxt(px, 'validFrom', c.validFrom, { label:'Valid from', type:'date' }) +
     apTxt(px, 'validTo', c.validTo, { label:'Valid to', type:'date' }) +
