@@ -68,6 +68,8 @@ const BT_MENU = [
   { group: 'Accounts & Deposits', items: [
     { id:'bt-accounts',     label:'Open accounts', built:true },
     { id:'bt-products',     label:'Accounts Product definition', built:true } ] },
+  { group: 'Guided setup', items: [
+    { id:'bt-products-g',   label:'Account product', built:true } ] },
   { group: 'Payments', items: [
     { id:'bt-pay-send',     label:'Send Money' },
     { id:'bt-pay-request',  label:'Request Money' },
@@ -193,7 +195,7 @@ const BT_ICON_PATHS = {
 const BT_ICON_BY_ID = {
   'bt-dashboard':'grid',
   'bt-cust-list':'users',    'bt-cust-exp':'gauge',
-  'bt-accounts':'wallet',    'bt-products':'box',
+  'bt-accounts':'wallet',    'bt-products':'box',      'bt-products-g':'list',
   'bt-pay-send':'send',      'bt-pay-request':'inbox',  'bt-pay-inst':'zap',
   'bt-pay-sct':'swap',       'bt-pay-standing':'repeat',
   'bt-cards':'card',         'bt-card-req':'file',
@@ -225,6 +227,8 @@ function btNavIcon(id) {
 
 const BT_TITLES = {
   'bt-products': ['Accounts Product Definition', 'One catalog for current, savings and term deposit products'],
+  'bt-products-g': ['Account product \u2014 guided setup',
+                    'The same catalog, opened one step at a time instead of as one long form'],
   'bt-accounts':    ['Open Accounts', 'The account register, and opening a new one'],
   'bt-cust-list':   ['Customer Data', 'Search and manage customers'],
   'bt-cust-detail': ['Customer Details', 'One customer, their classification and their accounts'],
@@ -289,6 +293,10 @@ const BT_PARENT = { 'bt-cust-detail':'bt-cust-list', 'bt-run-detail':'bt-jobs-re
                     'bt-open2':'bt-accounts',
                     'bt-loancat-form':'bt-loancat', 'bt-loanpurp-form':'bt-loanpurp',
                     'bt-prod-form':'bt-products' };
+
+/* The guided catalog is the same list; which entry stays lit while a product
+   is open depends on the mode the product was opened in. */
+function btProdParent() { return BT.prodMode === 'guided' ? 'bt-products-g' : 'bt-products'; }
 
 /* ── state ───────────────────────────────────────────────────────────────── */
 
@@ -367,7 +375,7 @@ function btSeedProducts() {
       introRates:[ { currency:'', rate:'2.75', validFrom:'2026-10-01', validTo:'2026-12-31',
                      durationType:'months_from_opening', durationMonths:'12' } ],
       currencies:[ ccy({ currency:'EUR', hasChart:true, tierTreatment:'banded', minOpening:'50.00',
-        minWithdrawal:'20.00', maxAmount:'250000.00', maxDepositPerPeriod:'5000.00',
+        minWithdrawal:'20.00', maxAmount:'250000.00',
         tiers:[ {order:1, from:'0', to:'10000', rate:'0.75'},
                 {order:2, from:'10000', to:'100000', rate:'1.40'},
                 {order:3, from:'100000', to:'', rate:'2.10'} ] }) ] }),
@@ -757,6 +765,9 @@ td.bt-a{text-align:right;white-space:nowrap}
 
 /* forms */
 .bt-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
+/* auto-fill keeps the empty columns, so a row holding two fields shows them
+   at field width rather than stretching each across half the card. */
+.bt-g.fill{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 .bt-f{display:flex;flex-direction:column;gap:6px;min-width:0}
 .bt-f.wide{grid-column:1/-1}
 .bt-f label{font-size:12px;font-weight:600;color:var(--bt-ink)}
@@ -771,12 +782,22 @@ td.bt-a{text-align:right;white-space:nowrap}
 #bt-app .bt-manual{display:inline-flex;align-items:center;gap:6px}
 #bt-app .bt-manual svg{width:14px;height:14px}
 .bt-f .hint{font-size:10.5px;color:var(--bt-subtle);line-height:1.4}
+/* A visible resting border. This read "1px solid var(--border)", and
+   --border is not defined in this scope: an invalid shorthand drops the whole
+   declaration, so fields had NO border at all until focus set border-color.
+   Mixed from the ink colour instead, so it holds in both themes. */
 #bt-app input,#bt-app select{font-family:inherit;font-size:14px;color:var(--bt-ink);height:36px;
-  background:var(--opening-surface);border:1px solid var(--border);border-radius:var(--radius-md);
-  padding:0 10px;width:100%}
+  background:var(--opening-surface);border-radius:var(--radius-md);
+  border:1px solid color-mix(in oklab, var(--bt-ink) 26%, var(--opening-surface));
+  padding:0 10px;width:100%;transition:border-color .12s, box-shadow .12s}
+#bt-app input:hover:not(:disabled),#bt-app select:hover:not(:disabled){
+  border-color:color-mix(in oklab, var(--bt-ink) 45%, var(--opening-surface))}
+#bt-app input:disabled,#bt-app select:disabled{
+  border-color:color-mix(in oklab, var(--bt-ink) 14%, var(--opening-surface));
+  background:var(--bt-chrome-2);color:var(--bt-subtle)}
 #bt-app textarea{background:var(--opening-surface)}
 #bt-app input:focus,#bt-app select:focus{outline:none;border-color:var(--primary);
-  box-shadow:0 0 0 2px color-mix(in oklab, var(--primary) 20%, transparent)}
+  box-shadow:0 0 0 3px color-mix(in oklab, var(--primary) 26%, transparent)}
 #bt-app input[type=number]{font-family:var(--bt-mono)}
 .bt-err:not(:empty){color:var(--bt-bad);font-size:12px;font-weight:500;padding:0 16px 13px}
 
@@ -1175,6 +1196,18 @@ function btInputLive(e) {
   if (!hit) return;
   let caret = null;
   try { caret = e.target.selectionStart; } catch (e2) { caret = null; }
+  /* Typed text, filtered to what a decimal amount can contain. Done here
+     rather than with a pattern so the field never silently refuses a key. */
+  if (e.target.getAttribute('data-bt-num')) {
+    const cleaned = e.target.value.replace(/[^0-9.\-]/g, '')
+      .replace(/(?!^)-/g, '')
+      .replace(/^(-?\d*\.\d*)\./, '$1');
+    if (cleaned !== e.target.value) {
+      const at = e.target.selectionStart;
+      e.target.value = cleaned;
+      try { e.target.setSelectionRange(at - 1, at - 1); } catch (e2) { /* ignore */ }
+    }
+  }
   const dk = e.target.getAttribute('data-k');
   BT.refocus = { sel:'[' + hit.attr + '="' + hit.key + '"]' +
                       (dk ? '[data-k="' + dk + '"]' : ''), pos:caret };
@@ -1343,7 +1376,8 @@ function btRender() {
   if (appEl) appEl.classList.toggle('bt-rail', BT.rail);
 
   /* sidebar */
-  const at = BT_PARENT[BT.section] || BT.section;
+  const at = (BT.section === 'bt-prod-form' ? btProdParent()
+                                           : BT_PARENT[BT.section]) || BT.section;
   let nav = '';
   BT_MENU.forEach(sec => {
     let items = '';
@@ -1468,15 +1502,22 @@ function btViewSoon() {
 /* ── screen 1: Account Product Definition ────────────────────────────────── */
 
 function btViewProducts() {
+  /* Reached through the plain entry, so the plain form is what rows open in.
+     btViewProductsGuided sets it the other way before calling this. */
+  if (BT.section === 'bt-products') BT.prodMode = 'form';
   const all  = btProducts();
   const f    = BT.filter;
   const rows = all.filter(p => f === 'all' || p.accountType === f);
   const n    = tp => all.filter(p => tp === 'all' || p.accountType === tp).length;
   const tabs = [['all','All'],['current','Current'],['savings','Savings'],['term_deposit','Term deposits']];
 
-  let h = '<div class="bt-h"><div><h1>Accounts Product Definition</h1>' +
-    '<p>One catalog for current, savings and term deposit products. Open a row to edit it; ' +
-    '<b>account type</b> decides which field group applies and which stays null.</p></div>' +
+  const guided = BT.prodMode === 'guided';
+  let h = '<div class="bt-h"><div><h1>' +
+    (guided ? 'Account product \u2014 guided setup' : 'Accounts Product Definition') + '</h1>' +
+    (guided ? btHelpBtn('guided-setup')
+            : '<p>One catalog for current, savings and term deposit products. Open a row to edit it; '
+              + '<b>account type</b> decides which field group applies and which stays null.</p>') +
+    '</div>' +
     '<div class="bt-sp"><button class="bt-btn pri" data-bt-act="prod-add">+ New product</button></div></div>';
 
   h += '<div class="bt-kpis">' +
@@ -1684,7 +1725,9 @@ function btClick(e) {
     let n = i + 1;
     while (n < steps.length && steps[n].skip) { n++; BT.wizDone = n; }
     BT.wizOpen = n < steps.length ? n : -1;
-    btRender(); return;
+    btRender();
+    btWizScroll();
+    return;
   }
   const ccyEditIdx = el.getAttribute('data-bt-pccyedit');
   if (ccyEditIdx) { const i = Number(ccyEditIdx);
@@ -1711,6 +1754,10 @@ function btClick(e) {
   if (ptype) {
     const d = BT.prodDraft;
     d.accountType = ptype;
+    /* Keep the stored values in step with what the screen now refuses to
+       let anyone change, so a product never saves a value its type forbids. */
+    if (ptype === 'current') { d.multiPayin = true; d.multiPayout = true; }
+    else { d.multiCurrency = false; }
     // sensible starting points, the way the suite's own form does it
     if (ptype === 'term_deposit') {
       if (!d.capFreq) d.capFreq = 'at_maturity';
@@ -1750,10 +1797,6 @@ function btClick(e) {
     }
     if (kk === 'debitInterest' && !el.checked)
       (dd.currencies || []).forEach(c => { c.debitRate = ''; c.excessRate = ''; });
-    if (kk === 'safeguarded' && el.checked) {
-      dd.dgsEligible = false; dd.acc.overdraftAllowed = false; dd.acc.debitInterest = false;
-      (dd.currencies || []).forEach(c => { c.maxOverdraft = ''; c.debitRate = ''; c.excessRate = ''; });
-    }
     btRender(); return;
   }
 
@@ -1949,14 +1992,10 @@ function btClick(e) {
   if (act === 'prod-add')    { BT.prodDraft = btBlankProduct(); BT.ccyIdx = null;
                                BT.section = 'bt-prod-form'; btRender(); return; }
   if (act === 'prod-cancel' || act === 'prod-save') { BT.wizDone = undefined; BT.wizOpen = undefined; BT.wizErr = ''; }
-  if (act === 'prod-cancel') { BT.prodDraft = null; BT.ccyIdx = null;
-                               BT.section = 'bt-products'; btRender(); return; }
+  if (act === 'prod-cancel') { const back = btProdParent();
+                               BT.prodDraft = null; BT.ccyIdx = null;
+                               BT.section = back; btRender(); return; }
   if (act === 'prod-save')   { btSaveProduct(); return; }
-  /* Switching view keeps the draft: the two render the same object. */
-  if (act === 'prod-mode-guided') { BT.prodMode = 'guided';
-                                    BT.wizDone = undefined; BT.wizOpen = undefined;
-                                    BT.wizErr = ''; btRender(); return; }
-  if (act === 'prod-mode-form')   { BT.prodMode = 'form'; BT.wizErr = ''; btRender(); return; }
   if (act === 'pccy-add')    { const d = BT.prodDraft;
                                d.currencies = d.currencies || [];
                                d.currencies.push(btBlankCurrency());
@@ -2879,7 +2918,7 @@ function btFormHead(title, sub, backSection, buttons) {
 function btInput(attr, key, label, value, opts) {
   opts = opts || {};
   return '<div class="bt-f' + (opts.wide ? ' wide' : '') + '"><label>' + btEsc(label) + '</label>' +
-    '<input type="' + (opts.type || 'text') + '" ' + attr + '="' + key + '"' +
+    '<input ' + btNumAttrs(opts.type) + ' ' + attr + '="' + key + '"' +
       (opts.step ? ' step="' + opts.step + '"' : '') +
       (opts.min !== undefined ? ' min="' + opts.min + '"' : '') +
       ' value="' + btEsc(value == null ? '' : value) + '"' +
@@ -3572,7 +3611,7 @@ function btOpenHolders(d, custs) {
         AP_ENUM.holderRole.filter(o => o[0] !== 'primary').map(o =>
           '<option value="' + o[0] + '"' + (r.role === o[0] ? ' selected' : '') + '>' +
           btEsc(o[1]) + '</option>').join('') + '</select></td>' +
-      (tic ? '<td><input type="number" data-bt-oh="' + j + '" data-k="share" value="' +
+      (tic ? '<td><input ' + btNumAttrs('number') + ' data-bt-oh="' + j + '" data-k="share" value="' +
              btEsc(r.share) + '" style="height:30px;font-size:12.5px"' +
              (r.role === 'joint' ? '' : ' disabled') + '></td>' : '') +
       '<td class="bt-a"><button class="bt-btn sm danger" data-bt-ohdel="' + j + '">Remove</button></td>' +
@@ -3597,7 +3636,7 @@ function btBlankHolder() {
 
 /* ── rate resolution ──────────────────────────────────────────────────────
    Three inputs, resolved in one place so the screen and the saved account can
-   never disagree: the board rate from the currency row, the introductory rate
+   never disagree: the board rate from the currency row, the special offer rate
    if a period's offer window covers the opening date, and the entitlement the
    customer brings from their package. */
 
@@ -3731,7 +3770,7 @@ function btViewOpening() {
   const fld = (label, inner, hint, help) =>
     '<div class="bt-f"><label>' + btEsc(label) + btHelpBtn(help) + '</label>' + inner +
     (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
-  const txt = (key, ph, type2, ro) => '<input type="' + (type2 || 'text') + '" data-bt-of2="' + key +
+  const txt = (key, ph, type2, ro) => '<input ' + btNumAttrs(type2) + ' data-bt-of2="' + key +
     '" value="' + btEsc(d[key]) + '"' + (ph ? ' placeholder="' + btEsc(ph) + '"' : '') +
     (ro ? ' readonly style="background:var(--bt-chrome-2)"' : '') + '>';
   const sel = (key, opts, blank, dis) => '<select data-bt-of2="' + key + '"' + (dis ? ' disabled' : '') + '>' +
@@ -3865,9 +3904,6 @@ function btViewOpening() {
             ro('Beyond the allowance', btFeeLabel(prod.sav && prod.sav.excessFeeId),
                  'excess-withdrawal-fee') +
             ro('Minimum withdrawal', cur && cur.minWithdrawal ? btAmt(cur.minWithdrawal, d.currency) : '') +
-            ro('Pay-in ceiling', cur && cur.maxDepositPerPeriod
-                 ? btAmt(cur.maxDepositPerPeriod, d.currency) + ' per ' +
-                   btHuman((prod.sav || {}).wdPeriod || 'month').toLowerCase() : '') +
             ro('Repeated pay-in', prod.multiPayin ? 'Allowed' : 'Single funding event only') +
             ro('Repeated pay-out', prod.multiPayout ? 'Allowed' : 'One payout only') +
           '</div></section>'
@@ -3879,11 +3915,11 @@ function btViewOpening() {
           '<div class="bt-open-grid2">' +
             ro('Board rate', board == null ? '' : btPct(board), 'rate-resolution') +
             (intro
-              ? ro('Introductory rate', btPct(intro.rate) +
+              ? ro('Special offer rate', btPct(intro.rate) +
                    (introEnd ? ' until ' + btDate(introEnd)
                              : (intro.durationType === 'account_lifetime'
                                  ? ' for the life of the account' : '')), 'entitlement')
-              : ro('Introductory rate', 'None \u2014 opened outside every offer window', 'intro-rates')) +
+              : ro('Special offer rate', 'None \u2014 opened outside every offer window', 'intro-rates')) +
             fld('Preferential rate (%)', txt('preferential', '0.00', 'number'),
                 'The uplift the customer brings from their package or VIP tier. Added to the rate above.',
                 'preferential-rate') +
@@ -3930,7 +3966,7 @@ function btViewOpening() {
             'afterwards rather than re-deriving it every day' +
             (intro && introEnd ? ', until ' + btDate(introEnd) + ' when the board rate resumes' : '') +
             (intro && !introEnd && intro.durationType === 'account_lifetime'
-              ? '. This account keeps the introductory rate permanently \u2014 the board rate never resumes' : '') +
+              ? '. This account keeps the special offer rate permanently \u2014 the board rate never resumes' : '') +
             '.</p>' +
         '</section>'
       : '') +
@@ -3977,7 +4013,7 @@ function btViewOpening() {
       '<div><dt>IBAN</dt><dd>' + (prod.acc && prod.acc.ibanRequired ? 'Assigned on opening' : 'Not required') + '</dd></div>' +
       '<div><dt>Opens in</dt><dd>' + btEsc(btHuman(prod.initialState)) + '</dd></div>' +
       (isTerm && maturity ? '<div><dt>Matures</dt><dd>' + btEsc(btDate(maturity)) + '</dd></div>' : '') +
-      (odOk ? '<div><dt>Overdraft ceiling</dt><dd>' + btEsc(btAmt(cur && cur.maxOverdraft, d.currency)) +
+      (odOk ? '<div><dt>Overdraft limit</dt><dd>' + btEsc(btAmt(cur && cur.maxOverdraft, d.currency)) +
               '</dd></div>' : '') +
       '</dl>';
   }
@@ -4164,7 +4200,10 @@ function btOpenAccount() {
 
 const AP_ENUM = {
   accountType:  [['current','Current'],['savings','Savings'],['term_deposit','Term deposit']],
-  status:       [['active','Active'],['inactive','Inactive']],
+  /* The full lifecycle_status. Leaving pending out of this list did not
+     hide it — it made the select fall back to its first option, so a
+     pending product read as Active and saving promoted it without a word. */
+  status:       [['pending','Pending'],['active','Active'],['inactive','Inactive']],
   initialState: [['pending','Pending'],['active','Active']],
   calcMethod:   [['act_365','Act/365'],['act_360','Act/360'],['act_act','Act/Act'],['thirty_360','30/360']],
   calcFreq:     [['daily','Daily'],['weekly','Weekly'],['monthly','Monthly'],
@@ -4272,7 +4311,7 @@ function btBlankCurrency() {
     debitType:'fixed', debitRate:'', debitRefId:'',
     excessType:'fixed', excessRate:'', excessRefId:'',
     minOpening:'0.00', minBalance:'0.00', maxBalance:'', defDeposit:'', maxOverdraft:'',
-    minWithdrawal:'', maxAmount:'', maxDepositPerPeriod:'',
+    minWithdrawal:'', maxAmount:'',
     minTerm:'', maxTerm:'', defTerm:'', validFrom:btToday(), validTo:'', status:'active', fees:[] };
 }
 
@@ -4342,21 +4381,49 @@ function btHelpBtn(anchor) {
     '" title="What does this mean?" aria-label="Help on this field">?</button>';
 }
 
+/* Field notes do not print on the product screens any more: what a field
+   means belongs in the manual, behind the question mark beside its label,
+   where it can be as long as it needs to be and is searchable. The text is
+   kept at the call sites as the record of what moved. */
+const BT_FIELD_NOTES = false;
+/* A number field is rendered as text with a decimal keypad, not as
+   type="number". The browser reports an incomplete decimal — "100." the
+   instant the dot is typed — as the empty string, so the live listener
+   stored nothing and the re-render wiped the field: you could never get
+   past the dot. As text the value is exactly what was typed, and the
+   existing caret restore already handles text. */
+function btNumAttrs(type) {
+  return type === 'number'
+    ? 'type="text" inputmode="decimal" data-bt-num="1"'
+    : 'type="' + (type || 'text') + '"';
+}
+
+function btFieldNote(hint) {
+  return (BT_FIELD_NOTES && hint) ? '<span class="hint">' + hint + '</span>' : '';
+}
+
 function apTxt(path, key, value, opts) {
   opts = opts || {};
   return '<div class="bt-f"><label>' + btEsc(opts.label) + btHelpBtn(opts.help) + '</label>' +
-    '<input type="' + (opts.type || 'text') + '" data-bt-pf2="' + path + '" data-k="' + key + '"' +
+    '<input ' + btNumAttrs(opts.type) + ' data-bt-pf2="' + path + '" data-k="' + key + '"' +
     ' value="' + btEsc(value == null ? '' : value) + '"' +
     (opts.placeholder ? ' placeholder="' + btEsc(opts.placeholder) + '"' : '') + '>' +
-    (opts.hint ? '<span class="hint">' + opts.hint + '</span>' : '') + '</div>';
+    btFieldNote(opts.hint) + '</div>';
 }
 function apSel(path, key, value, options, opts) {
   opts = opts || {};
+  /* A stored value that is not in the list does not hide: the browser falls
+     back to the first option, so the field reads as something else and the
+     next save writes that something else. Show it instead, marked, so the
+     gap in the enum is visible rather than silently destructive. */
+  const known = (options || []).some(o => String(o[0]) === String(value));
+  if (value != null && value !== '' && !known)
+    options = [[value, value + ' \u2014 not in this list']].concat(options || []);
   return '<div class="bt-f"><label>' + btEsc(opts.label) + btHelpBtn(opts.help) + '</label>' +
     '<select data-bt-pf2="' + path + '" data-k="' + key + '">' +
     options.map(o => '<option value="' + btEsc(o[0]) + '"' +
       (String(value) === String(o[0]) ? ' selected' : '') + '>' + btEsc(o[1]) + '</option>').join('') +
-    '</select>' + (opts.hint ? '<span class="hint">' + opts.hint + '</span>' : '') + '</div>';
+    '</select>' + btFieldNote(opts.hint) + '</div>';
 }
 /* A flag another flag has already decided. It stays on screen, because a
    field that vanishes reads as a bug rather than as a rule: the user wants to
@@ -4367,7 +4434,7 @@ function apChkFixed(label, value, hint, help) {
     'font-weight:400;opacity:.6;cursor:not-allowed">' +
     '<input type="checkbox" disabled' + (value ? ' checked' : '') +
     ' style="width:auto;height:auto"> ' + (value ? 'Yes' : 'No') + '</label>' +
-    (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
+    btFieldNote(hint) + '</div>';
 }
 
 function apChk(path, key, value, label, hint, help) {
@@ -4375,7 +4442,7 @@ function apChk(path, key, value, label, hint, help) {
     '<label style="display:flex;align-items:center;gap:8px;height:36px;font-size:13px;font-weight:400">' +
     '<input type="checkbox" data-bt-pc="' + path + '" data-k="' + key + '"' + (value ? ' checked' : '') +
     ' style="width:auto;height:auto"> Yes</label>' +
-    (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
+    btFieldNote(hint) + '</div>';
 }
 /* The fourth argument now REMOVES the group rather than dimming it. A field
    that cannot apply to the product in front of you is noise: it invites a
@@ -4389,7 +4456,7 @@ function apGroup(kind, table, title, note, hide, body) {
   if (hide) return '';
   return '<fieldset class="bt-fs"><legend>' +
     '<span class="bt-gb ' + kind + '">' + btEsc(table) + '</span><b>' + btEsc(title) + '</b>' +
-    '<em>' + btEsc(note) + '</em></legend><div class="bt-g">' + body + '</div></fieldset>';
+    '<em>' + btEsc(note) + '</em></legend><div class="bt-g fill">' + body + '</div></fieldset>';
 }
 
 /* ── the product form ────────────────────────────────────────────────────── */
@@ -4403,7 +4470,7 @@ function apbIdentity(d, isTD, isSav, isCur) {
 
       /* Each row is its own grid, so the three below start at the left edge
          whatever the window width rather than flowing on from the row above. */
-      '</div><div class="bt-g">' +
+      '</div><div class="bt-g fill">' +
 
       /* One value, picked by radio. A product for individuals is a different
          product from the SME version — its own pricing, its own eligibility. */
@@ -4421,77 +4488,54 @@ function apbIdentity(d, isTD, isSav, isCur) {
         hint:'Checked at opening, and by the age-out job thereafter.' }) +
       apChk('', 'jointAllowed', d.jointAllowed, 'Joint holders allowed', '', 'joint-account') +
 
-      '</div><div class="bt-g">' +
+      '</div><div class="bt-g fill">' +
 
       /* A term deposit is single-currency by nature: a placement is made in one
          currency and matures in it, so the flag is removed rather than offered
          and refused. It sits beside IBAN required because the two together
          decide how many IBANs and how many positions an account carries. */
-      (isTD ? '' :
-        apChk('', 'multiCurrency', d.multiCurrency, 'Multi-currency account',
-          'One account holding a position per currency, each with its own balance, rate and '
-          + 'statement. Off means exactly one position, the primary.')) +
-      apChk('acc', 'ibanRequired', d.acc.ibanRequired, 'IBAN required',
-        'An identity question, not a behavioural one — which is why it sits here rather than with '
-        + 'the account rules. A term deposit deliberately has none.', 'iban-required') +
+      /* No hints under these four: what each means is in the manual, behind the
+         question mark beside its label. IBAN assignment follows IBAN required
+         because the two are one question asked twice — whether there is an
+         IBAN, and then how many. */
+      /* Current accounts only. A placement is made in one currency and
+         matures in it, and a notice account's allowance is counted in one
+         currency, so the other two are shown fixed at No rather than asked. */
+      (isCur
+        ? apChk('', 'multiCurrency', d.multiCurrency, 'Multi-currency account', '', 'multi-currency')
+        : apChkFixed('Multi-currency account', false, '', 'multi-currency')) +
+      apChk('acc', 'ibanRequired', d.acc.ibanRequired, 'IBAN required', '', 'iban-required') +
+      (isCur && d.multiCurrency
+        ? apSel('', 'ibanAssignment', d.ibanAssignment, AP_ENUM.ibanAssign,
+            { help:'iban-assignment', label:'IBAN assignment' }) +
+          apSel('', 'unknownCcyPolicy', d.unknownCcyPolicy, AP_ENUM.unknownCcy,
+            { help:'new-currency-income', label:'New currency income' }) +
+          /* The row above is full, so the two that always apply start a new
+             one. fill, not auto-fit: two fields on a row of their own should
+             stay field-width, not stretch to half the card each. */
+          '</div><div class="bt-g fill">'
+        : '') +
       apSel('acc', 'statementFreq', d.acc.statementFreq, AP_ENUM.stmtFreq,
         { help:'statement-frequency', label:'Statement frequency' }) +
-      apSel('', 'initialState', d.initialState, AP_ENUM.initialState, { label:'Accounts open in' }) +
-
-      /* Revealed below the row rather than inside it, so the four fields above
-         keep their row whether the flag is on or off. */
-      (!isTD && d.multiCurrency
-        ? '</div><div class="bt-g">' +
-          apSel('', 'ibanAssignment', d.ibanAssignment, AP_ENUM.ibanAssign,
-            { label:'IBAN assignment',
-              hint:'An IBAN identifies an account and carries no currency, so both are valid. '
-                 + 'One IBAN is the retail model, inbound payments resolved on IBAN plus the '
-                 + 'message currency.' }) +
-          apSel('', 'unknownCcyPolicy', d.unknownCcyPolicy, AP_ENUM.unknownCcy,
-            { label:'New currency income',
-              hint:'What happens when money arrives in a currency this account has no position in. '
-                 + 'Bounded by the currencies below \u2014 one the product does not offer can never be opened.' }) +
-          '<div class="bt-f wide"><div class="bt-note-sg">'
-          + '<b>What this flag adds.</b> The account gains a row per currency in '
-          + '<b>account_currencies</b>, each with its own balance, limits, accruals and statement. '
-          + 'Only the primary currency is opened at account opening; the rest open on the '
-          + 'customer\u2019s instruction. Closing order is per position, and the primary closes last. '
-          + 'A balance shown across currencies is indicative only \u2014 authorisation always reads '
-          + 'one position.</div></div>'
-        : '');
+      apSel('', 'initialState', d.initialState, AP_ENUM.initialState,
+        { help:'initial-account-state', label:'Initial account state' });
 }
 
 function apbOther(d, isTD, isSav, isCur) {
-  return apChk('', 'multiPayin', d.multiPayin, 'Multiple pay-in allowed',
-        'Off means a single funding event and nothing after it — a fixed placement, or a one-shot bonus saver.',
-        'multiple-payin') +
-      apChk('', 'multiPayout', d.multiPayout, 'Multiple pay-out allowed',
-        'Off on a term deposit means one payout, at maturity or breakage.',
-        'multiple-payout') +
-      apChk('', 'safeguarded', d.safeguarded, 'Safeguarded account',
-        'Balances are client money held under a safeguarding arrangement, not deposits on the '
-        + 'institution’s own balance sheet. Segregated at a credit institution and reconciled daily.',
-        'safeguarded') +
-      (d.safeguarded
-        ? apChkFixed('Deposit guarantee eligible', false,
-            'Forced off, and not yours to set, while the account is safeguarded: client money is '
-            + 'protected by segregation instead of by the scheme. Clear the safeguarded flag to '
-            + 'set it again.', 'deposit-guarantee') +
-          '<div class="bt-f wide"><div class="bt-note-sg">' +
-            '<b>What this flag removes.</b> Safeguarded funds are protected by segregation rather than by the '
-            + 'deposit guarantee scheme, so the guarantee flag is gone rather than merely off. No credit may be '
-            + 'extended from client money, so this product has no row in <b>product_overdraft_settings</b> and '
-            + 'the overdraft group is gone with it. Which institution holds the money, and in which account per '
-            + 'currency, is a shared-services parameter, not a product one.' +
-            (d.interestBearing
-              ? ' <b>And one to check:</b> this product is interest bearing, which EMD2 prohibits on e-money '
-                + 'where the return depends on how long the funds are held. Allowed on a safeguarded payment '
-                + 'account at a PI, so this is a warning rather than a block — confirm which licence it sits under.'
-              : '') +
-          '</div></div>'
-        : apChk('', 'dgsEligible', d.dgsEligible, 'Deposit guarantee eligible',
-            'Balances count towards the deposit guarantee scheme. Valid for all three account types.',
-            'deposit-guarantee')) +
+  /* Not a choice on a current account: an account money moves through every
+     day cannot be a single-funding product. Shown fixed rather than hidden,
+     so the answer is still on the page. */
+  return (isCur
+      ? apChkFixed('Multiple pay-in allowed', true, '', 'multiple-payin') +
+        apChkFixed('Multiple pay-out allowed', true, '', 'multiple-payout')
+      : apChk('', 'multiPayin', d.multiPayin, 'Multiple pay-in allowed', '', 'multiple-payin') +
+        apChk('', 'multiPayout', d.multiPayout, 'Multiple pay-out allowed', '', 'multiple-payout')) +
+      apChk('', 'safeguarded', d.safeguarded, 'Safeguarded account', '', 'safeguarded') +
+      /* Safeguarding, the guarantee scheme and the overdraft are three
+         independent flags. A safeguarding account held at a credit institution
+         is itself a deposit, so it can be guarantee-eligible, and nothing here
+         decides whether credit may be granted on it. */
+      apChk('', 'dgsEligible', d.dgsEligible, 'Deposit guarantee eligible', '', 'deposit-guarantee') +
       /* Current accounts only: a savings balance is governed by its notice
          terms, and a term deposit runs to maturity rather than lying idle. */
       (isCur
@@ -4505,7 +4549,7 @@ function apbInterest(d, isTD, isSav, isCur) {
   return apChk('', 'interestBearing', d.interestBearing, 'Interest bearing', '', 'interest-bearing') +
       (d.interestBearing
         ? (isTD ? '' : apSel('acc', 'interestBalanceBasis', d.acc.interestBalanceBasis, AP_ENUM.basis,
-              { label:'Balance used for interest',
+              { help:'balance-basis', label:'Balance used for interest',
                 hint:'Which balance the daily accrual is taken on. A term deposit has one balance for the '
                    + 'whole tenor, so the question does not arise.' })) +
           apSel('', 'calcMethod', d.calcMethod, AP_ENUM.calcMethod, { help:'day-count', label:'Day count' }) +
@@ -4515,35 +4559,23 @@ function apbInterest(d, isTD, isSav, isCur) {
           apSel('', 'accountingMethod', d.accountingMethod, AP_ENUM.accounting, { help:'accounting-method', label:'Accounting method' }) +
           (d.accountingMethod === 'accrual'
             ? apSel('', 'accrualPostFreq', d.accrualPostFreq, AP_ENUM.postFreq,
-                { label:'Accrual posting', hint:'How often accrued interest is posted to the ledger.' })
+                { help:'accrual-posting', label:'Accrual posting' })
             : '') +
           apSel('', 'rounding', d.rounding, AP_ENUM.rounding, { help:'rounding-mode', label:'Rounding mode',
             hint:'Here, not in a flags group: interest is the only thing it rounds. Round up — any '
                + 'remainder increases the amount. Round to nearest — exact halves go up.' }) +
-          apChk('', 'whtApplicable', d.whtApplicable, 'Withholding tax',
-            'Interest is taxed at source before it reaches the customer. It applies to interest and nothing '
-            + 'else, which is why it sits on this table.', 'withholding-tax')
-        : '<div class="bt-f wide"><span class="hint">Nothing else on this table applies. A product that '
-          + 'pays no interest has no day count, no capitalisation and no accrual to post — so the row '
-          + 'carries the one flag and stops.</span></div>') +
-      '<div class="bt-f wide"><span class="hint">The row is dated, not per currency: changing the accounting '
-      + 'method or the capitalisation opens a new row rather than restating interest already posted. The rate '
-      + 'itself is an amount question, so it lives per currency below.</span></div>';
+          apChk('', 'whtApplicable', d.whtApplicable, 'Withholding tax', '', 'withholding-tax')
+        : '');
 }
 
 function apbOverdraft(d, isTD, isSav, isCur) {
-  return apChk('acc', 'overdraftAllowed', d.acc.overdraftAllowed, 'Overdraft allowed',
-        'Whether a negative limit may be granted on the account. The facility, not the charging — '
-        + 'but granting it switches the pricing on, since the two rates are what make it a product.',
-        'overdraft-allowed') +
-      apChk('acc', 'debitInterest', d.acc.debitInterest, 'Debit interest',
-        'Charge interest on a debit balance however it arose — granted facility, fee posted on an empty '
-        + 'account, FX settlement difference or a card authorisation settling higher. It does not require a '
-        + 'granted limit.', 'debit-interest') +
-      '<div class="bt-f wide"><span class="hint">The ceiling and both rates are amounts, so they live per '
-      + 'currency on <b>product_currencies</b> — open a currency row below to set them. Having no row in '
-      + 'this table at all is how savings and term deposits say they have no overdraft, rather than carrying '
-      + 'a flag that is permanently false.</span></div>';
+  /* Debit interest first: it is the wider question. A debit balance can arise
+     without any granted facility — a fee posted on an empty account, an FX
+     settlement difference, a card authorisation settling higher — so whether
+     such a balance is charged for is asked before whether a limit may be
+     granted at all. */
+  return apChk('acc', 'debitInterest', d.acc.debitInterest, 'Debit interest', '', 'debit-interest') +
+      apChk('acc', 'overdraftAllowed', d.acc.overdraftAllowed, 'Overdraft allowed', '', 'overdraft-allowed');
 }
 
 function apbWithdrawals(d, isTD, isSav, isCur) {
@@ -4575,7 +4607,7 @@ function apbTerm(d, isTD, isSav, isCur) {
 
 function apbValidity(d, isTD, isSav, isCur) {
   return apTxt('', 'validFrom', d.validFrom, { label:'Valid from', type:'date' }) +
-      apTxt('', 'validTo', d.validTo, { label:'Valid to', type:'date',
+      apTxt('', 'validTo', d.validTo, { help:'product-validity', label:'Valid to', type:'date',
         hint:'Empty is open-ended. Closing a product stops new accounts opening on it and leaves '
            + 'the accounts already open alone.' }) +
       apSel('', 'status', d.status, AP_ENUM.status, { label:'Status' });
@@ -4594,29 +4626,26 @@ function apbValidity(d, isTD, isSav, isCur) {
 function btWizSteps(d, isTD, isSav, isCur) {
   const typeStep = isTD
     ? { key:'dep', table:'product_deposit_term_settings', title:'Term & maturity',
-        note:'How long the money is placed, and what happens at the end of it.',
+        help:'term-rules',
         body:function () { return apbTerm(d, isTD, isSav, isCur); } }
     : isSav
       ? { key:'sav', table:'product_withdrawal_settings', title:'Withdrawals',
-          note:'Notice, the free allowance, and what a withdrawal beyond it costs.',
+          help:'withdrawal-notice',
           body:function () { return apbWithdrawals(d, isTD, isSav, isCur); } }
       : { key:'ovr', table:'product_overdraft_settings', title:'Overdraft',
-          note:'Whether a negative balance may be granted, and whether it is charged for.',
+          help:'overdraft-request',
           body:function () { return apbOverdraft(d, isTD, isSav, isCur); },
-          skip:!!d.safeguarded,
-          skipWhy:'Safeguarded client money cannot be lent against, so this product has no row '
-                + 'in product_overdraft_settings at all.' };
+ };
 
   return [
     { key:'type', table:'products', title:'Account type',
-      note:'The discriminator. It decides which settings tables this product has a row in, so '
-         + 'every step below changes with it.',
+      help:'account-type',
       body:function () { return btWizTypePicker(d); },
       sum:function () { return [['Type', btHuman(d.accountType)]]; } },
 
     { key:'id', table:'products', title:'Identity & eligibility',
-      note:'What the product is called, who may hold it, and how it is identified.',
-      body:function () { return '<div class="bt-g">' + apbIdentity(d, isTD, isSav, isCur) + '</div>'; },
+      help:'wiz-identity',
+      body:function () { return '<div class="bt-g fill">' + apbIdentity(d, isTD, isSav, isCur) + '</div>'; },
       check:function () {
         if (!String(d.code || '').trim()) return 'A product code is needed.';
         if (!String(d.name || '').trim()) return 'A product name is needed.';
@@ -4626,16 +4655,16 @@ function btWizSteps(d, isTD, isSav, isCur) {
         ['Holder', ((d.customerTypes || [])[0] || '—')]]; } },
 
     { key:'other', table:'products', title:'Other parameters',
-      note:'How the account behaves once it is open.',
-      body:function () { return '<div class="bt-g">' + apbOther(d, isTD, isSav, isCur) + '</div>'; },
+      help:'wiz-other',
+      body:function () { return '<div class="bt-g fill">' + apbOther(d, isTD, isSav, isCur) + '</div>'; },
       sum:function () { return [['Pay-in', d.multiPayin ? 'Multiple' : 'Single'],
         ['Pay-out', d.multiPayout ? 'Multiple' : 'Single'],
-        ['Guarantee', d.safeguarded ? 'Safeguarded' : (d.dgsEligible ? 'DGS' : 'None')]]; } },
+        ['Guarantee', d.dgsEligible ? 'DGS eligible' : 'Not DGS'],
+        ['Safeguarded', d.safeguarded ? 'Yes' : 'No']]; } },
 
     { key:'int', table:'product_interest_settings', title:'Interest calculation and accruals',
-      note:'Whether interest is earned at all, and by what method it is worked out. The rate '
-         + 'itself is an amount, so it comes later, per currency.',
-      body:function () { return '<div class="bt-g">' + apbInterest(d, isTD, isSav, isCur) + '</div>'; },
+      help:'interest-bearing',
+      body:function () { return '<div class="bt-g fill">' + apbInterest(d, isTD, isSav, isCur) + '</div>'; },
       sum:function () { return d.interestBearing
         ? [['Interest', 'Bearing'], ['Day count', btHuman(d.calcMethod)],
            ['Capitalisation', d.capFreq ? btHuman(d.capFreq) : 'None']]
@@ -4644,8 +4673,7 @@ function btWizSteps(d, isTD, isSav, isCur) {
     typeStep,
 
     { key:'ccy', table:'product_currencies', title:'Currencies and pricing',
-      note:'Every amount and every rate, per currency. A product cannot be opened in a currency '
-         + 'it is not priced in.',
+      help:'wiz-currencies',
       body:function () { return btProductCurrencies(d) +
         (d.interestBearing ? btProductIntroRates(d) : ''); },
       bare:true,
@@ -4656,8 +4684,8 @@ function btWizSteps(d, isTD, isSav, isCur) {
         (d.currencies || []).map(function (c) { return c.currency; }).join(' · ') || '—']]; } },
 
     { key:'val', table:'products', title:'Validity & status',
-      note:'From when the product may be sold, and whether it is on sale now.',
-      body:function () { return '<div class="bt-g">' + apbValidity(d, isTD, isSav, isCur) + '</div>'; },
+      help:'wiz-validity',
+      body:function () { return '<div class="bt-g fill">' + apbValidity(d, isTD, isSav, isCur) + '</div>'; },
       check:function () { return d.validFrom ? '' : 'A valid-from date is needed.'; },
       sum:function () { return [['Valid from', d.validFrom || '—'],
         ['Valid to', d.validTo || 'Open-ended'], ['Status', btHuman(d.status)]]; } }
@@ -4688,6 +4716,22 @@ function btWizTypePicker(d) {
        '. Create a new product to use a different type.</p>' : '');
 }
 
+/* After Continue, put the step that just opened where the eye is. Without it
+   a long step can open below the fold and the click looks ignored. */
+function btWizScroll() {
+  setTimeout(function () {
+    const panelErr = document.querySelector('#bt-view .bt-wz-err');
+    if (panelErr && !panelErr.closest('.bt-wz')) { panelErr.scrollIntoView({ block:'center' }); return; }
+    const el = document.querySelector('.bt-wz .bt-wz-foot');
+    if (el && el.closest('.bt-wz')) { el.closest('.bt-wz').scrollIntoView({ block:'center' }); return; }
+    /* nothing open any more: the last Finish was pressed, so show the panel
+       that carries Create product */
+    const save = document.querySelector('.bt-wiz ~ div [data-bt-act="prod-save"]') ||
+                 document.querySelector('#bt-view [data-bt-act="prod-save"]');
+    if (save) save.scrollIntoView({ block:'center' });
+  }, 0);
+}
+
 function btViewProductWizard() {
   const d = BT.prodDraft || (BT.prodDraft = btBlankProduct());
   const isNew = !d.id;
@@ -4707,11 +4751,11 @@ function btViewProductWizard() {
   const next = steps[done];
 
   let h = '<div class="bt-h stick"><div>' +
-    '<button class="bt-btn sm" data-bt-go="bt-products" style="margin-bottom:9px">&larr; Catalog</button>' +
+    '<button class="bt-btn sm" data-bt-go="' + btProdParent() +
+      '" style="margin-bottom:9px">&larr; Catalog</button>' +
     '<h1>' + (isNew ? 'New product' : btEsc(d.code || 'Product')) + '</h1>' +
-    '<p>Guided setup. Each step writes to one table, and unlocks the next once it is answered.</p></div>' +
+    '</div>' +
     '<div class="bt-sp">' +
-      '<button class="bt-btn sm" data-bt-act="prod-mode-form">Switch to full form</button>' +
       '<button class="bt-btn" data-bt-act="prod-cancel">Cancel</button>' +
       '<button class="bt-btn pri" data-bt-act="prod-save"' +
         (done < steps.length ? ' disabled title="Answer every step first"' : '') + '>' +
@@ -4734,9 +4778,6 @@ function btViewProductWizard() {
         (next ? 'Next: ' + btEsc(next.title) : 'Every step answered') + '</span></div></div>' +
   '</div>';
 
-  if (BT.wizErr) h += '<div class="bt-card" style="margin-bottom:16px"><div class="bt-err" ' +
-    'style="padding:13px 16px">' + btEsc(BT.wizErr) + '</div></div>';
-
   h += '<div class="bt-card"><div class="bt-cb"><div class="bt-wiz">';
 
   steps.forEach(function (st, i) {
@@ -4754,14 +4795,14 @@ function btViewProductWizard() {
         '<div class="bt-wz-head">' +
           '<span class="bt-gb ' + btEsc(st.key === 'id' || st.key === 'other' || st.key === 'type' ||
             st.key === 'val' ? 'com' : st.key) + '">' + btEsc(st.table) + '</span>' +
-          '<h3>' + btEsc(st.title) + '</h3>' +
+          '<h3>' + btEsc(st.title) + '</h3>' + btHelpBtn(st.help) +
           '<div class="bt-wz-sp">' +
             '<span class="bt-wz-st ' + stCls + '">' + btEsc(state) + '</span>' +
             (!isOpen && !isWait && !st.skip
               ? '<button class="bt-btn sm" data-bt-wizopen="' + i + '">' +
                 (isDone ? 'Edit' : 'Open') + '</button>' : '') +
           '</div>' +
-          '<p>' + (st.skip ? btEsc(st.skipWhy) : btEsc(st.note)) + '</p>' +
+          (st.skip ? '<p>' + btEsc(st.skipWhy) + '</p>' : '') +
         '</div>';
 
     if (isOpen) {
@@ -4771,6 +4812,9 @@ function btViewProductWizard() {
           '<button class="bt-btn pri" data-bt-wiznext="' + i + '">' +
             (i === steps.length - 1 ? 'Finish' : 'Continue') + '</button>' +
           (isDone ? '<button class="bt-btn sm" data-bt-wizclose="1">Close</button>' : '') +
+          /* Beside the button that was refused. At the top of the page it was
+             off-screen, so Continue looked as though it did nothing. */
+          (BT.wizErr ? '<span class="bt-wz-err">' + btEsc(BT.wizErr) + '</span>' : '') +
         '</div>';
     } else if (isDone && st.sum) {
       h += '<div class="bt-wz-sum">' + st.sum().map(function (kv) {
@@ -4782,7 +4826,25 @@ function btViewProductWizard() {
     h += '</div></div>';
   });
 
-  h += '</div></div></div>';
+  h += '</div>';
+
+  /* Finish on the last step leaves the eye at the bottom of the list, so the
+     action that actually creates the product belongs here, not only in the
+     header far above. While steps are outstanding this says which. */
+  const left = steps.length - done;
+  h += '<div style="border-top:1px solid var(--bt-rule);margin-top:4px;padding-top:18px;' +
+       'display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
+    (left
+      ? '<span style="font-size:12.5px;color:var(--bt-subtle)">' + left + ' step' +
+        (left === 1 ? '' : 's') + ' still to answer — ' + btEsc(next ? next.title : '') + '.</span>'
+      : '<button class="bt-btn pri" data-bt-act="prod-save">Save</button>' +
+        '<button class="bt-btn" data-bt-act="prod-cancel">Cancel</button>' +
+        (BT.wizErr
+          ? '<span class="bt-wz-err">' + btEsc(BT.wizErr) + '</span>'
+          : '<span style="font-size:12.5px;color:var(--bt-subtle)">Every step answered.</span>')) +
+  '</div>';
+
+  h += '</div></div>';
 
   if (!isNew) h += '<div class="bt-card" style="margin-top:16px">' +
     '<div class="bt-ch"><h2>Audit trail</h2>' +
@@ -4806,12 +4868,12 @@ function btViewProductForm() {
   const inUse = d.id ? btAccounts().filter(a => String(a.productId) === String(d.id)).length : 0;
 
   let h = '<div class="bt-h stick"><div>' +
-    '<button class="bt-btn sm" data-bt-go="bt-products" style="margin-bottom:9px">&larr; Catalog</button>' +
+    '<button class="bt-btn sm" data-bt-go="' + btProdParent() +
+      '" style="margin-bottom:9px">&larr; Catalog</button>' +
     '<h1>' + (isNew ? 'New product' : btEsc(d.code || 'Product')) + '</h1>' +
     '<p>Account type is the discriminator — it decides which settings tables this product has a ' +
     'row in. A group that is not shown is a table with no row at all, not a group of null columns.</p></div>' +
     '<div class="bt-sp">' +
-      '<button class="bt-btn sm" data-bt-act="prod-mode-guided">Guided setup</button>' +
       '<button class="bt-btn" data-bt-act="prod-cancel">Cancel</button>' +
       '<button class="bt-btn pri" data-bt-act="prod-save">' + (isNew ? 'Create product' : 'Save') + '</button>' +
     '</div></div>';
@@ -4858,7 +4920,7 @@ function btViewProductForm() {
       apbInterest(d, isTD, isSav, isCur)) +
 
     apGroup('ovr', 'product_overdraft_settings', 'Overdraft', 'current account · PK = product_id',
-            !isCur || d.safeguarded,
+            !isCur,
       apbOverdraft(d, isTD, isSav, isCur)) +
 
     apGroup('sav', 'product_withdrawal_settings', 'Withdrawals', 'savings · PK = product_id', !isSav,
@@ -4870,7 +4932,7 @@ function btViewProductForm() {
 
   /* ── 3. the amounts, per currency ────────────────────────── */
   h += btProductCurrencies(d);
-  /* introductory rates, wherever a credit rate exists to be beaten */
+  /* special offer periods, wherever a credit rate exists to be beaten */
   if (d.interestBearing) h += btProductIntroRates(d);
 
   /* ── 4. validity, status and audit, at the foot ────────────────────── */
@@ -4895,19 +4957,19 @@ function btViewProductForm() {
   return h;
 }
 
-/* Introductory rates. An explicit rate, an offer window saying which accounts
+/* Special offer periods. An explicit rate, an offer window saying which accounts
    qualify, and an entitlement saying how long each one keeps it — the two are
    separate because "4% during March" and "4% for twelve months to anyone
    joining in March" share the same dates and differ only in the entitlement. */
 function btProductIntroRates(d) {
   const rows = d.introRates || [];
-  let h = '<div class="bt-card"><div class="bt-ch"><h2>Introductory rates</h2>' +
+  let h = '<div class="bt-card"><div class="bt-ch"><h2>Special offer period</h2>' +
     '<span style="font-size:11.5px;color:var(--bt-subtle)">' + rows.length +
     (rows.length === 1 ? ' period' : ' periods') + '</span>' +
     '<div class="bt-sp"><button class="bt-btn pri" data-bt-act="pintro-add">+ Add period</button></div></div>';
 
   if (!rows.length) {
-    h += '<div class="bt-empty"><b>No introductory rates</b>' +
+    h += '<div class="bt-empty"><b>No special offer period</b>' +
       '<p>Accounts opened on this product start on the board rate.</p></div>';
     return h + '</div>';
   }
@@ -5007,7 +5069,7 @@ function btCurrencyEditor(c, i, d) {
     '<p style="margin:0 0 14px;font-size:11.5px;color:var(--bt-subtle);line-height:1.6">' +
     'Every amount and every rate lives here, because an amount without a currency means nothing. ' +
     'That now includes the overdraft ceiling and its two rates, which used to sit beside the two ' +
-    'overdraft flags.</p><div class="bt-g">' +
+    'overdraft flags.</p><div class="bt-g fill">' +
     /* A select, not a free-text box: the code has to exist in the currency
        master, and a code already priced on this product would break the
        (product_id, currency_id) unique index. The row's own code stays in the
@@ -5027,10 +5089,7 @@ function btCurrencyEditor(c, i, d) {
       label:isTD ? 'Maximum placement' : 'Maximum amount', type:'number',
       hint:'Rejects the credit that would breach it. Caps a promotion without capping the rate.' }) +
     (isSavCcy
-      ? apTxt(px, 'minWithdrawal', c.minWithdrawal, { help:'min-withdrawal', label:'Minimum withdrawal', type:'number',
-          hint:'Keeps the free-withdrawal allowance meaningful.' }) +
-        apTxt(px, 'maxDepositPerPeriod', c.maxDepositPerPeriod, { help:'max-deposit-period', label:'Maximum deposit per period',
-          type:'number', hint:'Measured over the product’s withdrawal / deposit period.' })
+      ? apTxt(px, 'minWithdrawal', c.minWithdrawal, { help:'min-withdrawal', label:'Minimum withdrawal', type:'number' })
       : '') +
     /* Savings and term deposits may band their credit rate by balance; a
        savings chart bands by amount alone, a term deposit's by amount and by
@@ -5054,9 +5113,9 @@ function btCurrencyEditor(c, i, d) {
 
   /* The overdraft ceiling and its two rates, moved here from the overdraft
      settings. Shown only where the product actually has the facility. */
-  if (isCurCcy && !d.safeguarded && (d.acc.overdraftAllowed || d.acc.debitInterest)) {
+  if (isCurCcy && (d.acc.overdraftAllowed || d.acc.debitInterest)) {
     h += (d.acc.overdraftAllowed
-      ? apTxt(px, 'maxOverdraft', c.maxOverdraft, { help:'overdraft-ceiling', label:'Overdraft ceiling', type:'number',
+      ? apTxt(px, 'maxOverdraft', c.maxOverdraft, { help:'overdraft-ceiling', label:'Overdraft limit', type:'number',
           hint:'The most that may be granted on one account in this currency.' })
       : '') +
       (d.acc.debitInterest
@@ -5086,7 +5145,7 @@ function btCurrencyEditor(c, i, d) {
         '</tr></thead><tbody>';
       c.tiers.forEach((t, j) => {
         const tp = 'tier' + i + '_' + j;
-        const cell = (k, v) => '<td><input type="number" data-bt-pf2="' + tp + '" data-k="' + k +
+        const cell = (k, v) => '<td><input ' + btNumAttrs('number') + ' data-bt-pf2="' + tp + '" data-k="' + k +
           '" value="' + btEsc(v == null ? '' : v) + '" style="height:30px;font-size:12.5px"></td>';
         h += '<tr><td class="bt-n">' + (t.order || j + 1) + '</td>' +
           cell('from', t.from) + cell('to', t.to) +
@@ -5116,11 +5175,6 @@ function btValidateProduct(d) {
                                        String(p.id) !== String(d.id));
   if (clash) return 'Another product already uses that code.';
   if (!(d.customerTypes || []).length) return 'Pick at least one customer type.';
-  if (d.safeguarded && d.dgsEligible)
-    return 'A safeguarded product cannot also be deposit-guarantee eligible. Client money is protected by '
-         + 'segregation at the safeguarding institution, not by the guarantee scheme \u2014 turn one of the two off.';
-  if (d.safeguarded && d.acc && d.acc.overdraftAllowed)
-    return 'A safeguarded product cannot allow an overdraft. Credit cannot be extended from client money.';
   if (!(d.currencies || []).length) return 'Add at least one currency, or the product cannot be opened.';
 
   const isTDv = d.accountType === 'term_deposit';
@@ -5159,9 +5213,23 @@ function btValidateProduct(d) {
 function btSaveProduct() {
   const d = BT.prodDraft;
   const err = btValidateProduct(d);
-  const box = document.getElementById('bt-prod-err');
-  if (err) { if (box) box.textContent = err;
-             const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0; return; }
+  if (err) {
+    /* The guided view has no error box at the top of the page on purpose, so
+       a refusal there is shown beside the button that was pressed. Without
+       this, Create product looked as though it did nothing. */
+    if (BT.prodMode === 'guided') { BT.wizErr = err; btRender(); btWizScroll(); return; }
+    const box = document.getElementById('bt-prod-err');
+    if (box) box.textContent = err;
+    const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0;
+    return;
+  }
+  BT.wizErr = '';
+
+  /* The screen refuses to let these be changed for the type; enforce the
+     same on the way out, so a product seeded or imported with the wrong
+     value is corrected rather than carried forward. */
+  if (d.accountType === 'current') { d.multiPayin = true; d.multiPayout = true; }
+  else { d.multiCurrency = false; d.ibanAssignment = 'account_level'; }
 
   d.code = String(d.code).trim();
   (d.currencies || []).forEach(c => { c.currency = String(c.currency).trim().toUpperCase(); });
@@ -5170,8 +5238,8 @@ function btSaveProduct() {
      currency row itself. All that is left is to clear what the flags rule out,
      so a row never carries a price the product cannot charge. */
   (d.currencies || []).forEach(c => {
-    if (d.safeguarded || !d.acc.overdraftAllowed) c.maxOverdraft = '';
-    if (!d.acc.debitInterest || d.safeguarded) { c.debitRate = ''; c.excessRate = ''; }
+    if (!d.acc.overdraftAllowed) c.maxOverdraft = '';
+    if (!d.acc.debitInterest) { c.debitRate = ''; c.excessRate = ''; }
     else if (!d.acc.overdraftAllowed) c.debitRate = '';
     if (d.accountType === 'current') { c.hasChart = false; c.tiers = []; }
     c.maxBalance = ''; c.defDeposit = ''; c.defTerm = '';
@@ -5190,16 +5258,22 @@ function btSaveProduct() {
   }
   if (d.id && d.audit) { d.audit.updatedAt = btStamp(); d.audit.updatedBy = 's.stanic'; }
   btSave(BT_PROD_KEY, list);
+  const back = btProdParent();
   BT.prodDraft = null; BT.ccyIdx = null;
-  BT.section = 'bt-products';
+  BT.section = back;
   btRender();
   btToast('Product saved');
 }
 
 /* ── view table ──────────────────────────────────────────────────────────── */
 
+/* The guided catalog. The list is the same one; only the mode the rows open
+   in differs, so the two entries are two ways in rather than two catalogs. */
+function btViewProductsGuided() { BT.prodMode = 'guided'; return btViewProducts(); }
+
 const BT_VIEWS = {
   'bt-products':     btViewProducts,
+  'bt-products-g':   btViewProductsGuided,
   'bt-accounts':     btViewAccounts,
   'bt-cust-list':    btViewCustomers,
   'bt-cust-detail':  btViewCustDetail,

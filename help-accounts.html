@@ -409,6 +409,17 @@ html.embed .main { padding-left:28px; padding-right:28px; }
     <div class="sb-group"><div class="sb-group-label">Getting Started</div>
     <a class="sb-link sb-link-sub" href="#ad-overview">↳ Accounts &amp; Deposits — overview</a>
     </div><div class="sb-divider"></div>
+    <div class="sb-group"><div class="sb-group-label">Account product — guided setup</div>
+    <a class="sb-link sb-link-sub" href="#guided-setup">↳ Guided setup</a>
+    <a class="sb-link sb-link-sub" href="#wiz-identity">↳ Identity &amp; eligibility</a>
+    <a class="sb-link sb-link-sub" href="#wiz-other">↳ Other parameters</a>
+    <a class="sb-link sb-link-sub" href="#wiz-currencies">↳ Currencies and pricing</a>
+    <a class="sb-link sb-link-sub" href="#wiz-validity">↳ Validity &amp; status</a>
+    <a class="sb-link sb-link-sub" href="#iban-assignment">↳ IBAN assignment</a>
+    <a class="sb-link sb-link-sub" href="#new-currency-income">↳ New currency income</a>
+    <a class="sb-link sb-link-sub" href="#product-validity">↳ Validity &amp; status</a>
+    <a class="sb-link sb-link-sub" href="#initial-account-state">↳ Initial account state</a>
+    </div><div class="sb-divider"></div>
     <div class="sb-group"><div class="sb-group-label">Product — Interest, accounting &amp; tax</div>
     <a class="sb-link sb-link-sub" href="#account-type">↳ Account type</a>
     <a class="sb-link sb-link-sub" href="#interest-bearing">↳ Interest bearing</a>
@@ -441,7 +452,7 @@ html.embed .main { padding-left:28px; padding-right:28px; }
     <div class="sb-group"><div class="sb-group-label">Product — Account behaviour</div>
     <a class="sb-link sb-link-sub" href="#balance-basis">↳ Balance used for interest</a>
     <a class="sb-link sb-link-sub" href="#overdraft-allowed">↳ Overdraft allowed</a>
-    <a class="sb-link sb-link-sub" href="#overdraft-ceiling">↳ Overdraft ceiling</a>
+    <a class="sb-link sb-link-sub" href="#overdraft-ceiling">↳ Overdraft limit</a>
     <a class="sb-link sb-link-sub" href="#debit-interest">↳ Debit interest</a>
     <a class="sb-link sb-link-sub" href="#overdraft-rates">↳ Overdraft and excess overdraft interest</a>
     <a class="sb-link sb-link-sub" href="#iban-required">↳ IBAN required</a>
@@ -461,10 +472,9 @@ html.embed .main { padding-left:28px; padding-right:28px; }
     <a class="sb-link sb-link-sub" href="#min-opening">↳ Minimum opening and minimum balance</a>
     <a class="sb-link sb-link-sub" href="#max-amount">↳ Maximum amount</a>
     <a class="sb-link sb-link-sub" href="#min-withdrawal">↳ Minimum withdrawal</a>
-    <a class="sb-link sb-link-sub" href="#max-deposit-period">↳ Maximum deposit per period</a>
     </div><div class="sb-divider"></div>
-    <div class="sb-group"><div class="sb-group-label">Introductory rates</div>
-    <a class="sb-link sb-link-sub" href="#intro-rates">↳ Introductory rates</a>
+    <div class="sb-group"><div class="sb-group-label">Special offer periods</div>
+    <a class="sb-link sb-link-sub" href="#intro-rates">↳ Special offer period</a>
     <a class="sb-link sb-link-sub" href="#offer-window">↳ Offer window — who qualifies</a>
     <a class="sb-link sb-link-sub" href="#entitlement">↳ Entitlement — how long each account keeps it</a>
     </div><div class="sb-divider"></div>
@@ -591,7 +601,7 @@ html.embed .main { padding-left:28px; padding-right:28px; }
 <section class="help-section" id="multiple-payin"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
   <div class="section-title">Multiple pay-in allowed</div>
   <p class="section-lead">Whether the account accepts pay-ins after the opening credit.</p>
-  <table class="def-table"><thead><tr><th>Setting</th><th>What it describes</th></tr></thead><tbody><tr><td>On</td><td>Funds may be added at any time. The ordinary current or savings account.</td></tr><tr><td>Off</td><td>A single funding event and nothing after it — a fixed placement that cannot be topped up, or a one-shot bonus saver where the contract is the opening amount.</td></tr></tbody></table><div class="note-box"><span class="box-label">On savings, the amount matters more than the flag</span> Almost every savings product allows repeated pay-ins. The interesting constraint is usually <em>how much</em>, which is <a href="#max-deposit-period">Maximum deposit per period</a> — that is what makes a regular-saver’s bonus rate affordable.</div>
+  <table class="def-table"><thead><tr><th>Setting</th><th>What it describes</th></tr></thead><tbody><tr><td>On</td><td>Funds may be added at any time. The ordinary current or savings account.</td></tr><tr><td>Off</td><td>A single funding event and nothing after it — a fixed placement that cannot be topped up, or a one-shot bonus saver where the contract is the opening amount.</td></tr></tbody></table><div class="note-box"><span class="box-label">On savings, the amount matters more than the flag</span> Almost every savings product allows repeated pay-ins. The interesting constraint is usually <em>how much</em>, which the product expresses through its notice terms and its free-withdrawal allowance.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="multiple-payout"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
   <div class="section-title">Multiple pay-out allowed</div>
@@ -615,7 +625,7 @@ html.embed .main { padding-left:28px; padding-right:28px; }
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="withdrawal-deposit-period"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
   <div class="section-title">Withdrawal / deposit period</div>
-  <p class="section-lead">One window, doing two jobs: it resets the free-withdrawal counter, and it is the window <a href="#max-deposit-period">Maximum deposit per period</a> is measured over.</p>
+  <p class="section-lead">The window the free-withdrawal counter is measured over, and reset at the end of.</p>
   <div class="note-box"><span class="box-label">Deliberately shared</span> "Three withdrawals" and "€500 paid in" both mean nothing without a window. The two windows are shared on purpose, which is what the name says. A product needing a monthly pay-in cap but a quarterly withdrawal allowance cannot be expressed — an accepted limitation, not an oversight.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="excess-withdrawal-fee"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
@@ -634,7 +644,7 @@ html.embed .main { padding-left:28px; padding-right:28px; }
   <div class="note-box"><span class="box-label">A balance can go negative without a facility</span> A fee posted after the balance reaches zero, an FX settlement difference, or a card authorisation settling higher than the hold will all take an account below zero on a product with no facility at all. Whether that is charged is <a href="#debit-interest">Debit interest</a>, which is a separate flag.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="overdraft-ceiling"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
-  <div class="section-title">Overdraft ceiling</div>
+  <div class="section-title">Overdraft limit</div>
   <p class="section-lead">The most that may be granted on any one account on this product. The limit actually granted to a customer is decided at opening against their exposure envelope and may be lower, never higher.</p>
   
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
@@ -713,22 +723,18 @@ html.embed .main { padding-left:28px; padding-right:28px; }
   <p class="section-lead">The smallest single withdrawal the product accepts. It keeps a notice account from being drained in small slices and keeps the free-withdrawal allowance meaningful — without it, three free withdrawals can be three cents.</p>
   
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
-<section class="help-section" id="max-deposit-period"> <span class="section-tag">Accounts &amp; Deposits › Currencies &amp; pricing</span>
-  <div class="section-title">Maximum deposit per period</div>
-  <p class="section-lead">The most that may be paid in within one <a href="#withdrawal-deposit-period">withdrawal / deposit period</a>. This is the regular-saver shape: the bonus rate is affordable precisely because the inflow is bounded.</p>
-  
-  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
-<section class="help-section" id="intro-rates"> <span class="section-tag">Accounts &amp; Deposits › Introductory rates</span>
-  <div class="section-title">Introductory rates</div>
+
+<section class="help-section" id="intro-rates"> <span class="section-tag">Accounts &amp; Deposits › Special offer periods</span>
+  <div class="section-title">Special offer period</div>
   <p class="section-lead">An explicit rate that replaces the board rate for a period. A product may run several in sequence; each is one row.</p>
   <div class="note-box"><span class="box-label">Explicit, not a margin</span> The rate is a figure, not a premium over the board. 4.00% is 4.00% whatever the board does, so a repricing during the promotion does not reach the customer. That also means the recompute job must <em>skip</em> accounts whose entitlement is still running, and pick them up on the day it ends.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
-<section class="help-section" id="offer-window"> <span class="section-tag">Accounts &amp; Deposits › Introductory rates</span>
+<section class="help-section" id="offer-window"> <span class="section-tag">Accounts &amp; Deposits › Special offer periods</span>
   <div class="section-title">Offer window — who qualifies</div>
   <p class="section-lead"><em>Offer from</em> and <em>offer to</em> decide which accounts get the promotion. The window is matched once, at opening: an account opened inside it is stamped with the promotion, and an account opened outside it never was on one.</p>
   <div class="note-box"><span class="box-label">These dates do not say how long it lasts</span> That is the <a href="#entitlement">entitlement</a>, and the two are genuinely different questions.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
-<section class="help-section" id="entitlement"> <span class="section-tag">Accounts &amp; Deposits › Introductory rates</span>
+<section class="help-section" id="entitlement"> <span class="section-tag">Accounts &amp; Deposits › Special offer periods</span>
   <div class="section-title">Entitlement — how long each account keeps it</div>
   <p class="section-lead">The reason an offer window alone is not enough.</p>
   <table class="def-table"><thead><tr><th>Entitlement</th><th>When the account returns to the board rate</th></tr></thead><tbody><tr><td>Until the offer window closes</td><td>On <em>offer to</em>, the same calendar day for every account. An account opened a week before the window shuts gets one week of it.</td></tr><tr><td>N months from account opening</td><td>Its own opening date plus N months. Every account has a different end date — the ordinary "4% for the first 12 months" promotion.</td></tr><tr><td>For the life of the account</td><td>Never. The board rate does not resume.</td></tr></tbody></table><div class="info-box"><span class="box-label">Why this field exists</span> "4% during March" and "4% for twelve months to anyone joining in March" have identical dates. Only the entitlement tells them apart.</div><div class="note-box"><span class="box-label">Watch the lifetime option</span> Accounts on <em>for the life of the account</em> are never picked up by a repricing. That is the intended behaviour, and it also leaves a book of accounts priced off an old board — worth being able to report on.</div>
@@ -758,8 +764,8 @@ html.embed .main { padding-left:28px; padding-right:28px; }
   <p class="section-lead">The rate the accrual engine will actually use, resolved once here and written onto the account.</p>
   <div class="formula">total interest = product rate + preferential rate
 
-<span class="comment">-- product rate is the introductory rate while the account's
--- entitlement runs, and the board rate once it ends</span></div><div class="info-box"><span class="box-label">Why it is stored rather than derived</span> Daily accrual then reads one column, with no join to the rate history, the introductory-rate table or the customer’s package. The cost of that is that the stored figure has to be rewritten when one of its inputs moves — see <a href="#rate-resolution">how a rate is resolved</a>.</div>
+<span class="comment">-- product rate is the special offer rate while the account's
+-- entitlement runs, and the board rate once it ends</span></div><div class="info-box"><span class="box-label">Why it is stored rather than derived</span> Daily accrual then reads one column, with no join to the rate history, the special offer-rate table or the customer’s package. The cost of that is that the stored figure has to be rewritten when one of its inputs moves — see <a href="#rate-resolution">how a rate is resolved</a>.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="term"> <span class="section-tag">Accounts &amp; Deposits › Account opening</span>
   <div class="section-title">Term and maturity date</div>
@@ -768,7 +774,7 @@ html.embed .main { padding-left:28px; padding-right:28px; }
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="overdraft-request"> <span class="section-tag">Accounts &amp; Deposits › Account opening</span>
   <div class="section-title">Overdraft limit requested</div>
-  <p class="section-lead">The limit asked for on this account. It is bounded by the product’s <a href="#overdraft-ceiling">overdraft ceiling</a>, and granting one consults the customer’s exposure envelope — the ceiling is the product’s maximum, not an entitlement.</p>
+  <p class="section-lead">The limit asked for on this account. It is bounded by the product’s <a href="#overdraft-ceiling">overdraft limit</a>, and granting one consults the customer’s exposure envelope — the ceiling is the product’s maximum, not an entitlement.</p>
   
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="rate-resolution"> <span class="section-tag">Accounts &amp; Deposits › Reference</span>
@@ -777,16 +783,17 @@ html.embed .main { padding-left:28px; padding-right:28px; }
   <div class="formula">total_interest = product_rate + preferential_rate
 
 <span class="comment">-- product_rate = intro rate while the entitlement runs,
---                   board rate otherwise</span></div><table class="def-table"><thead><tr><th>The stored figure is rewritten when…</th><th>Which accounts are affected</th></tr></thead><tbody><tr><td>A new board rate version takes effect</td><td>Every account not inside an introductory entitlement. Accounts inside one are skipped, because the explicit intro rate shields them.</td></tr><tr><td>An introductory entitlement ends</td><td>That account alone, on its own end date — which, for a months-from-opening promotion, is different for every account.</td></tr><tr><td>The customer’s package changes</td><td>Every account they hold. This is the case most often missed: an uplift withdrawn does not reach accounts already open unless something goes and rewrites them.</td></tr></tbody></table><div class="note-box"><span class="box-label">A term deposit is the exception</span> Its rate is fixed at placement by contract. It should be resolved once and never rewritten, and a second rate period on a term deposit is a defect rather than a repricing.</div>
+--                   board rate otherwise</span></div><table class="def-table"><thead><tr><th>The stored figure is rewritten when…</th><th>Which accounts are affected</th></tr></thead><tbody><tr><td>A new board rate version takes effect</td><td>Every account not inside an special offer entitlement. Accounts inside one are skipped, because the explicit intro rate shields them.</td></tr><tr><td>An special offer entitlement ends</td><td>That account alone, on its own end date — which, for a months-from-opening promotion, is different for every account.</td></tr><tr><td>The customer’s package changes</td><td>Every account they hold. This is the case most often missed: an uplift withdrawn does not reach accounts already open unless something goes and rewrites them.</td></tr></tbody></table><div class="note-box"><span class="box-label">A term deposit is the exception</span> Its rate is fixed at placement by contract. It should be resolved once and never rewritten, and a second rate period on a term deposit is a defect rather than a repricing.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="rate-history"> <span class="section-tag">Accounts &amp; Deposits › Reference</span>
   <div class="section-title">Rate history and the end-of-day snapshot</div>
   <p class="section-lead">Two records, answering two different questions. Keeping both is deliberate.</p>
-  <table class="def-table"><thead><tr><th>Record</th><th>Answers</th><th>Shape</th></tr></thead><tbody><tr><td>End-of-day snapshot</td><td><em>What rate applied on a given day?</em> It carries the product rate, the introductory rate where one was live, the preferential rate and the total actually used, so a day’s accrual can be reproduced from one row.</td><td>One row per account per day. Large, partitioned, archived.</td></tr><tr><td>Rate history</td><td><em>Why did the rate change, and when was that recorded?</em> It carries the reason, the source of the change, and the date the row was written as distinct from the date it took effect.</td><td>One row per actual change.</td></tr></tbody></table><div class="note-box"><span class="box-label">Why the second is not redundant</span> A snapshot has no reason and no recorded-at date, so a backdated correction is invisible in it — the rows simply change, with nothing to say when or on whose authority. And reconstructing a two-year history from daily snapshots is a scan rather than a lookup.</div>
+  <table class="def-table"><thead><tr><th>Record</th><th>Answers</th><th>Shape</th></tr></thead><tbody><tr><td>End-of-day snapshot</td><td><em>What rate applied on a given day?</em> It carries the product rate, the special offer rate where one was live, the preferential rate and the total actually used, so a day’s accrual can be reproduced from one row.</td><td>One row per account per day. Large, partitioned, archived.</td></tr><tr><td>Rate history</td><td><em>Why did the rate change, and when was that recorded?</em> It carries the reason, the source of the change, and the date the row was written as distinct from the date it took effect.</td><td>One row per actual change.</td></tr></tbody></table><div class="note-box"><span class="box-label">Why the second is not redundant</span> A snapshot has no reason and no recorded-at date, so a backdated correction is invisible in it — the rows simply change, with nothing to say when or on whose authority. And reconstructing a two-year history from daily snapshots is a scan rather than a lookup.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="multi-currency"> <span class="section-tag">Accounts &amp; Deposits › Reference</span>
   <div class="section-title">Multi-currency accounts</div>
-  <p class="section-lead">A flag on the product, because the same currency list means two different things depending on it.</p>
+  <p class="section-lead">A flag on the product, because the same currency list means two different things depending on it. Off means exactly one position, the primary.</p>
+  <p>On, the account gains a row per currency in <code>account_currencies</code>, each with its own balance, limits, accruals and statement. Only the primary currency is opened at account opening; the rest open on the customer&rsquo;s instruction. Closing order is per position, and the primary closes last. A balance shown across currencies is indicative only &mdash; authorisation always reads one position.</p>
   <table class="def-table"><thead><tr><th>Flag</th><th>What the product’s currency list means</th><th>What an account holds</th></tr></thead><tbody><tr><td>Off</td><td>"Pick one of these at opening."</td><td>One balance, in the currency chosen.</td></tr><tr><td>On</td><td>"You get all of these."</td><td>A balance in each currency, under one account number and one IBAN, with FX between them.</td></tr></tbody></table><div class="note-box"><span class="box-label">It changes four engines, not just the screen</span> <strong>Interest</strong> accrues per currency, each against its own board rate. <strong>Overdraft</strong> needs a denomination and a revaluation rule, or a limit in EUR against a balance in USD means nothing. <strong>Deposit guarantee</strong> cover is per depositor across all currencies, so balances must be converted and summed before the cap applies. <strong>Accounting</strong> gains an FX revaluation posting that single-currency accounts never raise.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="balance-segments"> <span class="section-tag">Accounts &amp; Deposits › Reference</span>
@@ -794,6 +801,56 @@ html.embed .main { padding-left:28px; padding-right:28px; }
   <p class="section-lead">Every balance is classified before it is priced, and the segment decides which rate applies.</p>
   <table class="def-table"><thead><tr><th>Segment</th><th>Meaning</th><th>Priced at</th></tr></thead><tbody><tr><td><code>credit</code></td><td>Positive balance.</td><td>The account’s total interest.</td></tr><tr><td><code>overdraft_within_limit</code></td><td>Negative, within the limit granted on the account.</td><td>Overdraft interest.</td></tr><tr><td><code>overdraft_excess</code></td><td>Negative, beyond the granted limit — or the whole negative balance where no limit was granted.</td><td>Excess overdraft interest.</td></tr></tbody></table>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="guided-setup"> <span class="section-tag">Accounts &amp; Deposits &rsaquo; Account product — guided setup</span>
+  <div class="section-title">Guided setup</div>
+  <p class="section-lead">The same account product as the full form, asked one step at a time. Seven steps, each writing to one table, each unlocking the next once it is answered. The badge on every step names the table it writes to, so the screen and the schema can be read side by side.</p>
+  <p>A step that cannot apply to the product in front of you is marked <b>Not applicable</b> and skipped rather than asked and refused — a safeguarded current account has no row in <code>product_overdraft_settings</code> at all. Continue refuses while an answer the model needs is missing, and the product cannot be saved until every step is answered.</p>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="wiz-identity"> <span class="section-tag">Accounts &amp; Deposits &rsaquo; Account product — guided setup</span>
+  <div class="section-title">Identity &amp; eligibility</div>
+  <p class="section-lead">What the product is called, who may hold it, and how it is identified. The product code and name are both needed before the step will close.</p>
+  <p>Customer type is one value, not several: a product for individuals is a different product from the SME version, with its own pricing and its own eligibility. Multi-currency sits beside IBAN required because together they decide how many IBANs and how many currency positions an account carries.</p>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="wiz-other"> <span class="section-tag">Accounts &amp; Deposits &rsaquo; Account product — guided setup</span>
+  <div class="section-title">Other parameters</div>
+  <p class="section-lead">How the account behaves once it is open: whether it can be paid into and out of more than once, and which protection scheme covers the balance.</p>
+  <p>Safeguarded and deposit-guarantee eligible are mutually exclusive. Safeguarded client money is protected by segregation at another institution rather than by the guarantee scheme, so ticking safeguarded forces the guarantee flag off and removes the overdraft table with it — no credit may be extended from client money.</p>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="wiz-currencies"> <span class="section-tag">Accounts &amp; Deposits &rsaquo; Account product — guided setup</span>
+  <div class="section-title">Currencies and pricing</div>
+  <p class="section-lead">Every amount and every rate the product carries, held once per currency. A product cannot be opened in a currency it is not priced in, so at least one currency is needed before the step will close.</p>
+  <p>Amounts live here rather than on the product because an amount without a currency means nothing — the overdraft limit and both of its rates included. A currency already priced on the product is not offered again: the pair of product and currency is unique.</p>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="wiz-validity"> <span class="section-tag">Accounts &amp; Deposits &rsaquo; Account product — guided setup</span>
+  <div class="section-title">Validity &amp; status</div>
+  <p class="section-lead">From when the product may be sold, and whether it is on sale now. A valid-from date is needed before the step will close.</p>
+  <p>Leaving valid-to empty means open-ended. Closing a product stops new accounts being opened on it and leaves the accounts already open alone — it is not a way to close those.</p>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="iban-assignment"> <span class="section-tag">Accounts &amp; Deposits &rsaquo; Account Product Definition</span>
+  <div class="section-title">IBAN assignment</div>
+  <p class="section-lead">Whether one IBAN serves every currency the account holds, or each currency position carries its own. Shown only when the product is multi-currency.</p>
+  <table class="def-table"><thead><tr><th>Value</th><th>Where the IBAN lives</th><th>How an inbound payment resolves</th></tr></thead><tbody><tr><td><code>account_level</code></td><td>On the account. Every position shares it.</td><td>On the IBAN plus the currency in the message. The retail and e-money model.</td></tr><tr><td><code>per_currency</code></td><td>On each position; the account itself has none.</td><td>On the IBAN alone. A currency mismatch is rejected. The corporate model.</td></tr></tbody></table><p>Both are valid because an IBAN identifies an account and carries no currency of its own (ISO&nbsp;13616). The MVP uses <code>account_level</code>.</p>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="new-currency-income"> <span class="section-tag">Accounts &amp; Deposits &rsaquo; Account Product Definition</span>
+  <div class="section-title">New currency income</div>
+  <p class="section-lead">What happens when money arrives in a currency the account holds no position in. Shown only when the product is multi-currency.</p>
+  <table class="def-table"><thead><tr><th>Value</th><th>Behaviour</th></tr></thead><tbody><tr><td><code>reject</code></td><td>The payment is returned unapplied.</td></tr><tr><td><code>auto_open</code></td><td>The position, its balance row and the credit are written in one transaction. Any check that fails rolls back the lot and the payment is returned — never open-then-credit, which would strand an empty position.</td></tr><tr><td><code>convert_to_primary</code></td><td>Accepted and converted into the primary position at the dealt rate.</td></tr></tbody></table><p>Bounded by the product’s currency list either way: a currency the product does not offer can never be opened, however the money arrives.</p>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="product-validity"> <span class="section-tag">Accounts &amp; Deposits &rsaquo; Account Product Definition</span>
+  <div class="section-title">Validity &amp; status</div>
+  <p class="section-lead">From when the product may be sold, and whether it is on sale now. Valid-from is required; leaving valid-to empty means open-ended.</p>
+  <p>Closing a product stops new accounts being opened on it and leaves the accounts already open alone &mdash; it is not a way to close those. Status is the separate question of whether the product is being offered at all right now, independently of the dates.</p>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="initial-account-state"> <span class="section-tag">Accounts &amp; Deposits &rsaquo; Account Product Definition</span>
+  <div class="section-title">Initial account state</div>
+  <p class="section-lead">The state an account is created in on this product, before anything else happens to it.</p>
+  <table class="def-table"><thead><tr><th>Value</th><th>What it means</th></tr></thead><tbody><tr><td><code>pending</code></td><td>Opened but not yet usable. Nothing may be posted until it is activated — the usual choice where funding, a signature or a final check is still outstanding.</td></tr><tr><td><code>active</code></td><td>Usable from the moment it is created.</td></tr></tbody></table>
+  <p>It sets the opening value of the account’s status, not a rule the account keeps obeying: every later change is a transition recorded in <code>account_status_history</code>.</p>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+
+
+
+
   </main>
 </div>
 <script>
