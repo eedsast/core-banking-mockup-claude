@@ -419,6 +419,7 @@ html.embed .main { padding-left:28px; padding-right:28px; }
     <a class="sb-link sb-link-sub" href="#new-currency-income">↳ New currency income</a>
     <a class="sb-link sb-link-sub" href="#product-validity">↳ Validity &amp; status</a>
     <a class="sb-link sb-link-sub" href="#initial-account-state">↳ Initial account state</a>
+    <a class="sb-link sb-link-sub" href="#max-renewals">↳ Maximum renewals</a>
     </div><div class="sb-divider"></div>
     <div class="sb-group"><div class="sb-group-label">Product — Interest, accounting &amp; tax</div>
     <a class="sb-link sb-link-sub" href="#account-type">↳ Account type</a>
@@ -611,7 +612,12 @@ html.embed .main { padding-left:28px; padding-right:28px; }
 <section class="help-section" id="holder-age"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
   <div class="section-title">Minimum and maximum holder age</div>
   <p class="section-lead">Age bounds, checked when the account is opened and by the age-out job thereafter. Either may be left empty for no bound.</p>
-  <div class="note-box"><span class="box-label">The maximum needs a destination</span> A youth product with a maximum age will age its holders out. Decide what the account becomes on that date — migrated to an adult product, or frozen pending contact — because a bound with no migration rule simply produces accounts that breach their own product.</div>
+  <div class="note-box"><span class="box-label">The maximum needs a destination</span> A youth product with a maximum age will age its holders out. Decide what the account becomes on that date — migrated to an adult product, or frozen pending contact — because a bound with no migration rule simply produces accounts that breach their own product.</p></div>
+  <p>At opening, the holder&rsquo;s age is <b>not keyed</b>. It is computed from the date of birth on
+  the customer record and shown read-only beside the customer&rsquo;s name, so the figure the bound is
+  checked against is the same one the bank already holds. A customer whose record carries no usable
+  date of birth cannot be given an age-restricted account: the record is corrected in Customer Data
+  first, not worked around at opening.</p>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="withdrawal-notice"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
   <div class="section-title">Withdrawal notice (days)</div>
@@ -686,7 +692,8 @@ html.embed .main { padding-left:28px; padding-right:28px; }
 <section class="help-section" id="renewal"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
   <div class="section-title">Renewal allowed and renewal type</div>
   <p class="section-lead">What happens at maturity if the customer gives no instruction.</p>
-  <table class="def-table"><thead><tr><th>Type</th><th>What rolls over</th><th>Effect</th></tr></thead><tbody><tr><td>None</td><td>Nothing. Principal and interest are paid out.</td><td>The placement ends.</td></tr><tr><td>Principal only</td><td>The principal is re-placed, interest is paid out.</td><td>The capital stays, the income is taken.</td></tr><tr><td>Principal and interest</td><td>Both are re-placed.</td><td>The placement compounds across terms.</td></tr></tbody></table><div class="note-box"><span class="box-label">A renewal re-prices</span> The new term takes the board rate in force on the renewal date, not the rate the original placement was made at. A placement opened on a promotion and rolled over will usually renew at a lower rate, which is a conversation worth having before maturity rather than after.</div>
+  <table class="def-table"><thead><tr><th>Type</th><th>What rolls over</th><th>Effect</th></tr></thead><tbody><tr><td>No</td><td>Nothing. Principal and interest are paid out.</td><td>The placement ends.</td></tr><tr><td>Principal</td><td>The principal is re-placed, interest is paid out.</td><td>The capital stays, the income is taken.</td></tr><tr><td>Principal + interest</td><td>Both are re-placed.</td><td>The placement compounds across terms.</td></tr></tbody></table>
+  <div class="note-box"><span class="box-label">Renewal decides where the interest goes</span> Renewing the interest and capitalising it are the same instruction, so a term deposit does not ask twice. <em>Payout to</em> is derived from this field and shown read-only: <em>Principal + interest</em> capitalises to the account, and <em>No</em> or <em>Principal</em> pays out to a nominated account. Asking separately is how a deposit ends up set to renew interest it has already paid away.</div><div class="note-box"><span class="box-label">A renewal re-prices</span> The new term takes the board rate in force on the renewal date, not the rate the original placement was made at. A placement opened on a promotion and rolled over will usually renew at a lower rate, which is a conversation worth having before maturity rather than after.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="early-withdrawal"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
   <div class="section-title">Early withdrawal</div>
@@ -726,7 +733,7 @@ html.embed .main { padding-left:28px; padding-right:28px; }
 
 <section class="help-section" id="intro-rates"> <span class="section-tag">Accounts &amp; Deposits › Special offer periods</span>
   <div class="section-title">Special offer period</div>
-  <p class="section-lead">An explicit rate that replaces the board rate for a period. A product may run several in sequence; each is one row.</p>
+  <p class="section-lead">An uplift added to the product rate for a period. The product rate still applies underneath and still moves when it is repriced, so an account inside an offer is not frozen — it is lifted. A product may run several in sequence; each is one row.</p>
   <div class="note-box"><span class="box-label">Explicit, not a margin</span> The rate is a figure, not a premium over the board. 4.00% is 4.00% whatever the board does, so a repricing during the promotion does not reach the customer. That also means the recompute job must <em>skip</em> accounts whose entitlement is still running, and pick them up on the day it ends.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="offer-window"> <span class="section-tag">Accounts &amp; Deposits › Special offer periods</span>
@@ -737,7 +744,7 @@ html.embed .main { padding-left:28px; padding-right:28px; }
 <section class="help-section" id="entitlement"> <span class="section-tag">Accounts &amp; Deposits › Special offer periods</span>
   <div class="section-title">Entitlement — how long each account keeps it</div>
   <p class="section-lead">The reason an offer window alone is not enough.</p>
-  <table class="def-table"><thead><tr><th>Entitlement</th><th>When the account returns to the board rate</th></tr></thead><tbody><tr><td>Until the offer window closes</td><td>On <em>offer to</em>, the same calendar day for every account. An account opened a week before the window shuts gets one week of it.</td></tr><tr><td>N months from account opening</td><td>Its own opening date plus N months. Every account has a different end date — the ordinary "4% for the first 12 months" promotion.</td></tr><tr><td>For the life of the account</td><td>Never. The board rate does not resume.</td></tr></tbody></table><div class="info-box"><span class="box-label">Why this field exists</span> "4% during March" and "4% for twelve months to anyone joining in March" have identical dates. Only the entitlement tells them apart.</div><div class="note-box"><span class="box-label">Watch the lifetime option</span> Accounts on <em>for the life of the account</em> are never picked up by a repricing. That is the intended behaviour, and it also leaves a book of accounts priced off an old board — worth being able to report on.</div>
+  <table class="def-table"><thead><tr><th>Entitlement</th><th>When the uplift falls away</th></tr></thead><tbody><tr><td>Until the offer window closes</td><td>On <em>offer to</em>, the same calendar day for every account. An account opened a week before the window shuts gets one week of it.</td></tr><tr><td>N months from account opening</td><td>Its own opening date plus N months. Every account has a different end date — the ordinary "4% for the first 12 months" promotion.</td></tr><tr><td>For the life of the account</td><td>Never. The uplift is permanent.</td></tr></tbody></table><div class="info-box"><span class="box-label">Why this field exists</span> "4% during March" and "4% for twelve months to anyone joining in March" have identical dates. Only the entitlement tells them apart.</div><div class="note-box"><span class="box-label">Watch the lifetime option</span> Accounts on <em>for the life of the account</em> are never picked up by a repricing. That is the intended behaviour, and it also leaves a book of accounts priced off an old board — worth being able to report on.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="opening-date"> <span class="section-tag">Accounts &amp; Deposits › Account opening</span>
   <div class="section-title">Opening date</div>
@@ -765,7 +772,7 @@ html.embed .main { padding-left:28px; padding-right:28px; }
   <div class="formula">total interest = product rate + preferential rate
 
 <span class="comment">-- product rate is the special offer rate while the account's
--- entitlement runs, and the board rate once it ends</span></div><div class="info-box"><span class="box-label">Why it is stored rather than derived</span> Daily accrual then reads one column, with no join to the rate history, the special offer-rate table or the customer’s package. The cost of that is that the stored figure has to be rewritten when one of its inputs moves — see <a href="#rate-resolution">how a rate is resolved</a>.</div>
+-- entitlement runs, and nothing once it ends</span></div><div class="info-box"><span class="box-label">Why it is stored rather than derived</span> Daily accrual then reads one column, with no join to the rate history, the special offer-rate table or the customer’s package. The cost of that is that the stored figure has to be rewritten when one of its inputs moves — see <a href="#rate-resolution">how a rate is resolved</a>.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="term"> <span class="section-tag">Accounts &amp; Deposits › Account opening</span>
   <div class="section-title">Term and maturity date</div>
@@ -783,7 +790,7 @@ html.embed .main { padding-left:28px; padding-right:28px; }
   <div class="formula">total_interest = product_rate + preferential_rate
 
 <span class="comment">-- product_rate = intro rate while the entitlement runs,
---                   board rate otherwise</span></div><table class="def-table"><thead><tr><th>The stored figure is rewritten when…</th><th>Which accounts are affected</th></tr></thead><tbody><tr><td>A new board rate version takes effect</td><td>Every account not inside an special offer entitlement. Accounts inside one are skipped, because the explicit intro rate shields them.</td></tr><tr><td>An special offer entitlement ends</td><td>That account alone, on its own end date — which, for a months-from-opening promotion, is different for every account.</td></tr><tr><td>The customer’s package changes</td><td>Every account they hold. This is the case most often missed: an uplift withdrawn does not reach accounts already open unless something goes and rewrites them.</td></tr></tbody></table><div class="note-box"><span class="box-label">A term deposit is the exception</span> Its rate is fixed at placement by contract. It should be resolved once and never rewritten, and a second rate period on a term deposit is a defect rather than a repricing.</div>
+--                   zero otherwise</span></div><table class="def-table"><thead><tr><th>The stored figure is rewritten when…</th><th>Which accounts are affected</th></tr></thead><tbody><tr><td>A new board rate version takes effect</td><td>Every account not inside an special offer entitlement. Accounts inside one are skipped, because the explicit intro rate shields them.</td></tr><tr><td>An special offer entitlement ends</td><td>That account alone, on its own end date — which, for a months-from-opening promotion, is different for every account.</td></tr><tr><td>The customer’s package changes</td><td>Every account they hold. This is the case most often missed: an uplift withdrawn does not reach accounts already open unless something goes and rewrites them.</td></tr></tbody></table><div class="note-box"><span class="box-label">A term deposit is the exception</span> Its rate is fixed at placement by contract. It should be resolved once and never rewritten, and a second rate period on a term deposit is a defect rather than a repricing.</div>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="rate-history"> <span class="section-tag">Accounts &amp; Deposits › Reference</span>
   <div class="section-title">Rate history and the end-of-day snapshot</div>
@@ -847,6 +854,13 @@ html.embed .main { padding-left:28px; padding-right:28px; }
   <table class="def-table"><thead><tr><th>Value</th><th>What it means</th></tr></thead><tbody><tr><td><code>pending</code></td><td>Opened but not yet usable. Nothing may be posted until it is activated — the usual choice where funding, a signature or a final check is still outstanding.</td></tr><tr><td><code>active</code></td><td>Usable from the moment it is created.</td></tr></tbody></table>
   <p>It sets the opening value of the account’s status, not a rule the account keeps obeying: every later change is a transition recorded in <code>account_status_history</code>.</p>
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="max-renewals"> <span class="section-tag">Accounts &amp; Deposits &rsaquo; Account Product Definition</span>
+  <div class="section-title">Maximum renewals</div>
+  <p class="section-lead">How many times a placement on this product may roll before it must be paid out or placed again by hand. Leave it empty for no limit. Shown only when renewal is allowed.</p>
+  <p>The cap lives on the product, in <code>product_deposit_term_settings.max_renewals</code>; the tally lives on the placement, in <code>deposit_contracts.renewal_count</code>. The maturity job compares the two before each roll, and at the cap it pays out instead of renewing, whatever the renewal type says. Repricing the cap therefore changes what happens to deposits already running, which is the point of holding it on the product rather than copying it onto the contract.</p>
+  <p>Zero is not a value: a product that permits renewal but caps it at zero is a product that does not renew, and the renewal flag already says that.</p>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+
 
 
 

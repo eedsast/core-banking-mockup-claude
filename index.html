@@ -4232,7 +4232,9 @@ document.addEventListener('click', function(e) {
     // Bancatola is its own app, not a module page: it takes over the viewport
     // with its own chrome rather than rendering inside the suite shell.
     case 'open-bancatola':
-      window.loadBancatolaModule()
+      // Bancatola reads the shared rate definitions (window.sdRates) for every
+      // rate it shows, so that module has to be in place before it opens.
+      Promise.all([window.loadSharedDefsModule(), window.loadBancatolaModule()])
         .then(function() { window.openBancatola(); })
         .catch(function(e) { console.error(e); alert('Could not load bancatola.js'); });
       break;

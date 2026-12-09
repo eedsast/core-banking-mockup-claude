@@ -102,45 +102,42 @@ function sdSeedFees() {
 function sdSeedRates() {
   const r = (id, code, name, ccy, category, values) =>
     ({ id, code, name, ccy, category, dayCount:'act_360', status:'active', values });
+  /* A mockup wants one of each kind, not a rate card. A market reference
+     that moves, a board rate for each side of the deposit book, the two
+     debit rates, and the two BNPL ones. Ids are the original ones: gaps are
+     cheaper than renumbering something a product already points at. */
   return [
     r(1,'EURIBOR-3M','EURIBOR 3M','EUR','reference',
-      [{validFrom:'2026-01-01',rate:'2.450'},{validFrom:'2026-07-01',rate:'2.310'},{validFrom:'2026-11-01',rate:'2.180'}]),
-    r(2,'EURIBOR-6M','EURIBOR 6M','EUR','reference',
-      [{validFrom:'2026-01-01',rate:'2.520'},{validFrom:'2026-07-01',rate:'2.400'}]),
-    r(3,'EURIBOR-12M','EURIBOR 12M','EUR','reference',
-      [{validFrom:'2026-01-01',rate:'2.640'},{validFrom:'2026-07-01',rate:'2.510'}]),
-    r(4,'ECB-DFR','ECB deposit facility rate','EUR','reference',
-      [{validFrom:'2026-01-01',rate:'2.000'},{validFrom:'2026-09-01',rate:'1.750'}]),
-    r(5,'SOFR','SOFR','USD','reference',[{validFrom:'2026-01-01',rate:'4.330'}]),
-    r(6,'SONIA','SONIA','GBP','reference',[{validFrom:'2026-01-01',rate:'4.700'}]),
-    r(7,'BOARD-SAV','Board rate — savings','EUR','board',
+      [{validFrom:'2026-01-01',rate:'2.450'},{validFrom:'2026-07-01',rate:'2.310'},
+       {validFrom:'2026-11-01',rate:'2.180'}]),
+    r(7,'BOARD-SAV','Board rate \u2014 savings','EUR','board',
       [{validFrom:'2026-01-01',rate:'0.500'},{validFrom:'2026-06-01',rate:'0.750'}]),
-
-    /* Deposit pricing. A board rate is the bank's own published rate, revised
-       by a rate committee, so each one carries its history. */
-    r(8, 'BOARD-SAV-PREM','Board rate — premium savings','EUR','board',
-      [{validFrom:'2026-01-01',rate:'0.900'},{validFrom:'2026-06-01',rate:'1.150'},
-       {validFrom:'2026-10-01',rate:'1.300'}]),
-    r(9, 'BOARD-SAV-YOUTH','Board rate — youth savings','EUR','board',
-      [{validFrom:'2026-01-01',rate:'2.000'},{validFrom:'2026-09-01',rate:'2.500'}]),
-    r(10,'BOARD-CALL','Board rate — call deposit','EUR','board',
-      [{validFrom:'2026-01-01',rate:'0.250'},{validFrom:'2026-07-01',rate:'0.350'}]),
-    r(11,'BOARD-TD-1M','Board rate — term deposit 1M','EUR','board',
-      [{validFrom:'2026-01-01',rate:'1.400'},{validFrom:'2026-07-01',rate:'1.550'}]),
-    r(12,'BOARD-TD-3M','Board rate — term deposit 3M','EUR','board',
-      [{validFrom:'2026-01-01',rate:'1.900'},{validFrom:'2026-07-01',rate:'2.050'},
-       {validFrom:'2026-11-01',rate:'1.980'}]),
-    r(13,'BOARD-TD-6M','Board rate — term deposit 6M','EUR','board',
-      [{validFrom:'2026-01-01',rate:'2.200'},{validFrom:'2026-07-01',rate:'2.350'}]),
-    r(14,'BOARD-TD-12M','Board rate — term deposit 12M','EUR','board',
+    r(14,'BOARD-TD-12M','Board rate \u2014 term deposit 12M','EUR','board',
       [{validFrom:'2026-01-01',rate:'2.550'},{validFrom:'2026-07-01',rate:'2.700'},
        {validFrom:'2026-11-01',rate:'2.640'}]),
-    r(15,'BOARD-TD-24M','Board rate — term deposit 24M','EUR','board',
-      [{validFrom:'2026-01-01',rate:'3.100'},{validFrom:'2026-07-01',rate:'3.050'}]),
-    r(16,'BOARD-TD-12M-USD','Board rate — term deposit 12M','USD','board',
-      [{validFrom:'2026-01-01',rate:'4.100'},{validFrom:'2026-08-01',rate:'3.900'}]),
-    r(17,'BOARD-TD-PROMO','Board rate — promotional 13M','EUR','board',
-      [{validFrom:'2026-09-01',rate:'3.400'}])
+
+    /* Debit pricing. An overdraft is quoted as a rate, not as a spread, so
+       both are definitions the product points at rather than numbers typed
+       onto a product. The penalty rate is set by statute, which is exactly
+       why it belongs here: one revision reaches everything that uses it. */
+    r(18,'BOARD-OD','Overdraft rate','EUR','board',
+      [{validFrom:'2026-01-01',rate:'9.500'},{validFrom:'2026-07-01',rate:'9.200'}]),
+    r(19,'LAW-PENALTY','Law defined penalty','EUR','board',
+      [{validFrom:'2026-01-01',rate:'14.000'},{validFrom:'2026-07-01',rate:'13.500'}]),
+
+    /* BNPL pricing. The interest-free one is a real rate of zero, not an
+       absent rate: the schedule still accrues against it, and a later
+       version can price it away from zero without touching a product. */
+    r(20,'BNPL-FIN-4-12','BNPL 4\u201312 month financing','EUR','board',
+      [{validFrom:'2026-01-01',rate:'17.000'}]),
+    r(21,'BNPL-0-3M','BNPL 3 month no interest','EUR','board',
+      [{validFrom:'2026-01-01',rate:'0.000'}]),
+
+    /* The credit side of a current account. Small, but a definition like any
+       other: it is what the accrual prices against, and revising it here
+       reaches every current-account product pointing at it. */
+    r(22,'BOARD-CA','Credit rate — current account','EUR','board',
+      [{validFrom:'2026-01-01',rate:'0.500'}])
   ];
 }
 
@@ -501,6 +498,7 @@ function sdRateEditor(containerId, mod, section) {
               ${SD_CCY.map(c => `<option value="${c}" ${R.ccy===c?'selected':''}>${c}</option>`).join('')}</select></div></div>
           <div class="fee-form-field"><label class="fee-form-label">Category</label>
             <div class="fee-select-wrap"><select class="fee-form-select" data-r="category">${sdOpts('rate_category', R.category)}</select></div>
+
             <div class="sd-muted" style="font-size:11px;margin-top:4px">A market reference moves on its own; a board rate moves when you say so.</div></div>
           <div class="fee-form-field"><label class="fee-form-label">Day count</label>
             <div class="fee-select-wrap"><select class="fee-form-select" data-r="dayCount">${sdOpts('day_count_convention', R.dayCount)}</select></div></div>
@@ -594,7 +592,8 @@ window.sdFeesForScope = function (scope, ccy) {
     && (!ccy || f.method === 'percentage' || f.ccy === ccy));
 };
 window.sdRateList = function () {
-  return sdRates().filter(r => r.status !== 'inactive').map(r => ({ id: r.id, name: r.name }));
+  return sdRates().filter(r => r.status !== 'inactive')
+    .map(r => ({ id: r.id, name: r.name, code: r.code, ccy: r.ccy }));
 };
 
 window.renderSharedDefsContent = renderSharedDefsContent;
