@@ -3996,6 +3996,10 @@ function btMaturityFor(start, months, days, opts) {
   return btAddTerm(btTermAnchor(start, opts || {}), months, days);
 }
 
+/* How many months a schedule period spans. Zero means the whole placement is
+   one period: interest settled only at maturity. Daily accrual is a different
+   thing entirely and does not belong here \u2014 a row in this table is a
+   settlement, not an accrual. */
 function btMonthsPerPeriod(freq) {
   return freq === 'monthly' ? 1 : freq === 'quarterly' ? 3
        : freq === 'semi_annually' ? 6 : freq === 'annually' ? 12 : 0;
@@ -4262,7 +4266,7 @@ function btScheduleModal() {
 function btMaturityOf(d, prod) {
   if (!prod || !d || !d.openingDate) return '';
   return btMaturityFor(d.openingDate, d.termMonths, d.termDays, {
-    freq: prod.acc && prod.acc.calcFreq ? prod.acc.calcFreq : 'monthly',
+    freq: d.payout || prod.capFreq || 'at_maturity',
     shortMonth: (prod.dep && prod.dep.shortMonth) || 'fixed_day_of_month',
     irregular: !!(prod.dep && prod.dep.irregularAllowed),
     adjust: (prod.dep && prod.dep.irregAdj) || 'initial_maturity_date',
@@ -4275,7 +4279,7 @@ function btScheduleCfg(d, prod, cur, rate) {
   if (!prod || prod.accountType !== 'term_deposit') return null;
   if (!d.openingDate) return null;
   const opts = {
-    freq: prod.acc && prod.acc.calcFreq ? prod.acc.calcFreq : 'monthly',
+    freq: d.payout || prod.capFreq || 'at_maturity',
     shortMonth: (prod.dep && prod.dep.shortMonth) || 'fixed_day_of_month',
     irregular: !!(prod.dep && prod.dep.irregularAllowed),
     adjust: (prod.dep && prod.dep.irregAdj) || 'initial_maturity_date',
@@ -4286,7 +4290,7 @@ function btScheduleCfg(d, prod, cur, rate) {
   if (!maturity) return null;
   return {
     start: d.openingDate, maturity: maturity,
-    freq: prod.acc && prod.acc.calcFreq ? prod.acc.calcFreq : 'monthly',
+    freq: d.payout || prod.capFreq || 'at_maturity',
     shortMonth: (prod.dep && prod.dep.shortMonth) || 'fixed_day_of_month',
     irregular: !!(prod.dep && prod.dep.irregularAllowed),
     adjust: (prod.dep && prod.dep.irregAdj) || 'initial_maturity_date',
@@ -4556,24 +4560,29 @@ function btViewOpening() {
                   : [['none','No']], '', !prod.dep.renewalAllowed),
                 prod.dep.renewalAllowed ? '' : 'This product does not allow renewal.',
                 'renewal') +
-            fld('Interest calculated on',
-                sel('calcMode', prod.dep.irregularAllowed
-                      ? AP_ENUM.calcDayMode
-                      : [['opening_day', 'Anniversary of the opening day']],
-                    '', !prod.dep.irregularAllowed),
-                prod.dep.irregularAllowed ? ''
-                  : 'This product does not allow irregular periods, so every period runs '
-                    + 'from anniversary to anniversary.',
-                'calc-day') +
-            (d.calcMode === 'exact_day'
-              ? fld('Day of the month', txt('calcDay', 'e.g. 15', 'number'), '', 'calc-day')
+            (btMonthsPerPeriod(d.payout || prod.capFreq || 'at_maturity')
+              ? fld('Interest calculated on',
+                  sel('calcMode', prod.dep.irregularAllowed
+                        ? AP_ENUM.calcDayMode
+                        : [['opening_day', 'Anniversary of the opening day']],
+                      '', !prod.dep.irregularAllowed),
+                  prod.dep.irregularAllowed ? ''
+                    : 'This product does not allow irregular periods, so every period runs '
+                      + 'from anniversary to anniversary.',
+                  'calc-day') +
+                (d.calcMode === 'exact_day'
+                  ? fld('Day of the month', txt('calcDay', 'e.g. 15', 'number'), '', 'calc-day')
+                  : '')
               : '') +
             ro('Periods', (function () {
                  const rows = btSchedulePreview(d, prod, cur, board);
                  if (!rows || !rows.length) return '';
                  const f = rows[0], l = rows[rows.length - 1];
-                 return rows.length + (rows.length === 1 ? ' period' : ' periods') +
-                   '  \u00b7  first ' + f.days + 'd  \u00b7  last ' + l.days + 'd';
+                 /* One period is the whole placement: saying "first 365d, last
+                    365d" of the same row reads as a bug. */
+                 return rows.length === 1
+                   ? '1 period  \u00b7  ' + f.days + 'd  \u00b7  settled at maturity'
+                   : rows.length + ' periods  \u00b7  first ' + f.days + 'd  \u00b7  last ' + l.days + 'd';
                })(), 'calc-day') +
             ro('Early withdrawal', prod.dep.earlyWithdrawal
                  ? 'Allowed' + (prod.dep.penaltyId ? ', break cost applies' : '') : 'Not allowed') +
