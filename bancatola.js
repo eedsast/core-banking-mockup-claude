@@ -68,7 +68,10 @@ const BT_MENU = [
   { group: 'Accounts & Deposits', items: [
     { id:'bt-accounts',     label:'Open accounts', built:true },
     { id:'bt-products',     label:'Accounts Product definition', built:true },
-    { id:'bt-products-g',   label:'Product definition - guided tour', built:true } ] },
+    { id:'bt-products-g',   label:'Product definition - guided tour', built:true },
+    { id:'bt-accdetail',    label:'Account / deposit details', built:true },
+    { id:'bt-accrate',      label:'Interest rate settings', built:true },
+    { id:'bt-accfee',       label:'Fee settings', built:true } ] },
   { group: 'Payments', items: [
     { id:'bt-pay-send',     label:'Send Money' },
     { id:'bt-pay-request',  label:'Request Money' },
@@ -195,6 +198,7 @@ const BT_ICON_BY_ID = {
   'bt-dashboard':'grid',
   'bt-cust-list':'users',    'bt-cust-exp':'gauge',
   'bt-accounts':'wallet',    'bt-products':'box',      'bt-products-g':'list',
+  'bt-accdetail':'file',     'bt-accrate':'percent',   'bt-accfee':'tag',
   'bt-pay-send':'send',      'bt-pay-request':'inbox',  'bt-pay-inst':'zap',
   'bt-pay-sct':'swap',       'bt-pay-standing':'repeat',
   'bt-cards':'card',         'bt-card-req':'file',
@@ -242,6 +246,7 @@ const BT_TITLES = {
   'bt-gs-ccy-form': ['Currency definition', 'Configure currency details'],
   'bt-ls-params':   ['Financial parameters', 'Held once for the instance; an organisation may override its own'],
   'bt-open2':       ['Account opening', 'Open an account against a product'],
+  'bt-acc-detail':  ['Account details', 'One account, its schedule, its movements and what a break would pay'],
   'bt-prod-form':   ['Product definition', 'Create or change an account product']
 };
 
@@ -253,6 +258,10 @@ const BT_LOAN_SECTIONS = {
   'bt-loan-sim':    ['loans', 'loansim',             'Loan Simulation',            'Model a repayment schedule before booking'],
   'bt-loanprod':    ['loans', 'loanprod',            'Loan Products',              'The loan product catalog'],
   'bt-loanrate':    ['loans', 'interestdef',         'Interest Rate Definitions',  'Reference rates and their validity periods'],
+  'bt-accrate':     ['accounts', 'accinterest',      'Interest rate settings',
+                     'Board and reference rates an account or deposit product can quote'],
+  'bt-accfee':      ['accounts', 'accfees',          'Fee settings',
+                     'The fee catalogue, filtered to accounts and deposits'],
   'bt-loancoll':    ['loans', 'collection',          'Collection Definitions',     'Collection and dunning rules'],
   'bt-loanpen':     ['loans', 'penalty',             'Penalty Definitions',        'Penalty charges on overdue amounts'],
   'bt-loanfee':     ['loans', 'feedef',              'Fee Definitions',            'Fee catalog across accounts, deposits and loans'],
@@ -842,6 +851,24 @@ td.bt-a{text-align:right;white-space:nowrap}
 .bt-soonpage b{display:block;font-size:17px;font-weight:600;margin-bottom:6px}
 .bt-soonpage p{margin:0 auto;max-width:48ch;font-size:13px;color:var(--bt-subtle);line-height:1.6}
 
+.bt-dtop{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.bt-summary{background:var(--bt-card);border:1px solid var(--bt-rule);border-radius:12px;
+  padding:14px 16px;margin-bottom:14px}
+.bt-summary-t{font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--bt-subtle);margin-bottom:12px}
+.bt-summary-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px 20px}
+.bt-sum-l{font-size:11px;color:var(--bt-subtle);margin-bottom:3px}
+.bt-sum-v{font-size:13.5px;font-weight:550;line-height:1.35}
+.bt-dtabs{display:flex;gap:4px;border-bottom:1px solid var(--bt-rule);margin-bottom:14px;
+  overflow-x:auto}
+.bt-dtab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;
+  padding:9px 14px;font:inherit;font-size:13px;color:var(--bt-subtle);cursor:pointer;
+  white-space:nowrap}
+.bt-dtab:hover{color:var(--bt-ink)}
+.bt-dtab.active{color:var(--bt-ink);font-weight:600;border-bottom-color:var(--bt-accent)}
+.bt-dbody{min-height:200px}
+.bt-txnf{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.bt-txnf .bt-f{min-width:150px;flex:0 1 auto}
 .bt-sched-ovl{position:fixed;inset:0;z-index:4200;background:rgba(15,15,20,.55);
   display:flex;align-items:center;justify-content:center;padding:24px}
 .bt-sched{background:var(--bt-card);border:1px solid var(--bt-rule);border-radius:14px;
@@ -1675,7 +1702,8 @@ function btViewAccounts() {
       '<td><span class="bt-seg ' + seg + '">' + btEsc(seg) + '</span></td>' +
       '<td class="bt-m" style="color:var(--bt-subtle)">' + btEsc(btDate(a.openedDate)) + '</td>' +
       '<td><span class="bt-tag ' + btEsc(a.status) + '">' + btEsc(btHuman(a.status)) + '</span></td>' +
-      '<td class="bt-a"><button class="bt-btn sm danger" data-bt-close-acc="' + a.id + '">Close</button></td>' +
+      '<td class="bt-a"><button class="bt-btn sm" data-bt-accrow="' + a.id + '">Open</button> ' +
+      '<button class="bt-btn sm danger" data-bt-close-acc="' + a.id + '">Close</button></td>' +
       '</tr>';
   });
   h += '</tbody></table></div>';
@@ -1693,7 +1721,7 @@ function btViewAccounts() {
 
 function btClick(e) {
   if (BT.palMenu && !e.target.closest('.bt-pal-wrap')) { BT.palMenu = false; btRender(); }
-  const el = e.target.closest('[data-bt-ptype],[data-bt-prodrow],[data-bt-prodedit],[data-bt-proddel],[data-bt-wizopen],[data-bt-wiznext],[data-bt-wizclose],[data-bt-pccyedit],[data-bt-pccydel],[data-bt-ptierdel],[data-bt-pintrodel],[data-bt-ohdel],[data-bt-help],[data-bt-helpclose],[data-bt-helpfull],[data-bt-pctype],[data-bt-pc],[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-refedit],[data-bt-refdel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-burger]');
+  const el = e.target.closest('[data-bt-ptype],[data-bt-prodrow],[data-bt-prodedit],[data-bt-proddel],[data-bt-wizopen],[data-bt-wiznext],[data-bt-wizclose],[data-bt-pccyedit],[data-bt-pccydel],[data-bt-ptierdel],[data-bt-pintrodel],[data-bt-ohdel],[data-bt-help],[data-bt-helpclose],[data-bt-helpfull],[data-bt-pctype],[data-bt-pc],[data-bt-of2joint],[data-bt-pal],[data-bt-palmenu],[data-bt-gacct],[data-bt-rail],[data-bt-orgedit],[data-bt-orgdel],[data-bt-brdel],[data-bt-uadel],[data-bt-ccyedit],[data-bt-ccydel],[data-bt-refedit],[data-bt-refdel],[data-bt-ccysel],[data-bt-ccybase],[data-bt-orgext],[data-bt-grp],[data-bt-cust],[data-bt-run],[data-bt-jobtoggle],[data-bt-mdel],[data-bt-go],[data-bt-close],[data-bt-theme-set],[data-bt-act],[data-bt-filter],[data-bt-close-acc],[data-bt-accrow],[data-bt-acctab],[data-bt-burger]');
   if (!el) return;
 
   if (el.hasAttribute('data-bt-orgext')) {
@@ -1979,6 +2007,17 @@ function btClick(e) {
   const f = el.getAttribute('data-bt-filter');
   if (f) { BT.filter = f; btRender(); return; }
 
+  const accRow = el.getAttribute('data-bt-accrow');
+  if (accRow) {
+    BT.accId = accRow; BT.accTab = 'details';
+    BT.accTxnFilter = {}; BT.accBreakDate = '';
+    BT.section = 'bt-acc-detail'; btRender();
+    const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0;
+    return;
+  }
+  const accTab = el.getAttribute('data-bt-acctab');
+  if (accTab) { BT.accTab = accTab; btRender(); return; }
+
   const closeAcc = el.getAttribute('data-bt-close-acc');
   if (closeAcc) {
     if (!el.classList.contains('arm')) { el.classList.add('arm'); el.textContent = 'Confirm'; return; }
@@ -2047,6 +2086,12 @@ function btClick(e) {
     }
     btOpenAccount(); return;
   }
+  if (act === 'acc-back') {
+    BT.section = 'bt-accounts'; btRender();
+    const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0; return;
+  }
+  if (act === 'txn-clear')   { BT.accTxnFilter = {}; btRender(); return; }
+  if (act === 'break-quote') { btRender(); return; }
   if (act === 'sched-cancel') { BT.schedOpen = false; btRender(); return; }
   if (act === 'sched-accept') { BT.schedOpen = false; btOpenAccount(); return; }
 
@@ -2196,6 +2241,10 @@ const BT_FILTERS = {
   'data-bt-lf': function (k, v) { BT.login = BT.login || { email:'', password:'', chooser:false, err:'' }; BT.login[k] = v; },
   'data-bt-pf': function (k, v) { BT.params[k] = v; },
   'data-bt-pf2':function (k, v, el) { btProdSet(k, el.getAttribute('data-k'), v); },
+  'data-bt-txnf':function (k, v) {
+    BT.accTxnFilter = BT.accTxnFilter || {}; BT.accTxnFilter[k] = v;
+  },
+  'data-bt-breakdate':function (k, v) { BT.accBreakDate = v; },
   'data-bt-of2':function (k, v) {
     const d = BT.opening2; d[k] = v; d.err = '';
     if (k === 'productId') { d.currency = ''; d.termMonths = ''; d.termDays = ''; d.overdraft = '';
@@ -4167,37 +4216,319 @@ function btSchedulePreview(d, prod, cur, rate) {
   try { return btDepositSchedule(cfg); } catch (e) { return null; }
 }
 
-/* The schedule modal: the table the customer is shown before the deposit
-   exists. Nothing is created until it is accepted, so what they agree to and
-   what is written are the same figures. */
-function btScheduleModal() {
-  const d = BT.opening2; if (!d) return '';
-  const prod = d.productId ? btProduct(d.productId) : null;
-  const cur  = prod ? (prod.currencies || []).find(c => c.currency === d.currency) : null;
-  const rate = btTotalInterest(
-    btBoardRate(cur, d.initial, d.termMonths, d.termDays, d.openingDate),
-    prod && prod.interestBearing ? btIntroFor(prod, d.currency, d.openingDate) : null,
-    d.preferential);
-  const rows = btSchedulePreview(d, prod, cur, rate) || [];
-  const sum = k => rows.reduce((t, r) => t + r[k], 0);
-  const ccy = d.currency;
+/* === Account / deposit details ============================================
+   The counterpart of the loan detail screen: one account, its summary band,
+   and tabs over the things that happen to it. The loan screen's shape is
+   followed deliberately, because a bank officer who has learned one should
+   not have to learn the other.
+   ========================================================================= */
 
-  /* No data-bt-act on the backdrop and no stopPropagation on the panel: every
-     click in here has to reach the delegated handler on #bt-app, and stopping
-     propagation to keep a backdrop click from closing the dialog killed the
-     buttons with it. A step that blocks the opening should not be dismissable
-     by a stray click outside it anyway. */
-  return '<div class="bt-sched-ovl">' +
-    '<div class="bt-sched">' +
-      '<div class="bt-sched-h">' +
-        '<div><div class="bt-sched-t">Deposit schedule</div>' +
-        '<div class="bt-sched-s">' + btEsc(btTermLabel(d.termMonths, d.termDays)) +
-          ' \u00b7 ' + btEsc(btAmt(d.initial, ccy)) + ' \u00b7 ' + btPct(rate) +
-          ' \u00b7 matures ' + btDate(btMaturityOf(d, prod)) +
-        '</div></div>' +
-        '<button class="bt-help-x" data-bt-act="sched-cancel" aria-label="Close">\u00d7</button>' +
+/* The account's movements. There is no transaction store in this mockup, so
+   they are DERIVED from what the account actually holds — its opening credit
+   and the interest events on its own accepted schedule — rather than invented.
+   A made-up ledger that does not add up to the booked balance teaches the
+   reader the wrong thing about the system. */
+function btAccTxns(a) {
+  const prod = btProduct(a.productId);
+  const out = [];
+  let n = 1;
+  const push = (date, type, desc, amount, status) => out.push({
+    id: 'T' + String(a.id).padStart(3, '0') + '-' + String(n++).padStart(3, '0'),
+    date: date, type: type, description: desc, amount: amount, status: status
+  });
+
+  const principal = (a.depositSchedule && a.depositSchedule.length)
+    ? Number(a.depositSchedule[0].openingBalance)
+    : Number(a.bookedBalance || 0);
+  if (principal)
+    push(a.openedDate, 'opening_deposit', 'Opening deposit', principal, 'posted');
+
+  (a.depositSchedule || []).forEach(r => {
+    const capitalised = Number(r.capitalised || 0) > 0;
+    push(r.due, capitalised ? 'interest_capitalised' : 'interest_paid',
+         'Interest ' + (capitalised ? 'capitalised' : 'paid out') +
+         '  ·  period ' + r.n + '  ·  ' + r.days + ' days',
+         Number(r.net || 0), r.due <= btToday() ? 'posted' : 'scheduled');
+    if (Number(r.tax || 0))
+      push(r.due, 'withholding_tax', 'Withholding tax on period ' + r.n,
+           -Number(r.tax), r.due <= btToday() ? 'posted' : 'scheduled');
+  });
+
+  return out.sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0);
+}
+
+/* What breaking the placement today would pay. The product's penalty rate is
+   applied to the interest already earned, which is the usual shape of a break
+   cost; where the product names no penalty the interest simply stops. */
+function btBreakQuote(a, onDate) {
+  const prod = btProduct(a.productId);
+  if (!prod || prod.accountType !== 'term_deposit') return null;
+  const start = a.openedDate, end = onDate || btToday();
+  if (end < start) return null;
+  const principal = (a.depositSchedule && a.depositSchedule.length)
+    ? Number(a.depositSchedule[0].openingBalance)
+    : Number(a.bookedBalance || 0);
+  const days  = btDaysBetween(start, end);
+  const full  = btDaysBetween(start, a.maturityDate || end);
+  const rate  = Number(a.totalInterest || 0);
+  const basis = 365;
+
+  /* A broken placement does not keep the rate it was sold: the product's
+     penalty definition prices the break, and without one the deposit simply
+     earns what it earned. */
+  const pen   = prod.dep && prod.dep.penaltyId
+    ? btRateValue(prod.dep.penaltyId, end) : null;
+  const gross = principal * (rate / 100) * days / basis;
+  const charge = pen == null ? 0 : gross * (Number(pen) / 100);
+  const taxable = Math.max(gross - charge, 0);
+  const tax = prod.whtApplicable ? taxable * (Number(prod.whtRate || 12) / 100) : 0;
+  const r2 = x => Math.round(x * 100) / 100;
+  return {
+    settlement: end, principal: principal, days: days, fullDays: full,
+    rate: rate, gross: r2(gross),
+    penaltyRate: pen, penalty: r2(charge),
+    tax: r2(tax), net: r2(taxable - tax),
+    payout: r2(principal + taxable - tax),
+    allowed: !!(prod.dep && prod.dep.earlyWithdrawal)
+  };
+}
+
+/* btHuman would render principal_interest as "Principal interest", which reads
+   as one thing rather than two. */
+function btRenewalLabel(v) {
+  return v === 'principal_interest' ? 'Principal + interest'
+       : v === 'principal_only' ? 'Principal'
+       : v === 'none' ? 'No' : (v ? btHuman(v) : '');
+}
+
+function btViewAccDetail() {
+  const a = btAccounts().find(x => String(x.id) === String(BT.accId));
+  if (!a) return '<div class="bt-card"><div class="bt-cb">That account is no longer in the register.' +
+    ' <button class="bt-btn" data-bt-act="acc-back">Back to accounts</button></div></div>';
+
+  const prod   = btProduct(a.productId);
+  const isTerm = prod && prod.accountType === 'term_deposit';
+  const isSav  = prod && prod.accountType === 'savings';
+  const tab    = BT.accTab || 'details';
+  const ccy    = a.currency;
+
+  const cell = (lbl, val) => '<div class="bt-sum-c"><div class="bt-sum-l">' + btEsc(lbl) +
+    '</div><div class="bt-sum-v">' + (val == null || val === '' ? '—' : val) + '</div></div>';
+
+  const summary =
+    '<div class="bt-summary"><div class="bt-summary-t">Account summary</div>' +
+    '<div class="bt-summary-g">' +
+      cell('Account number', '<span class="bt-m">' + btEsc(a.accountNumber) + '</span>') +
+      cell('IBAN', '<span class="bt-m">' + btEsc(a.iban) + '</span>') +
+      cell('Customer', btEsc(a.customerName)) +
+      cell('Product', btEsc(prod ? prod.name : '')) +
+      cell('Currency', btEsc(ccy)) +
+      cell('Booked balance', btAmt(a.bookedBalance, ccy)) +
+      cell('Available', btAmt(btAvailable(a), ccy)) +
+      cell('Opened', btDate(a.openedDate)) +
+      (isTerm ? cell('Maturity', btDate(a.maturityDate)) : '') +
+      (isTerm ? cell('Term', btTermLabel(a.termMonths, a.termDays) +
+                     (a.termLength ? '  ·  ' + a.termLength + 'd' : '')) : '') +
+      (prod && prod.interestBearing
+        ? cell('Total interest rate', a.totalInterest === '' || a.totalInterest == null
+                 ? '' : btPct(a.totalInterest)) : '') +
+      (isTerm ? cell('At maturity', btRenewalLabel(a.renewal)) : '') +
+      (isSav ? cell('Linked account', (function () {
+          const l = btAccounts().find(x => String(x.id) === String(a.linkedAccountId));
+          return l ? '<span class="bt-m">' + btEsc(l.accountNumber) + '</span>' : '';
+        })()) : '') +
+    '</div></div>';
+
+  const mkTab = (k, label) => '<button class="bt-dtab' + (tab === k ? ' active' : '') +
+    '" data-bt-acctab="' + k + '">' + btEsc(label) + '</button>';
+
+  const tabs = '<div class="bt-dtabs">' +
+    mkTab('details', 'Details') +
+    (isTerm && (a.depositSchedule || []).length ? mkTab('schedule', 'Deposit schedule') : '') +
+    mkTab('txns', 'Transactions') +
+    (isTerm ? mkTab('early', 'Early withdrawal') : '') +
+    '</div>';
+
+  return '<div class="bt-card" style="margin-bottom:14px"><div class="bt-cb bt-dtop">' +
+      '<div style="display:flex;align-items:center;gap:12px">' +
+        '<button class="bt-btn sm" data-bt-act="acc-back">← Accounts</button>' +
+        '<div><div style="font-size:15px;font-weight:650">Account details</div>' +
+        '<div class="bt-m" style="font-size:12px;color:var(--bt-subtle)">' +
+          btEsc(a.accountNumber) + '</div></div></div>' +
+      '<div style="display:flex;align-items:center;gap:10px">' +
+        '<span style="font-size:12px;color:var(--bt-subtle)">Status</span>' +
+        '<span class="bt-tag ' + btEsc(a.status) + '">' + btEsc(btHuman(a.status)) + '</span>' +
       '</div>' +
-      '<div class="bt-sched-b"><table class="bt-t"><thead><tr>' +
+    '</div></div>' +
+    summary + tabs +
+    '<div class="bt-dbody">' +
+      (tab === 'schedule' ? btAccTabSchedule(a)
+       : tab === 'txns'   ? btAccTabTxns(a)
+       : tab === 'early'  ? btAccTabEarly(a)
+       : btAccTabDetails(a, prod, isTerm, isSav)) +
+    '</div>';
+}
+
+function btAccTabDetails(a, prod, isTerm, isSav) {
+  const ro2 = (lbl, val, help) => '<div class="bt-f"><label>' + btEsc(lbl) + btHelpBtn(help) +
+    '</label><input type="text" readonly value="' + btEsc(val == null || val === '' ? '—' : val) +
+    '" style="background:var(--bt-chrome-2);color:var(--bt-subtle)"></div>';
+  const sect = (title, body) => '<section class="bt-sect"><h2>' + BT_ICON_FILE + btEsc(title) +
+    '</h2><div class="bt-open-grid2">' + body + '</div></section>';
+  const ccy = a.currency;
+
+  return '<div class="bt-open-grid"><div class="bt-open-form">' +
+    sect('Customer', 
+      ro2('Customer', a.customerName) +
+      ro2('Customer type', a.customerType) +
+      ro2('Holder age at opening', a.holderAge) +
+      ro2('Ownership', a.ownershipType ? btHuman(a.ownershipType) : '') +
+      ro2('Signing mandate', a.mandate ? btHuman(a.mandate) : '')) +
+    sect('Account',
+      ro2('Product', prod ? prod.code + ' — ' + prod.name : '') +
+      ro2('Currency', ccy) +
+      ro2('Opened', btDate(a.openedDate)) +
+      ro2('Booked balance', btAmt(a.bookedBalance, ccy)) +
+      ro2('Overdraft limit', Number(a.overdraftLimit) ? btAmt(a.overdraftLimit, ccy) : '') +
+      (isSav ? ro2('Linked current account', (function () {
+          const l = btAccounts().find(x => String(x.id) === String(a.linkedAccountId));
+          return l ? l.accountNumber + ' · ' + l.currency : '';
+        })(), 'linked-account') : '')) +
+    (prod && prod.interestBearing ? sect('Interest',
+      ro2('Product rate', a.productRate === '' || a.productRate == null ? '' : btPct(a.productRate),
+          'rate-resolution') +
+      ro2('Special offer rate', a.introRate === '' || a.introRate == null ? '' : btPct(a.introRate)) +
+      ro2('Offer ends', a.introEndsOn ? btDate(a.introEndsOn) : '') +
+      ro2('Preferential rate', a.preferentialRate ? btPct(a.preferentialRate) : btPct(0)) +
+      ro2('Total interest', a.totalInterest === '' || a.totalInterest == null ? '' : btPct(a.totalInterest),
+          'total-interest') +
+      ro2('Interest paid', a.payoutFreq ? btHuman(a.payoutFreq) : '') +
+      ro2('Payout to', a.payoutTarget ? btHuman(a.payoutTarget) : '')) : '') +
+    (isTerm ? sect('Term & maturity',
+      ro2('Term', btTermLabel(a.termMonths, a.termDays)) +
+      ro2('Term length', a.termLength ? a.termLength + ' days' : '') +
+      ro2('Maturity date', btDate(a.maturityDate)) +
+      ro2('Renewal', btRenewalLabel(a.renewal), 'renewal') +
+      ro2('Interest calculated on', a.calcDayMode ? btHuman(a.calcDayMode) : '', 'calc-day') +
+      ro2('Day of the month', a.calcDay || '') +
+      ro2('Short month handling', a.shortMonthHandling ? btHuman(a.shortMonthHandling) : '',
+          'short-month') +
+      ro2('Irregular adjustment', a.irregularAdjustment ? btHuman(a.irregularAdjustment) : '',
+          'irregular') +
+      ro2('Schedule accepted', a.scheduleAcceptedAt ? btDate(a.scheduleAcceptedAt) : '')) : '') +
+    '</div></div>';
+}
+
+function btAccTabSchedule(a) {
+  const rows = a.depositSchedule || [];
+  if (!rows.length) return '<div class="bt-card"><div class="bt-cb">' +
+    'This account carries no schedule.</div></div>';
+  return '<div class="bt-card"><div class="bt-cb">' +
+    '<div class="bt-sched-t">Deposit schedule</div>' +
+    '<div class="bt-sched-s">Accepted ' + btDate(a.scheduleAcceptedAt) +
+      ' · version 1 · ' + rows.length + (rows.length === 1 ? ' period' : ' periods') +
+      ' · matures ' + btDate(a.maturityDate) + '</div></div>' +
+    '<div class="bt-sched-b bt-sched" style="box-shadow:none;border:0;max-height:none">' +
+      btSchedTable(rows, a.currency) + '</div></div>';
+}
+
+function btAccTabTxns(a) {
+  const all = btAccTxns(a);
+  const f = BT.accTxnFilter || {};
+  const rows = all.filter(t =>
+    (!f.type   || t.type === f.type) &&
+    (!f.status || t.status === f.status) &&
+    (!f.from   || t.date >= f.from) &&
+    (!f.to     || t.date <= f.to));
+  const types = Array.from(new Set(all.map(t => t.type)));
+  const selOpt = (v, cursel) => '<option value="' + btEsc(v) + '"' +
+    (String(cursel) === String(v) ? ' selected' : '') + '>' + btEsc(btHuman(v)) + '</option>';
+
+  return '<div class="bt-card"><div class="bt-cb">' +
+    '<div class="bt-sched-t">Transactions</div>' +
+    '<div class="bt-sched-s">Movements on ' + btEsc(a.accountNumber) +
+      ' — derived from the opening credit and this account’s own schedule</div>' +
+    '<div class="bt-txnf">' +
+      '<div class="bt-f"><label>Type</label><select data-bt-txnf="type">' +
+        '<option value="">All</option>' + types.map(t => selOpt(t, f.type)).join('') +
+      '</select></div>' +
+      '<div class="bt-f"><label>Status</label><select data-bt-txnf="status">' +
+        '<option value="">All</option>' + ['posted','scheduled'].map(t => selOpt(t, f.status)).join('') +
+      '</select></div>' +
+      '<div class="bt-f"><label>Date from</label>' +
+        '<input type="date" data-bt-txnf="from" value="' + btEsc(f.from || '') + '"></div>' +
+      '<div class="bt-f"><label>Date to</label>' +
+        '<input type="date" data-bt-txnf="to" value="' + btEsc(f.to || '') + '"></div>' +
+      '<div class="bt-f"><label>&nbsp;</label>' +
+        '<button class="bt-btn sm" data-bt-act="txn-clear">Clear</button></div>' +
+    '</div></div>' +
+    '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+      '<th>Reference</th><th>Date</th><th>Type</th><th>Description</th>' +
+      '<th class="bt-a">Amount</th><th>Status</th>' +
+    '</tr></thead><tbody>' +
+    (rows.length ? rows.map(t =>
+      '<tr><td class="bt-m">' + btEsc(t.id) + '</td>' +
+      '<td>' + btDate(t.date) + '</td>' +
+      '<td>' + btEsc(btHuman(t.type)) + '</td>' +
+      '<td>' + btEsc(t.description) + '</td>' +
+      '<td class="bt-a' + (t.amount < 0 ? ' bt-neg' : '') + '">' + btAmt(t.amount.toFixed(2), a.currency) + '</td>' +
+      '<td><span class="bt-seg' + (t.status === 'posted' ? ' credit' : '') + '">' +
+        btEsc(btHuman(t.status)) + '</span></td></tr>').join('')
+      : '<tr><td colspan="6" style="color:var(--bt-subtle)">No movement matches that filter.</td></tr>') +
+    '</tbody></table></div></div>';
+}
+
+function btAccTabEarly(a) {
+  const prod = btProduct(a.productId);
+  const date = BT.accBreakDate || btToday();
+  const q = btBreakQuote(a, date);
+  const ccy = a.currency;
+
+  const head = '<div class="bt-cb" style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">' +
+    '<div><div class="bt-sched-t">Early withdrawal</div>' +
+    '<div class="bt-sched-s">Razročenje — what breaking this placement would pay, and what it costs</div></div>' +
+    '<button class="bt-btn pri" data-bt-act="break-quote">Get quote</button></div>';
+
+  if (!prod || !prod.dep || !prod.dep.earlyWithdrawal)
+    return '<div class="bt-card">' + head +
+      '<div class="bt-cb"><div class="bt-note-sg"><b>Not allowed on this product.</b> ' +
+      'The placement runs to maturity; there is nothing to quote.</div></div></div>';
+
+  if (!q) return '<div class="bt-card">' + head +
+    '<div class="bt-cb">Pick a settlement date after the opening date.</div></div>';
+
+  const line = (lbl, val, strong) => '<div class="bt-sum-c"><div class="bt-sum-l">' + btEsc(lbl) +
+    '</div><div class="bt-sum-v"' + (strong ? ' style="font-weight:700"' : '') + '>' + val + '</div></div>';
+
+  return '<div class="bt-card">' + head +
+    '<div class="bt-cb"><div class="bt-open-grid2" style="max-width:420px">' +
+      '<div class="bt-f"><label>Settlement date</label>' +
+      '<input type="date" data-bt-breakdate value="' + btEsc(date) + '"></div></div></div>' +
+    '<div class="bt-summary" style="margin:0 16px 16px"><div class="bt-summary-t">Break quote</div>' +
+    '<div class="bt-summary-g">' +
+      line('Principal', btAmt(q.principal, ccy)) +
+      line('Days held', q.days + ' of ' + q.fullDays) +
+      line('Contract rate', btPct(q.rate)) +
+      line('Interest earned', btAmt(q.gross.toFixed(2), ccy)) +
+      line('Break cost' + (q.penaltyRate == null ? '' : '  ·  ' + btPct(q.penaltyRate)),
+           q.penaltyRate == null ? '— no penalty on this product'
+                                 : '− ' + btAmt(q.penalty.toFixed(2), ccy)) +
+      line('Withholding tax', q.tax ? '− ' + btAmt(q.tax.toFixed(2), ccy) : btAmt(0, ccy)) +
+      line('Net interest', btAmt(q.net.toFixed(2), ccy)) +
+      line('Total payout', btAmt(q.payout.toFixed(2), ccy), true) +
+    '</div></div>' +
+    '<div class="bt-cb"><p style="margin:0;font-size:11.5px;color:var(--bt-subtle);line-height:1.6">' +
+      'A break ends the contract: the remaining schedule rows are cancelled and the placement closes ' +
+      'on the settlement date. Only a full withdrawal is possible on this product — a deposit is a ' +
+      'contract for a stated principal, and part of one is a different contract.</p></div></div>';
+}
+
+/* The schedule table. One renderer for the modal shown before the deposit
+   exists and the tab shown ever after, so the figures the customer accepted
+   and the figures they are later shown are laid out by the same code. */
+function btSchedTable(rows, ccy) {
+  const sum = k => rows.reduce((t, r) => t + r[k], 0);
+  return '<table class="bt-t"><thead><tr>' +
         '<th>#</th><th>Due date</th><th>Period start</th><th>Period end</th><th>Days</th>' +
         '<th class="bt-a">Opening balance</th><th class="bt-a">Rate</th>' +
         '<th class="bt-a">Interest raw</th><th class="bt-a">Interest</th>' +
@@ -4244,7 +4575,39 @@ function btScheduleModal() {
         '<td class="bt-a"><b>' + btAmt(
             (rows.length ? rows[rows.length - 1].closingBalance : 0).toFixed(2), ccy) + '</b></td>' +
         '<td></td>' +
-      '</tr></tfoot></table></div>' +
+      '</tr></tfoot></table>';
+}
+
+/* The schedule modal: the table the customer is shown before the deposit
+   exists. Nothing is created until it is accepted, so what they agree to and
+   what is written are the same figures. */
+function btScheduleModal() {
+  const d = BT.opening2; if (!d) return '';
+  const prod = d.productId ? btProduct(d.productId) : null;
+  const cur  = prod ? (prod.currencies || []).find(c => c.currency === d.currency) : null;
+  const rate = btTotalInterest(
+    btBoardRate(cur, d.initial, d.termMonths, d.termDays, d.openingDate),
+    prod && prod.interestBearing ? btIntroFor(prod, d.currency, d.openingDate) : null,
+    d.preferential);
+  const rows = btSchedulePreview(d, prod, cur, rate) || [];
+  const ccy = d.currency;
+
+  /* No data-bt-act on the backdrop and no stopPropagation on the panel: every
+     click in here has to reach the delegated handler on #bt-app, and stopping
+     propagation to keep a backdrop click from closing the dialog killed the
+     buttons with it. A step that blocks the opening should not be dismissable
+     by a stray click outside it anyway. */
+  return '<div class="bt-sched-ovl">' +
+    '<div class="bt-sched">' +
+      '<div class="bt-sched-h">' +
+        '<div><div class="bt-sched-t">Deposit schedule</div>' +
+        '<div class="bt-sched-s">' + btEsc(btTermLabel(d.termMonths, d.termDays)) +
+          ' \u00b7 ' + btEsc(btAmt(d.initial, ccy)) + ' \u00b7 ' + btPct(rate) +
+          ' \u00b7 matures ' + btDate(btMaturityOf(d, prod)) +
+        '</div></div>' +
+        '<button class="bt-help-x" data-bt-act="sched-cancel" aria-label="Close">\u00d7</button>' +
+      '</div>' +
+        '<div class="bt-sched-b">' + btSchedTable(rows, ccy) +
       '<div class="bt-sched-f">' +
         '<span class="bt-sched-n">Interest is worked out at full precision and quoted to the cent. ' +
           'The fraction left over is carried, and a whole cent is released into a period only once ' +
@@ -6071,6 +6434,7 @@ function btSaveProduct() {
 function btViewProductsGuided() { BT.prodMode = 'guided'; return btViewProducts(); }
 
 const BT_VIEWS = {
+  'bt-acc-detail': btViewAccDetail,
   'bt-products':     btViewProducts,
   'bt-products-g':   btViewProductsGuided,
   'bt-accounts':     btViewAccounts,
