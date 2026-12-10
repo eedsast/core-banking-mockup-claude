@@ -350,7 +350,9 @@ function btSeedProducts() {
     acc:{ interestBalanceBasis:'daily_closing_balance', overdraftAllowed:false, debitInterest:false,
           ibanRequired:true, statementFreq:'monthly', dormancyDays:'730', closureNoticeDays:'30' },
     sav:{ noticeDays:'', freeWithdrawals:'', wdPeriod:'month', excessFeeId:'' },
-    dep:{ minTermM:'', minTermD:'', maxTermM:'', maxTermD:'', defTermM:'', defTermD:'', renewalAllowed:false, renewalType:'none', maxRenewals:'',
+    dep:{ minTermM:'', minTermD:'', maxTermM:'', maxTermD:'', defTermM:'', defTermD:'',
+          shortMonth:'fixed_day_of_month', irregularAllowed:true, irregAdj:'initial_maturity_date',
+          renewalAllowed:false, renewalType:'none', maxRenewals:'',
           earlyWithdrawal:false, penaltyId:'' },
     introRates:[],
     audit:{ createdAt:'15.01.2026 09:12', createdBy:'m.horvat', updatedAt:'02.11.2026 14:40', updatedBy:'s.stanic' }
@@ -384,6 +386,7 @@ function btSeedProducts() {
             statementFreq:'none', dormancyDays:'', closureNoticeDays:'' },
       multiPayin:false, multiPayout:false,
       dep:{ minTermM:'3', minTermD:'0', maxTermM:'36', maxTermD:'0', defTermM:'12', defTermD:'0',
+            shortMonth:'end_of_month', irregularAllowed:true, irregAdj:'initial_maturity_date',
             renewalAllowed:true, renewalType:'principal_only',
             earlyWithdrawal:true, penaltyId:'1' },
       currencies:[ ccy({ currency:'EUR', hasChart:true, tierTreatment:'whole_balance',
@@ -839,6 +842,22 @@ td.bt-a{text-align:right;white-space:nowrap}
 .bt-soonpage b{display:block;font-size:17px;font-weight:600;margin-bottom:6px}
 .bt-soonpage p{margin:0 auto;max-width:48ch;font-size:13px;color:var(--bt-subtle);line-height:1.6}
 
+.bt-sched-ovl{position:fixed;inset:0;z-index:4200;background:rgba(15,15,20,.55);
+  display:flex;align-items:center;justify-content:center;padding:24px}
+.bt-sched{background:var(--bt-card);border:1px solid var(--bt-rule);border-radius:14px;
+  width:min(1180px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.bt-sched-h{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
+  padding:16px 20px;border-bottom:1px solid var(--bt-rule)}
+.bt-sched-t{font-size:15px;font-weight:650}
+.bt-sched-s{font-size:12px;color:var(--bt-subtle);margin-top:3px}
+.bt-sched-b{overflow:auto;padding:0 20px;background:var(--bt-card)}
+.bt-sched-f{display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:14px 20px;border-top:1px solid var(--bt-rule);background:var(--bt-chrome-2)}
+.bt-sched-n{font-size:11.5px;color:var(--bt-subtle);line-height:1.5;max-width:620px}
+.bt-sched .bt-raw{font-family:var(--bt-mono);font-size:11px;color:var(--bt-subtle)}
+.bt-adj{display:inline-block;margin-left:5px;padding:0 4px;border-radius:4px;font-size:10px;
+  font-weight:600;background:var(--bt-accent-soft);color:var(--bt-accent-ink)}
 .bt-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;z-index:4100;
   background:var(--bt-accent);color:var(--bt-on-accent);font-size:13px;font-weight:600;
   padding:10px 18px;border-radius:9px;box-shadow:0 8px 28px rgba(0,0,0,.3);max-width:calc(100vw - 40px)}
@@ -1486,6 +1505,8 @@ function btRender() {
     head.insertBefore(eb, head.firstChild);
   }
 
+  if (BT.schedOpen) view.insertAdjacentHTML('beforeend', btScheduleModal());
+
   if (BT.refocus) {
     const el = view.querySelector(BT.refocus.sel);
     if (el) { el.focus(); btPutCaret(el, BT.refocus.pos); }
@@ -2014,7 +2035,20 @@ function btClick(e) {
 
   if (act === 'open2-reset')  { BT.opening2 = btBlankOpening(); btRender();
                                 btToast('Draft cleared'); return; }
-  if (act === 'open2-open') { btOpenAccount(); return; }
+  if (act === 'open2-open') {
+    /* A term deposit is a contract for a stated return, so the schedule is
+       shown and accepted before anything is created. Every other account
+       type opens straight away. */
+    const d = BT.opening2, pr = d && d.productId ? btProduct(d.productId) : null;
+    if (pr && pr.accountType === 'term_deposit') {
+      const err = btValidateOpening(d);
+      if (err) { d.err = err; btRender(); return; }
+      BT.schedOpen = true; btRender(); return;
+    }
+    btOpenAccount(); return;
+  }
+  if (act === 'sched-cancel') { BT.schedOpen = false; btRender(); return; }
+  if (act === 'sched-accept') { BT.schedOpen = false; btOpenAccount(); return; }
 
   if (act === 'prod-add')    { BT.prodDraft = btBlankProduct(); BT.ccyIdx = null;
                                BT.section = 'bt-prod-form'; btRender(); return; }
@@ -2165,6 +2199,8 @@ const BT_FILTERS = {
   'data-bt-of2':function (k, v) {
     const d = BT.opening2; d[k] = v; d.err = '';
     if (k === 'productId') { d.currency = ''; d.termMonths = ''; d.termDays = ''; d.overdraft = '';
+                             d.linkedAccountId = '';
+                             d.calcMode = ''; d.calcDay = ''; d.schedule = null;
                              /* the amount is keyed on some types and not others, so it
                                 never carries across a change of product */
                              d.initial = ''; d.preferential = '';
@@ -2180,9 +2216,20 @@ const BT_FILTERS = {
     }
     /* a term deposit's interest destination is read off the renewal choice,
        here and at save, so the two can never be set against each other */
+    if (k === 'calcMode' && v !== 'exact_day') d.calcDay = '';
+    /* A product that allows no irregular period allows neither source of one:
+       the term is whole months and the calculation day is the opening day. */
+    if (k === 'productId') {
+      const pp = v ? btProduct(v) : null;
+      if (pp && pp.dep && !pp.dep.irregularAllowed) { d.termDays = '0'; d.calcMode = 'opening_day'; }
+    }
+    if (k === 'calcMode' && v === 'exact_day' && !d.calcDay)
+      d.calcDay = String(new Date((d.openingDate || btToday()) + 'T00:00:00Z').getUTCDate());
+
     if (k === 'renewal') d.payoutTarget =
       v === 'principal_interest' ? 'capitalise' : 'nominated_account';
 
+    if (k === 'customerId') d.linkedAccountId = '';
     if (k === 'customerId' && v) {
       d.custRef = ''; d.custName = '';
       d.payoutAccountId = '';          /* the nominated account must be this customer's */
@@ -3589,7 +3636,9 @@ function btBlankOpening() {
            overdraft:'', joint:false,
            holders:[], ownershipType:'sole', mandate:'any_one',
            holderAge:'', preferential:'',
-           termMonths:'', termDays:'', renewal:'none', payout:'',
+           termMonths:'', termDays:'', calcMode:'', calcDay:'', schedule:null,
+           linkedAccountId:'',
+           renewal:'none', payout:'',
            payoutTarget:'', payoutAccountId:'', payoutIban:'', err:'' };
 }
 
@@ -3870,6 +3919,212 @@ function btTermDays(openingDate, months, days) {
   return Math.round((new Date(end + 'T00:00:00Z') - new Date(from + 'T00:00:00Z')) / 86400000);
 }
 
+/* === Deposit schedule ======================================================
+   A placement earns from its start date to its maturity date, but it is
+   CALCULATED on dates in between, and the two come from different places: the
+   term from the contract, the calculation dates from the product's frequency
+   and the day the customer picks. Where that day is not the opening day the
+   schedule has a stub at each end, and irregular_period_adjustment says what
+   becomes of them. The maturity date never moves - the term is what was
+   agreed.
+   ========================================================================= */
+
+/* The calculation date in a given month, under the product's short-month
+   rule. A deposit calculated on the 31st has no 31st in February:
+   fixed_day_of_month takes the last day that month has, end_of_month always
+   takes the last day, and anniversary keeps the opening day, which makes it
+   behave as fixed_day_of_month does. */
+function btCalcDate(year, month, day, shortMonth) {
+  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const d = shortMonth === 'end_of_month' ? last : Math.min(Number(day), last);
+  return new Date(Date.UTC(year, month, d)).toISOString().slice(0, 10);
+}
+
+/* The day a calculation falls on, given the mode and the short-month rule.
+   Short-month handling answers only what to do in a month too short to hold
+   the chosen day: it never overrules a day the customer could have had. */
+function btCalcDayFor(start, opts) {
+  const open = new Date(start + 'T00:00:00Z');
+  const day  = opts.mode === 'exact_day' ? Number(opts.day || open.getUTCDate())
+                                         : open.getUTCDate();
+  const lastOfOpen = new Date(Date.UTC(open.getUTCFullYear(), open.getUTCMonth() + 1, 0)).getUTCDate();
+  const sm = opts.mode === 'end_of_month' ? 'end_of_month'
+           : (opts.shortMonth === 'end_of_month' && day >= lastOfOpen) ? 'end_of_month'
+           : 'fixed_day_of_month';
+  return { day: day, sm: sm };
+}
+
+/* The first calculation date after the placement opens. */
+function btFirstCalcDate(start, opts) {
+  const step = btMonthsPerPeriod(opts.freq);
+  if (!start || !step) return '';
+  if (!opts.irregular || opts.mode === 'opening_day' || !opts.mode)
+    return btAddTerm(start, step, 0);
+  const k = btCalcDayFor(start, opts);
+  const open = new Date(start + 'T00:00:00Z');
+  let y = open.getUTCFullYear(), m = open.getUTCMonth();
+  for (let guard = 0; guard < 24; guard++) {
+    const c = btCalcDate(y, m, k.day, k.sm);
+    if (c > start) return c;
+    m += 1; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+  }
+  return '';
+}
+
+/* The date the term is measured from. Two choices, and only two:
+
+     initial_maturity_date    maturity = opening date + term
+     adjusted_maturity_date   maturity = first calculation date + term
+
+   The second exists because a stub at the front otherwise eats into the term
+   the customer was sold: a twelve-month deposit opened on the 10th and
+   calculated on the 15th earns eleven months and three weeks of whole periods
+   plus two offcuts. Anchoring the term to the first calculation date gives
+   twelve whole periods and one stub, and the placement simply matures five
+   days later. Where there is no stub the two are the same date. */
+function btTermAnchor(start, opts) {
+  if ((opts.adjust || 'initial_maturity_date') !== 'adjusted_maturity_date') return start;
+  const step  = btMonthsPerPeriod(opts.freq);
+  const first = btFirstCalcDate(start, opts);
+  if (!first || !step) return start;
+  /* No stub, nothing to shift: the first calculation already sits a whole
+     period after the opening. */
+  return first === btAddTerm(start, step, 0) ? start : first;
+}
+
+function btMaturityFor(start, months, days, opts) {
+  return btAddTerm(btTermAnchor(start, opts || {}), months, days);
+}
+
+function btMonthsPerPeriod(freq) {
+  return freq === 'monthly' ? 1 : freq === 'quarterly' ? 3
+       : freq === 'semi_annually' ? 6 : freq === 'annually' ? 12 : 0;
+}
+
+function btDaysBetween(a, b) {
+  return Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 86400000);
+}
+
+/* The period boundaries, before any interest is worked out: a list of
+   {from, to} covering start to maturity with no gap and no overlap. That is
+   the property the whole table rests on, because a day inside two periods is
+   paid twice and a day inside none is not paid at all. */
+function btSchedulePeriods(start, maturity, opts) {
+  const step = btMonthsPerPeriod(opts.freq);
+  if (!start || !maturity || !step) return [{ from:start, to:maturity }];
+
+  const dates = [];
+  if (!opts.irregular) {
+    /* Irregular periods are not permitted, so every calculation date is a
+       whole period after the opening and the chosen day is not used. */
+    for (let i = 1; i < 600; i++) {
+      const c = btAddTerm(start, i * step, 0);
+      if (!c || c >= maturity) break;
+      dates.push(c);
+    }
+  } else {
+    const first = btFirstCalcDate(start, opts);
+    if (first) {
+      const fd = new Date(first + 'T00:00:00Z');
+      const k  = btCalcDayFor(start, opts);
+      let y = fd.getUTCFullYear(), m = fd.getUTCMonth();
+      for (let guard = 0; guard < 600; guard++) {
+        const c = btCalcDate(y, m, k.day, k.sm);
+        if (c >= maturity) break;
+        if (c > start) dates.push(c);
+        m += step; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+      }
+    }
+  }
+
+  const bounds = [start].concat(dates, [maturity]);
+  const out = [];
+  for (let i = 0; i < bounds.length - 1; i++)
+    if (bounds[i] < bounds[i + 1]) out.push({ from: bounds[i], to: bounds[i + 1] });
+  return out;
+}
+
+/* One row per calculation period, with the interest each one earns. Interest
+   settled into the deposit grows the base it is next worked out on; interest
+   paid away does not, which is the whole difference between the two. */
+function btDepositSchedule(cfg) {
+  const periods = btSchedulePeriods(cfg.start, cfg.maturity, cfg);
+  const basis   = (cfg.dayCount === 'act_360' || cfg.dayCount === 'thirty_360') ? 360 : 365;
+  const rate    = Number(cfg.rate || 0) / 100;
+  const whtPct  = cfg.wht ? Number(cfg.whtRate || 0) / 100 : 0;
+  const compound = cfg.payoutTarget === 'capitalise';
+
+  /* Raw, rounded, residual \u2014 the same three the rest of the model uses. A
+     period's interest is worked out at full precision, quoted to the
+     currency's minor unit, and the fraction of a cent left over is carried
+     into the next period rather than dropped. Thirteen roundings of a cent
+     each is a tenth of a euro the customer was promised and never gets, and
+     it is the sort of difference that shows up in a reconciliation months
+     later with nothing to explain it. */
+  const r2 = x => Math.round(x * 100) / 100;
+
+  /* The residual is carried at full precision and released only once it is
+     worth a whole minor unit. Folding a fraction of a cent into every period
+     would restate figures the customer was quoted for the sake of a rounding
+     that is not yet owed; holding it until it reaches 0.01 moves one cent,
+     once, in the period where it became real. */
+  const release = function (carry) {
+    if (carry >=  0.01) return  0.01;
+    if (carry <= -0.01) return -0.01;
+    return 0;
+  };
+
+  let balance = Number(cfg.principal || 0);
+  let grossCarry = 0, taxCarry = 0;
+  const lastIdx = periods.length - 1;
+
+  return periods.map(function (p, i) {
+    const days = btDaysBetween(p.from, p.to);
+    const last = i === lastIdx;
+
+    const grossRaw = balance * rate * days / basis;
+    let gross = r2(grossRaw);
+    grossCarry += grossRaw - gross;
+    /* The final period settles whatever is still outstanding, so the rows
+       sum to the interest actually earned rather than to the roundings. */
+    let grossAdj = last ? r2(grossCarry) : release(grossCarry);
+    if (grossAdj) { gross = r2(gross + grossAdj); grossCarry -= grossAdj; }
+
+    const taxRaw = gross * whtPct;
+    let tax = r2(taxRaw);
+    taxCarry += taxRaw - tax;
+    let taxAdj = last ? r2(taxCarry) : release(taxCarry);
+    if (taxAdj) { tax = r2(tax + taxAdj); taxCarry -= taxAdj; }
+
+    /* Net is the difference of two figures already rounded, so it is exact
+       and needs no residual of its own. */
+    const net = r2(gross - tax);
+
+    const row = {
+      n: i + 1,
+      /* The date the period's interest falls due \u2014 the same column the loan
+         repayment plan calls due_date. For an interest calculation it is the
+         close of the period; for the final row it is the maturity date. */
+      due: p.to,
+      from: p.from, to: p.to, days: days,
+      openingBalance: balance,
+      rate: Number(cfg.rate || 0),
+      grossRaw: grossRaw, gross: gross,
+      grossApplied: grossAdj, grossResidual: grossCarry,
+      taxRaw: taxRaw, tax: tax,
+      taxApplied: taxAdj, taxResidual: taxCarry,
+      net: net,
+      capitalised: compound ? net : 0,
+      paidOut: compound ? 0 : net,
+      closingBalance: compound ? r2(balance + net) : balance,
+      event: i === periods.length - 1 ? 'maturity' : 'interest_calculation',
+      status: 'scheduled'
+    };
+    if (compound) balance = row.closingBalance;
+    return row;
+  });
+}
+
 /* "12 months", "18 months 15 days", "45 days" */
 function btTermLabel(months, days) {
   const m = Number(months || 0), dd = Number(days || 0);
@@ -3900,6 +4155,152 @@ function btOpeningRate(prod, cur, amount, months, days, onDate) {
   return btPct(band.rate) + ' · band ' + band.order;
 }
 
+/* The schedule as the screen would show it right now, or null when too little
+   has been keyed to work one out. */
+function btSchedulePreview(d, prod, cur, rate) {
+  const cfg = btScheduleCfg(d, prod, cur, rate);
+  if (!cfg || !cfg.maturity) return null;
+  try { return btDepositSchedule(cfg); } catch (e) { return null; }
+}
+
+/* The schedule modal: the table the customer is shown before the deposit
+   exists. Nothing is created until it is accepted, so what they agree to and
+   what is written are the same figures. */
+function btScheduleModal() {
+  const d = BT.opening2; if (!d) return '';
+  const prod = d.productId ? btProduct(d.productId) : null;
+  const cur  = prod ? (prod.currencies || []).find(c => c.currency === d.currency) : null;
+  const rate = btTotalInterest(
+    btBoardRate(cur, d.initial, d.termMonths, d.termDays, d.openingDate),
+    prod && prod.interestBearing ? btIntroFor(prod, d.currency, d.openingDate) : null,
+    d.preferential);
+  const rows = btSchedulePreview(d, prod, cur, rate) || [];
+  const sum = k => rows.reduce((t, r) => t + r[k], 0);
+  const ccy = d.currency;
+
+  /* No data-bt-act on the backdrop and no stopPropagation on the panel: every
+     click in here has to reach the delegated handler on #bt-app, and stopping
+     propagation to keep a backdrop click from closing the dialog killed the
+     buttons with it. A step that blocks the opening should not be dismissable
+     by a stray click outside it anyway. */
+  return '<div class="bt-sched-ovl">' +
+    '<div class="bt-sched">' +
+      '<div class="bt-sched-h">' +
+        '<div><div class="bt-sched-t">Deposit schedule</div>' +
+        '<div class="bt-sched-s">' + btEsc(btTermLabel(d.termMonths, d.termDays)) +
+          ' \u00b7 ' + btEsc(btAmt(d.initial, ccy)) + ' \u00b7 ' + btPct(rate) +
+          ' \u00b7 matures ' + btDate(btMaturityOf(d, prod)) +
+        '</div></div>' +
+        '<button class="bt-help-x" data-bt-act="sched-cancel" aria-label="Close">\u00d7</button>' +
+      '</div>' +
+      '<div class="bt-sched-b"><table class="bt-t"><thead><tr>' +
+        '<th>#</th><th>Due date</th><th>Period start</th><th>Period end</th><th>Days</th>' +
+        '<th class="bt-a">Opening balance</th><th class="bt-a">Rate</th>' +
+        '<th class="bt-a">Interest raw</th><th class="bt-a">Interest</th>' +
+        '<th class="bt-a">Residual</th>' +
+        '<th class="bt-a">Tax raw</th><th class="bt-a">Tax</th>' +
+        '<th class="bt-a">Residual</th>' +
+        '<th class="bt-a">Net</th>' +
+        '<th class="bt-a">Closing balance</th><th>Event</th>' +
+      '</tr></thead><tbody>' +
+      rows.map(r =>
+        '<tr' + (r.event === 'maturity' ? ' style="font-weight:600"' : '') + '>' +
+        '<td class="bt-n">' + r.n + '</td>' +
+        '<td><b>' + btDate(r.due) + '</b></td>' +
+        '<td>' + btDate(r.from) + '</td><td>' + btDate(r.to) + '</td>' +
+        '<td class="bt-n">' + r.days + '</td>' +
+        '<td class="bt-a">' + btAmt(r.openingBalance.toFixed(2), ccy) + '</td>' +
+        '<td class="bt-a">' + btPct(r.rate) + '</td>' +
+        '<td class="bt-a bt-raw">' + r.grossRaw.toFixed(6) + '</td>' +
+        '<td class="bt-a">' + btAmt(r.gross.toFixed(2), ccy) +
+          (r.grossApplied ? '<span class="bt-adj">' +
+            (r.grossApplied > 0 ? '+' : '\u2212') + '0.01</span>' : '') + '</td>' +
+        '<td class="bt-a bt-raw">' + r.grossResidual.toFixed(6) + '</td>' +
+        '<td class="bt-a bt-raw">' + r.taxRaw.toFixed(6) + '</td>' +
+        '<td class="bt-a">' + btAmt(r.tax.toFixed(2), ccy) +
+          (r.taxApplied ? '<span class="bt-adj">' +
+            (r.taxApplied > 0 ? '+' : '\u2212') + '0.01</span>' : '') + '</td>' +
+        '<td class="bt-a bt-raw">' + r.taxResidual.toFixed(6) + '</td>' +
+        '<td class="bt-a">' + btAmt(r.net.toFixed(2), ccy) + '</td>' +
+        '<td class="bt-a">' + btAmt(r.closingBalance.toFixed(2), ccy) + '</td>' +
+        '<td><span class="bt-seg' + (r.event === 'maturity' ? ' credit' : '') + '">' +
+          btHuman(r.event) + '</span></td></tr>').join('') +
+      '</tbody><tfoot><tr>' +
+        '<td colspan="4"><b>Total</b></td><td class="bt-n"><b>' + sum('days') + '</b></td>' +
+        '<td></td><td></td>' +
+        '<td class="bt-a bt-raw"><b>' + sum('grossRaw').toFixed(6) + '</b></td>' +
+        '<td class="bt-a"><b>' + btAmt(sum('gross').toFixed(2), ccy) + '</b></td>' +
+        '<td class="bt-a bt-raw"><b>' +
+          (rows.length ? rows[rows.length - 1].grossResidual.toFixed(6) : '') + '</b></td>' +
+        '<td class="bt-a bt-raw"><b>' + sum('taxRaw').toFixed(6) + '</b></td>' +
+        '<td class="bt-a"><b>' + btAmt(sum('tax').toFixed(2), ccy) + '</b></td>' +
+        '<td class="bt-a bt-raw"><b>' +
+          (rows.length ? rows[rows.length - 1].taxResidual.toFixed(6) : '') + '</b></td>' +
+        '<td class="bt-a"><b>' + btAmt(sum('net').toFixed(2), ccy) + '</b></td>' +
+        '<td class="bt-a"><b>' + btAmt(
+            (rows.length ? rows[rows.length - 1].closingBalance : 0).toFixed(2), ccy) + '</b></td>' +
+        '<td></td>' +
+      '</tr></tfoot></table></div>' +
+      '<div class="bt-sched-f">' +
+        '<span class="bt-sched-n">Interest is worked out at full precision and quoted to the cent. ' +
+          'The fraction left over is carried, and a whole cent is released into a period only once ' +
+          'one is actually owed \u2014 shown as \u00b10.01 beside the figure. The deposit is created ' +
+          'only when this schedule is accepted, so the figures agreed and the figures written are ' +
+          'the same ones.</span>' +
+        '<span><button class="bt-btn" data-bt-act="sched-cancel">Back</button> ' +
+        '<button class="bt-btn pri" data-bt-act="sched-accept">Accept and open</button></span>' +
+      '</div>' +
+    '</div></div>';
+}
+
+/* Everything the schedule needs, gathered once. The screen, the modal and the
+   save all read this, so none of them can quietly disagree about what was
+   agreed. */
+/* The maturity date of the placement being keyed, anchored as the product
+   says. One helper, so the screen, the modal and the save cannot disagree
+   about when the deposit matures. */
+function btMaturityOf(d, prod) {
+  if (!prod || !d || !d.openingDate) return '';
+  return btMaturityFor(d.openingDate, d.termMonths, d.termDays, {
+    freq: prod.acc && prod.acc.calcFreq ? prod.acc.calcFreq : 'monthly',
+    shortMonth: (prod.dep && prod.dep.shortMonth) || 'fixed_day_of_month',
+    irregular: !!(prod.dep && prod.dep.irregularAllowed),
+    adjust: (prod.dep && prod.dep.irregAdj) || 'initial_maturity_date',
+    mode: d.calcMode || 'opening_day',
+    day: d.calcDay
+  });
+}
+
+function btScheduleCfg(d, prod, cur, rate) {
+  if (!prod || prod.accountType !== 'term_deposit') return null;
+  if (!d.openingDate) return null;
+  const opts = {
+    freq: prod.acc && prod.acc.calcFreq ? prod.acc.calcFreq : 'monthly',
+    shortMonth: (prod.dep && prod.dep.shortMonth) || 'fixed_day_of_month',
+    irregular: !!(prod.dep && prod.dep.irregularAllowed),
+    adjust: (prod.dep && prod.dep.irregAdj) || 'initial_maturity_date',
+    mode: d.calcMode || 'opening_day',
+    day: d.calcDay
+  };
+  const maturity = btMaturityFor(d.openingDate, d.termMonths, d.termDays, opts);
+  if (!maturity) return null;
+  return {
+    start: d.openingDate, maturity: maturity,
+    freq: prod.acc && prod.acc.calcFreq ? prod.acc.calcFreq : 'monthly',
+    shortMonth: (prod.dep && prod.dep.shortMonth) || 'fixed_day_of_month',
+    irregular: !!(prod.dep && prod.dep.irregularAllowed),
+    adjust: (prod.dep && prod.dep.irregAdj) || 'initial_maturity_date',
+    mode: d.calcMode || 'opening_day',
+    day: d.calcDay,
+    principal: d.initial,
+    rate: rate,
+    dayCount: prod.acc && prod.acc.dayCount,
+    wht: !!prod.whtApplicable,
+    whtRate: prod.whtRate || 12,
+    payoutTarget: d.payoutTarget
+  };
+}
+
 function btViewOpening() {
   const d = BT.opening2 || (BT.opening2 = btBlankOpening());
   const prods   = btProducts().filter(p => p.status === 'active');
@@ -3916,7 +4317,7 @@ function btViewOpening() {
      the way it does in a real core, so it cannot be keyed wrongly. */
   const branches = ((btOrgs()[0] || {}).branches || []).map(b => b.name);
   if (!d.branch && branches.length) d.branch = branches[0];
-  const maturity = isTerm ? btMaturity(d.openingDate, d.termMonths, d.termDays) : '';
+  const maturity = isTerm ? btMaturityOf(d, prod) : '';
   const board    = btBoardRate(cur, d.initial, d.termMonths, d.termDays, d.openingDate);
   const intro    = btIntroFor(prod, d.currency, d.openingDate);
   const introEnd = btIntroEnds(intro, d.openingDate);
@@ -3941,6 +4342,33 @@ function btViewOpening() {
       const ap = btProduct(a.productId);
       return !ap || ap.accountType !== 'term_deposit';
     });
+  })();
+
+  /* The account a savings balance is settled against: money in, money out,
+     and where the balance goes if the savings account is closed. The
+     customer's own current accounts come first because that is what one
+     almost always is; anything else they hold is offered below, since a
+     savings account linked to someone else's account is a different product
+     and a different conversation. */
+  const linkCands = (function () {
+    if (!picked) return [];
+    const full = picked.name + ' ' + picked.surname;
+    const mine = btAccounts().filter(a => {
+      const own = a.customerId
+        ? String(a.customerId) === String(picked.id)
+        : String(a.customerName || '').trim() === full;
+      return own && a.status !== 'closed';
+    });
+    const kind = a => {
+      const ap = btProduct(a.productId);
+      return ap ? ap.accountType : '';
+    };
+    const cur = mine.filter(a => kind(a) === 'current');
+    const rest = mine.filter(a => kind(a) !== 'current' && kind(a) !== 'term_deposit');
+    return cur.concat(rest).map(a => [a.id,
+      a.accountNumber + ' \u00b7 ' + a.currency + ' \u00b7 ' +
+      ((btProduct(a.productId) || {}).name || '') +
+      (kind(a) === 'current' ? '' : '  \u2014 not a current account')]);
   })();
 
   const fld = (label, inner, hint, help) =>
@@ -4042,7 +4470,18 @@ function btViewOpening() {
               txt('initial', '', 'number'),
               cur && Number(cur.minOpening)
                 ? 'Minimum ' + btAmt(cur.minOpening, d.currency) + ' on this product.'
-                : (prod ? 'No minimum on this product.' : ''), 'initial-deposit')
+                : (prod ? 'No minimum on this product.' : ''), 'initial-deposit') +
+            fld('Linked current account',
+                sel('linkedAccountId', linkCands,
+                    !picked ? 'Pick a customer first'
+                            : (linkCands.length ? 'Select an account\u2026'
+                                                : 'This customer holds no open account'),
+                    !picked || !linkCands.length),
+                linkCands.length
+                  ? 'Funds the opening deposit and receives the balance when the account closes.'
+                  : (picked ? 'A savings account settles against an account the customer already '
+                            + 'holds, so open a current account for them first.' : ''),
+                'linked-account')
           : '') +
       '</div></section>' +
 
@@ -4096,13 +4535,18 @@ function btViewOpening() {
                     txt('termMonths', '0', 'number') +
                     '<span style="font-size:11.5px;color:var(--bt-subtle)">months</span></div>' +
                   '<div style="flex:1;min-width:0;display:flex;align-items:center;gap:6px">' +
-                    txt('termDays', '0', 'number') +
+                    (prod.dep.irregularAllowed
+                      ? txt('termDays', '0', 'number')
+                      : '<input type="text" value="0" disabled ' +
+                        'style="background:var(--bt-chrome-2);color:var(--bt-subtle)">') +
                     '<span style="font-size:11.5px;color:var(--bt-subtle)">days</span></div>' +
                 '</div>',
-                btTermLabel(prod.dep.minTermM, prod.dep.minTermD)
+                (btTermLabel(prod.dep.minTermM, prod.dep.minTermD)
                   ? 'Between ' + btTermLabel(prod.dep.minTermM, prod.dep.minTermD) +
-                    ' and ' + btTermLabel(prod.dep.maxTermM, prod.dep.maxTermD) + '.'
-                  : '',
+                    ' and ' + btTermLabel(prod.dep.maxTermM, prod.dep.maxTermD) + '. '
+                  : '') +
+                (prod.dep.irregularAllowed ? ''
+                  : 'This product allows no irregular period, so the term is whole months.'),
                 'term') +
             ro('Maturity date', maturity ? btDate(maturity) : '', 'term') +
             fld('Renewal', sel('renewal', prod.dep.renewalAllowed
@@ -4112,6 +4556,25 @@ function btViewOpening() {
                   : [['none','No']], '', !prod.dep.renewalAllowed),
                 prod.dep.renewalAllowed ? '' : 'This product does not allow renewal.',
                 'renewal') +
+            fld('Interest calculated on',
+                sel('calcMode', prod.dep.irregularAllowed
+                      ? AP_ENUM.calcDayMode
+                      : [['opening_day', 'Anniversary of the opening day']],
+                    '', !prod.dep.irregularAllowed),
+                prod.dep.irregularAllowed ? ''
+                  : 'This product does not allow irregular periods, so every period runs '
+                    + 'from anniversary to anniversary.',
+                'calc-day') +
+            (d.calcMode === 'exact_day'
+              ? fld('Day of the month', txt('calcDay', 'e.g. 15', 'number'), '', 'calc-day')
+              : '') +
+            ro('Periods', (function () {
+                 const rows = btSchedulePreview(d, prod, cur, board);
+                 if (!rows || !rows.length) return '';
+                 const f = rows[0], l = rows[rows.length - 1];
+                 return rows.length + (rows.length === 1 ? ' period' : ' periods') +
+                   '  \u00b7  first ' + f.days + 'd  \u00b7  last ' + l.days + 'd';
+               })(), 'calc-day') +
             ro('Early withdrawal', prod.dep.earlyWithdrawal
                  ? 'Allowed' + (prod.dep.penaltyId ? ', break cost applies' : '') : 'Not allowed') +
           '</div></section>'
@@ -4282,9 +4745,14 @@ function btValidateOpening(d) {
       && !d.payoutAccountId && !String(d.payoutIban || '').trim())
     return 'Interest is set to be paid to a nominated account, so name the account it goes to.';
 
+  if (prod.accountType === 'savings' && !d.linkedAccountId)
+    return 'Name the current account this savings account settles against.';
+
   if (prod.accountType === 'term_deposit') {
     const t = btTermDays(d.openingDate, d.termMonths, d.termDays);
     if (!t) return 'Enter the term, in months and days.';
+    if (!prod.dep.irregularAllowed && Number(d.termDays || 0))
+      return 'This product allows no irregular period, so the term must be whole months.';
     const lo = btTermDays(d.openingDate, prod.dep.minTermM, prod.dep.minTermD);
     const hi = btTermDays(d.openingDate, prod.dep.maxTermM, prod.dep.maxTermD);
     if (lo && (t < lo || t > hi))
@@ -4366,7 +4834,18 @@ function btOpenAccount() {
     termMonths: isTerm ? Number(d.termMonths || 0) : '',
     termDays:   isTerm ? Number(d.termDays   || 0) : '',
     termLength: isTerm ? btTermDays(d.openingDate, d.termMonths, d.termDays) : '',
-    maturityDate: isTerm ? btMaturity(d.openingDate, d.termMonths, d.termDays) : '',
+    /* The calculation calendar, as agreed, and the rows it produced. The
+       schedule is stored rather than re-derived so that what the customer
+       accepted survives a later change to the product. */
+    /* the account this savings balance settles against */
+    linkedAccountId: prod.accountType === 'savings' ? (d.linkedAccountId || '') : '',
+    calcDayMode: isTerm ? (d.calcMode || 'opening_day') : '',
+    calcDay: isTerm && d.calcMode === 'exact_day' ? Number(d.calcDay || 0) : '',
+    shortMonthHandling: isTerm ? ((prod.dep && prod.dep.shortMonth) || '') : '',
+    irregularAdjustment: isTerm ? ((prod.dep && prod.dep.irregAdj) || '') : '',
+    depositSchedule: isTerm ? (btSchedulePreview(d, prod, curR, total) || []) : [],
+    scheduleAcceptedAt: isTerm ? btToday() : '',
+    maturityDate: isTerm ? btMaturityOf(d, prod) : '',
     renewal: isTerm ? (d.renewal || 'none') : '',
     /* How often, where to, and which account. On a term deposit the
        destination is the renewal choice restated, so it is derived here too
@@ -4443,6 +4922,21 @@ const AP_ENUM = {
   renewalType:  [['principal_only','Principal only'],
                  ['principal_interest','Principal and interest']],
   tierTreat:    [['whole_balance','Whole balance'],['banded','Banded']],
+  /* What a calculation date does when the month is too short to hold it: a
+     deposit opened on the 31st has no 31st in February. */
+  shortMonth:   [['fixed_day_of_month','Fixed day of month'],
+                 ['end_of_month','End of month'],
+                 ['anniversary','Anniversary']],
+  /* A calculation day that is not the opening day leaves a stub at each end of
+     the schedule. This says what becomes of those stubs; the maturity date
+     never moves, because the term is the contract. */
+  irregAdj:     [['initial_maturity_date',
+                  'Initial \u2014 maturity is the opening date plus the term'],
+                 ['adjusted_maturity_date',
+                  'Adjusted \u2014 maturity is the first calculation date plus the term']],
+  calcDayMode:  [['opening_day','Anniversary of the opening day'],
+                 ['end_of_month','End of month'],
+                 ['exact_day','A fixed day of the month']],
   /* Not where the rate comes from — both point at a definition — but
      whether the account locks the value at opening or follows it. */
   rateType:     [['fixed','Fixed — locked at opening'],
@@ -4515,7 +5009,9 @@ function btBlankProduct() {
           maxOverdraft:'', debitRate:'', excessRate:'',
           ibanRequired:true, statementFreq:'monthly', dormancyDays:'730', closureNoticeDays:'' },
     sav:{ noticeDays:'', freeWithdrawals:'', wdPeriod:'month', excessFeeId:'' },
-    dep:{ minTermM:'', minTermD:'', maxTermM:'', maxTermD:'', defTermM:'', defTermD:'', renewalAllowed:false, renewalType:'none', maxRenewals:'',
+    dep:{ minTermM:'', minTermD:'', maxTermM:'', maxTermD:'', defTermM:'', defTermD:'',
+          shortMonth:'fixed_day_of_month', irregularAllowed:true, irregAdj:'initial_maturity_date',
+          renewalAllowed:false, renewalType:'none', maxRenewals:'',
           earlyWithdrawal:false, penaltyId:'' },
     currencies:[], introRates:[],
     audit:{ createdAt:'—', createdBy:'—', updatedAt:'—', updatedBy:'—' } };
@@ -4844,6 +5340,13 @@ function apbTerm(d, isTD, isSav, isCur) {
         { help:'term-rules', label:'Minimum term' }) +
       apTerm('dep', 'maxTermM', 'maxTermD', d.dep.maxTermM, d.dep.maxTermD,
         { help:'term-rules', label:'Maximum term' }) +
+      apSel('dep', 'shortMonth', d.dep.shortMonth, AP_ENUM.shortMonth,
+        { help:'short-month', label:'Short month handling' }) +
+      apChk('dep', 'irregularAllowed', d.dep.irregularAllowed, 'Irregular periods allowed', '', 'irregular') +
+      (d.dep.irregularAllowed
+        ? apSel('dep', 'irregAdj', d.dep.irregAdj, AP_ENUM.irregAdj,
+            { help:'irregular', label:'Irregular period adjustment' })
+        : '') +
       apChk('dep', 'renewalAllowed', d.dep.renewalAllowed, 'Renewal allowed', '', 'renewal') +
       (d.dep.renewalAllowed
         ? apSel('dep', 'renewalType', d.dep.renewalType, AP_ENUM.renewalType,

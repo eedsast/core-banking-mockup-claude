@@ -689,6 +689,33 @@ html.embed .main { padding-left:28px; padding-right:28px; }
   <p class="section-lead">The tenor band a placement may be made for, in days, and the term offered if the customer expresses no preference. The band also bounds the rate chart: a chart banded by tenor must cover the whole band or placements inside the gap will not price.</p>
   
   <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="short-month"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Short month handling</div>
+  <p class="section-lead">What an interest calculation date does in a month that is too short to hold it. A placement calculated on the 31st has no 31st in February.</p>
+  <table class="def-table"><thead><tr><th>Value</th><th>What happens in a short month</th></tr></thead><tbody>
+    <tr><td>Fixed day of month</td><td>The last day that month has — 28 February for a 31st placement — and back to the 31st in March.</td></tr>
+    <tr><td>End of month</td><td>The last day of every month, for a placement whose own opening day is already the month end.</td></tr>
+    <tr><td>Anniversary</td><td>Keeps the opening day, which makes it behave as fixed day of month does.</td></tr>
+  </tbody></table>
+  <div class="note-box"><span class="box-label">It answers one question only</span> Short month handling says what to do when the chosen day does not exist. It does not get to choose the day: a customer who asked for the 15th is never given the 31st, because the product overruling the customer is not a rounding rule, it is a different contract.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="irregular"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
+  <div class="section-title">Irregular periods and where the term is measured from</div>
+  <p class="section-lead">A stub is a period shorter than a whole calculation step. It can arise two ways: a term that is not whole months, or a calculation day that is not the opening day. <b>Irregular periods allowed</b> governs both — with it off, the term must be whole months and the calculation day is the opening day, so no stub can exist.</p>
+  <p>Where a stub does arise, one question follows: does the term start on the opening date, or on the first calculation date? That is the whole of <b>Irregular period adjustment</b>, and it has two answers.</p>
+  <table class="def-table"><thead><tr><th>Adjustment</th><th>Maturity date</th><th>What the customer gets</th></tr></thead><tbody>
+    <tr><td>Initial maturity date</td><td>opening date + term<br><span class="mono">10.12.2026 + 12m = 10.12.2027</span></td><td>The date they were quoted. The term is spent partly on two offcuts — a 5-day stub at the front and a 25-day stub at the end, with eleven whole months between.</td></tr>
+    <tr><td>Adjusted maturity date</td><td>first calculation date + term<br><span class="mono">15.12.2026 + 12m = 15.12.2027</span></td><td>Twelve whole periods, which is what twelve months was sold as, plus one stub at the front. The placement matures five days later than quoted.</td></tr>
+  </tbody></table>
+  <div class="note-box"><span class="box-label">They differ only when there is a stub</span> With the calculation day on the opening day, the first calculation already falls a whole period in, so both anchors are the opening date and both options give the same maturity. The choice only bites on a placement that has an offcut to account for.</div>
+  <div class="info-box"><span class="box-label">It is frozen at activation</span> The adjustment decides the maturity date, so it is copied onto the contract when the placement is created. Repricing the product afterwards cannot move the maturity of a deposit already running.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
+<section class="help-section" id="calc-day"> <span class="section-tag">Accounts &amp; Deposits › Account opening</span>
+  <div class="section-title">Interest calculated on</div>
+  <p class="section-lead">Which day of the month this placement is calculated on. Three choices: the anniversary of the opening day, the end of each month, or a day the customer names.</p>
+  <p>Changing it rebuilds the schedule in front of you — the number of periods and the length of the first and last are shown beside the field — because the choice is what decides where the period boundaries fall. It does not change the maturity date or the rate, and it does not change how much the deposit earns over its whole life by more than rounding: it changes when each slice of that interest is calculated, and for a capitalising deposit therefore how much of it compounds.</p>
+  <div class="note-box"><span class="box-label">Accepted before anything exists</span> On a term deposit, <b>Open account</b> shows the schedule in full and the placement is created only once it is accepted, so the figures the customer agreed and the figures written are the same ones. The accepted schedule is stored on the contract rather than re-derived, so a later change to the product cannot quietly restate what was agreed.</div>
+  <a class="back-top" href="#ad-overview">↑ Back to top</a> </section>
 <section class="help-section" id="renewal"> <span class="section-tag">Accounts &amp; Deposits › Account Product Definition</span>
   <div class="section-title">Renewal allowed and renewal type</div>
   <p class="section-lead">What happens at maturity if the customer gives no instruction.</p>
