@@ -69,9 +69,7 @@ const BT_MENU = [
     { id:'bt-accounts',     label:'Open accounts', built:true },
     { id:'bt-products',     label:'Accounts Product definition', built:true },
     { id:'bt-products-g',   label:'Product definition - guided tour', built:true },
-    { id:'bt-accdetail',    label:'Account / deposit details', built:true },
-    { id:'bt-accrate',      label:'Interest rate settings', built:true },
-    { id:'bt-accfee',       label:'Fee settings', built:true } ] },
+    { id:'bt-accdetail',    label:'Account / deposit details', built:true } ] },
   { group: 'Payments', items: [
     { id:'bt-pay-send',     label:'Send Money' },
     { id:'bt-pay-request',  label:'Request Money' },
@@ -198,7 +196,7 @@ const BT_ICON_BY_ID = {
   'bt-dashboard':'grid',
   'bt-cust-list':'users',    'bt-cust-exp':'gauge',
   'bt-accounts':'wallet',    'bt-products':'box',      'bt-products-g':'list',
-  'bt-accdetail':'file',     'bt-accrate':'percent',   'bt-accfee':'tag',
+  'bt-accdetail':'file',
   'bt-pay-send':'send',      'bt-pay-request':'inbox',  'bt-pay-inst':'zap',
   'bt-pay-sct':'swap',       'bt-pay-standing':'repeat',
   'bt-cards':'card',         'bt-card-req':'file',
@@ -246,7 +244,7 @@ const BT_TITLES = {
   'bt-gs-ccy-form': ['Currency definition', 'Configure currency details'],
   'bt-ls-params':   ['Financial parameters', 'Held once for the instance; an organisation may override its own'],
   'bt-open2':       ['Account opening', 'Open an account against a product'],
-  'bt-acc-detail':  ['Account details', 'One account, its schedule, its movements and what a break would pay'],
+  'bt-accdetail':  ['Account details', 'One account, its schedule, its movements and what a break would pay'],
   'bt-prod-form':   ['Product definition', 'Create or change an account product']
 };
 
@@ -258,10 +256,6 @@ const BT_LOAN_SECTIONS = {
   'bt-loan-sim':    ['loans', 'loansim',             'Loan Simulation',            'Model a repayment schedule before booking'],
   'bt-loanprod':    ['loans', 'loanprod',            'Loan Products',              'The loan product catalog'],
   'bt-loanrate':    ['loans', 'interestdef',         'Interest Rate Definitions',  'Reference rates and their validity periods'],
-  'bt-accrate':     ['accounts', 'accinterest',      'Interest rate settings',
-                     'Board and reference rates an account or deposit product can quote'],
-  'bt-accfee':      ['accounts', 'accfees',          'Fee settings',
-                     'The fee catalogue, filtered to accounts and deposits'],
   'bt-loancoll':    ['loans', 'collection',          'Collection Definitions',     'Collection and dunning rules'],
   'bt-loanpen':     ['loans', 'penalty',             'Penalty Definitions',        'Penalty charges on overdue amounts'],
   'bt-loanfee':     ['loans', 'feedef',              'Fee Definitions',            'Fee catalog across accounts, deposits and loans'],
@@ -2011,7 +2005,7 @@ function btClick(e) {
   if (accRow) {
     BT.accId = accRow; BT.accTab = 'details';
     BT.accTxnFilter = {}; BT.accBreakDate = '';
-    BT.section = 'bt-acc-detail'; btRender();
+    BT.section = 'bt-accdetail'; btRender();
     const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0;
     return;
   }
@@ -3819,14 +3813,13 @@ function btFeeLabel(id) {
    interest_rate_definitions, so repricing it reprices every product that
    points at it. Returns null when it cannot be resolved. */
 /* Whether a definition is one the account follows or one it locks at
-   opening. It is a property of the definition, not a choice on the product:
-   a market reference moves by its nature, a board rate is the bank's own
-   published figure. Read from the definition rather than asked for, so the
-   two can never disagree. */
+   opening. It is a property of the definition, not a choice on the product,
+   and it is read from there rather than asked for again, so the two can
+   never disagree. */
 function btRateKind(refId) {
   const def = (typeof window.sdRates === 'function' ? window.sdRates() : [])
     .find(r => String(r.id) === String(refId));
-  return def && def.category === 'reference' ? 'variable' : 'fixed';
+  return def && def.rateType === 'variable' ? 'variable' : 'fixed';
 }
 
 /* The value of a rate definition on a date, or null. */
@@ -4301,10 +4294,39 @@ function btRenewalLabel(v) {
        : v === 'none' ? 'No' : (v ? btHuman(v) : '');
 }
 
+/* The detail screen opened from the menu rather than from a row: no account
+   is chosen yet, so it offers the choice instead of an apology. */
+function btAccPicker() {
+  const accs = btAccounts().filter(x => x.status !== 'closed');
+  if (!accs.length) return '<div class="bt-card"><div class="bt-cb">' +
+    '<p style="margin:0 0 10px">The register is empty, so there is nothing to look at yet.</p>' +
+    '<button class="bt-btn pri" data-bt-act="acc-back">Go to accounts</button></div></div>';
+  return '<div class="bt-card"><div class="bt-cb">' +
+    '<div class="bt-sched-t">Pick an account</div>' +
+    '<div class="bt-sched-s">This screen shows one account at a time \u2014 its details, its ' +
+      'schedule, its movements and what breaking it would pay. Choose one, or open it from the ' +
+      'register with the Open button on its row.</div></div>' +
+    '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+      '<th>Account</th><th>Customer</th><th>Product</th><th>Ccy</th>' +
+      '<th class="bt-a">Booked</th><th>Opened</th><th></th>' +
+    '</tr></thead><tbody>' +
+    accs.map(x => {
+      const pr = btProduct(x.productId);
+      return '<tr><td class="bt-m">' + btEsc(x.accountNumber) + '</td>' +
+        '<td style="font-weight:500">' + btEsc(x.customerName) + '</td>' +
+        '<td>' + btEsc(pr ? pr.name : '\u2014') + '</td>' +
+        '<td class="bt-m">' + btEsc(x.currency) + '</td>' +
+        '<td class="bt-a">' + btAmt(x.bookedBalance, x.currency) + '</td>' +
+        '<td class="bt-m" style="color:var(--bt-subtle)">' + btDate(x.openedDate) + '</td>' +
+        '<td class="bt-a"><button class="bt-btn sm" data-bt-accrow="' + x.id + '">Open</button></td>' +
+        '</tr>';
+    }).join('') +
+    '</tbody></table></div></div>';
+}
+
 function btViewAccDetail() {
   const a = btAccounts().find(x => String(x.id) === String(BT.accId));
-  if (!a) return '<div class="bt-card"><div class="bt-cb">That account is no longer in the register.' +
-    ' <button class="bt-btn" data-bt-act="acc-back">Back to accounts</button></div></div>';
+  if (!a) return btAccPicker();
 
   const prod   = btProduct(a.productId);
   const isTerm = prod && prod.accountType === 'term_deposit';
@@ -6434,7 +6456,7 @@ function btSaveProduct() {
 function btViewProductsGuided() { BT.prodMode = 'guided'; return btViewProducts(); }
 
 const BT_VIEWS = {
-  'bt-acc-detail': btViewAccDetail,
+  'bt-accdetail': btViewAccDetail,
   'bt-products':     btViewProducts,
   'bt-products-g':   btViewProductsGuided,
   'bt-accounts':     btViewAccounts,

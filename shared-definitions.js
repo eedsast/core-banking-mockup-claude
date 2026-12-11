@@ -35,12 +35,11 @@ const SD_ENUM = {
   fee_trigger_type:       [['up_front','Up front'],['per_instalment','Per instalment'],
                            ['periodic','Periodic'],['event_based','Event based']],
   fee_calculation_method: [['fixed','Fixed amount'],['percentage','Percentage']],
-  fee_base:               [['loan_amount','Loan amount'],['per_instalment','Per instalment'],
-                           ['outstanding_balance','Outstanding balance'],['overdue_amount','Overdue amount'],
+  fee_base:               [['loan_amount','Loan amount'],['outstanding_balance','Outstanding balance'],
                            ['account_balance','Account balance'],['average_balance','Average balance'],
                            ['transaction_amount','Transaction amount'],['deposit_amount','Deposit amount']],
   lifecycle_status:       [['pending','Pending'],['active','Active'],['inactive','Inactive']],
-  rate_category:          [['reference','Market reference'],['board','Board rate']],
+  rate_type:              [['fixed','Fixed'],['variable','Variable']],
   day_count_convention:   [['act_360','Actual/360'],['act_365','Actual/365'],
                            ['thirty_360','30/360'],['act_act','Actual/Actual']]
 };
@@ -48,7 +47,7 @@ const SD_ENUM = {
 /* Which bases exist for which scope. This is the whole argument for one
    screen rather than three: the scope narrows the form instead of forking it. */
 const SD_BASE_BY_SCOPE = {
-  loan_product: ['loan_amount','per_instalment','outstanding_balance','overdue_amount'],
+  loan_product: ['loan_amount','outstanding_balance'],
   account:      ['account_balance','average_balance','transaction_amount'],
   deposit:      ['deposit_amount','average_balance','transaction_amount']
 };
@@ -94,25 +93,25 @@ function sdSeedFees() {
     f(10,'DEP-BREAK-USD', 'Early termination handling',   'USD', 'deposit',      'event_based', 'fixed',      '15.00', 'deposit_amount'),
     f(11,'LN-UPFRONT-BNPL','Upfront fee BNPL',            'EUR', 'loan_product', 'up_front',    'percentage', '2.00',  'loan_amount'),
     f(12,'LN-UPFRONT-MTG', 'Upfront fee mortgage loan',   'EUR', 'loan_product', 'up_front',    'percentage', '3.00',  'loan_amount', 'pending'),
-    f(13,'LN-INST-HDL',    'Instalment handling fee',     'EUR', 'loan_product', 'per_instalment','fixed',    '100.00','per_instalment'),
-    f(14,'LN-LATE-EUR',   'Late payment handling',        'EUR', 'loan_product', 'event_based', 'fixed',      '12.00', 'overdue_amount')
+    f(13,'LN-INST-HDL',    'Instalment handling fee',     'EUR', 'loan_product', 'per_instalment','fixed',    '100.00',''),
+    f(14,'LN-LATE-EUR',   'Late payment handling',        'EUR', 'loan_product', 'event_based', 'fixed',      '12.00', '')
   ];
 }
 
 function sdSeedRates() {
-  const r = (id, code, name, ccy, category, values) =>
-    ({ id, code, name, ccy, category, dayCount:'act_360', status:'active', values });
+  const r = (id, code, name, ccy, rateType, values) =>
+    ({ id, code, name, ccy, rateType, status:'active', values });
   /* A mockup wants one of each kind, not a rate card. A market reference
      that moves, a board rate for each side of the deposit book, the two
      debit rates, and the two BNPL ones. Ids are the original ones: gaps are
      cheaper than renumbering something a product already points at. */
   return [
-    r(1,'EURIBOR-3M','EURIBOR 3M','EUR','reference',
+    r(1,'EURIBOR-3M','EURIBOR 3M','EUR','variable',
       [{validFrom:'2026-01-01',rate:'2.450'},{validFrom:'2026-07-01',rate:'2.310'},
        {validFrom:'2026-11-01',rate:'2.180'}]),
-    r(7,'BOARD-SAV','Board rate \u2014 savings','EUR','board',
+    r(7,'BOARD-SAV','Board rate \u2014 savings','EUR','fixed',
       [{validFrom:'2026-01-01',rate:'0.500'},{validFrom:'2026-06-01',rate:'0.750'}]),
-    r(14,'BOARD-TD-12M','Board rate \u2014 term deposit 12M','EUR','board',
+    r(14,'BOARD-TD-12M','Board rate \u2014 term deposit 12M','EUR','fixed',
       [{validFrom:'2026-01-01',rate:'2.550'},{validFrom:'2026-07-01',rate:'2.700'},
        {validFrom:'2026-11-01',rate:'2.640'}]),
 
@@ -120,23 +119,23 @@ function sdSeedRates() {
        both are definitions the product points at rather than numbers typed
        onto a product. The penalty rate is set by statute, which is exactly
        why it belongs here: one revision reaches everything that uses it. */
-    r(18,'BOARD-OD','Overdraft rate','EUR','board',
+    r(18,'BOARD-OD','Overdraft rate','EUR','fixed',
       [{validFrom:'2026-01-01',rate:'9.500'},{validFrom:'2026-07-01',rate:'9.200'}]),
-    r(19,'LAW-PENALTY','Law defined penalty','EUR','board',
+    r(19,'LAW-PENALTY','Law defined penalty','EUR','fixed',
       [{validFrom:'2026-01-01',rate:'14.000'},{validFrom:'2026-07-01',rate:'13.500'}]),
 
     /* BNPL pricing. The interest-free one is a real rate of zero, not an
        absent rate: the schedule still accrues against it, and a later
        version can price it away from zero without touching a product. */
-    r(20,'BNPL-FIN-4-12','BNPL 4\u201312 month financing','EUR','board',
+    r(20,'BNPL-FIN-4-12','BNPL 4\u201312 month financing','EUR','fixed',
       [{validFrom:'2026-01-01',rate:'17.000'}]),
-    r(21,'BNPL-0-3M','BNPL 3 month no interest','EUR','board',
+    r(21,'BNPL-0-3M','BNPL 3 month no interest','EUR','fixed',
       [{validFrom:'2026-01-01',rate:'0.000'}]),
 
     /* The credit side of a current account. Small, but a definition like any
        other: it is what the accrual prices against, and revising it here
        reaches every current-account product pointing at it. */
-    r(22,'BOARD-CA','Credit rate — current account','EUR','board',
+    r(22,'BOARD-CA','Credit rate — current account','EUR','fixed',
       [{validFrom:'2026-01-01',rate:'0.500'}])
   ];
 }
@@ -156,6 +155,11 @@ function sdInjectCss() {
   if (document.getElementById('sd-css')) return;
   const st = document.createElement('style'); st.id = 'sd-css';
   st.textContent = `
+  .sd-kind { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; }
+  .sd-kind-var { background:#e8f1fb; color:#1c5fa8; }
+  .sd-kind-fix { background:#eef0f3; color:#4a5560; }
+  .fee-form-ro { padding:8px 10px; border:1px solid var(--border,#e1e6ec); border-radius:7px;
+                 background:#f6f8fa; color:#5a6672; font-size:13px; }
   .sd-bar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 14px; }
   .sd-filter { display:flex; gap:6px; flex-wrap:wrap; }
   .sd-filter button { border:1px solid var(--border); background:#fff; color:var(--text-main); border-radius:20px;
@@ -412,8 +416,9 @@ function sdRenderRates(containerId, mod, section) {
       <td class="sd-mono">${sdEsc(r.code)}</td>
       <td style="font-weight:500">${sdEsc(r.name)}</td>
       <td class="sd-mono">${sdEsc(r.ccy)}</td>
-      <td>${sdLbl('rate_category', r.category)}</td>
-      <td>${sdLbl('day_count_convention', r.dayCount)}</td>
+      <td>${r.rateType === 'variable'
+              ? '<span class="sd-kind sd-kind-var">Variable</span>'
+              : '<span class="sd-kind sd-kind-fix">Fixed</span>'}</td>
       <td class="sd-mono sd-cur">${cur ? sdPct(cur.rate) : '—'}</td>
       <td class="sd-mono sd-muted">${cur ? sdDate(cur.validFrom) : '—'}</td>
       <td class="sd-mono">${(r.values || []).length}</td>
@@ -443,13 +448,13 @@ function sdRenderRates(containerId, mod, section) {
       Per-product rate <b>ladders</b> are a different thing and are not here — amount &times; tenor bands live on
       the product, in <span class="sd-mono">product_currency_interest_tiers</span>.
     </div>
-    ${renderTable(['ID','Code','Name','Ccy','Category','Day count','Current rate','In force since','Versions','Status','Actions'],
+    ${renderTable(['ID','Code','Name','Ccy','Type','Current rate','In force since','Versions','Status','Actions'],
                   rowsHtml, rows.length, {wrapStyle:'margin-top:0;'})}
     <div id="sd-editor"></div>`;
 
   el.querySelector('#sd-rate-new').addEventListener('click', () => {
-    window._sdEdit = { id:null, code:'', name:'', ccy:'EUR', category:'reference',
-                       dayCount:'act_360', status:'pending', values:[{validFrom:sdToday(), rate:''}] };
+    window._sdEdit = { id:null, code:'', name:'', ccy:'EUR', rateType:'fixed',
+                       status:'pending', values:[{validFrom:sdToday(), rate:''}] };
     sdRateEditor(containerId, mod, section);
   });
   el.querySelectorAll('[data-sd-rate]').forEach(b => b.addEventListener('click', () => {
@@ -496,12 +501,11 @@ function sdRateEditor(containerId, mod, section) {
           <div class="fee-form-field"><label class="fee-form-label">Currency</label>
             <div class="fee-select-wrap"><select class="fee-form-select" data-r="ccy">
               ${SD_CCY.map(c => `<option value="${c}" ${R.ccy===c?'selected':''}>${c}</option>`).join('')}</select></div></div>
-          <div class="fee-form-field"><label class="fee-form-label">Category</label>
-            <div class="fee-select-wrap"><select class="fee-form-select" data-r="category">${sdOpts('rate_category', R.category)}</select></div>
-
-            <div class="sd-muted" style="font-size:11px;margin-top:4px">A market reference moves on its own; a board rate moves when you say so.</div></div>
-          <div class="fee-form-field"><label class="fee-form-label">Day count</label>
-            <div class="fee-select-wrap"><select class="fee-form-select" data-r="dayCount">${sdOpts('day_count_convention', R.dayCount)}</select></div></div>
+          <div class="fee-form-field"><label class="fee-form-label">Type</label>
+            <div class="fee-select-wrap"><select class="fee-form-select" data-r="rateType">${sdOpts('rate_type', R.rateType)}</select></div>
+            <div class="sd-muted" style="font-size:11px;margin-top:4px"><b>Variable</b> is refetched as each new
+              version lands, so a contract quoting it reprices. <b>Fixed</b> is locked onto the contract when it
+              is opened and stays there, whatever the board does later.</div></div>
           <div class="fee-form-field"><label class="fee-form-label">Status</label>
             <div class="fee-select-wrap"><select class="fee-form-select" data-r="status">${sdOpts('lifecycle_status', R.status)}</select></div></div>
         </div>
