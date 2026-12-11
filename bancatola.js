@@ -2084,7 +2084,8 @@ function btClick(e) {
     BT.section = 'bt-accounts'; btRender();
     const sc = document.querySelector('#bt-app .bt-scroll'); if (sc) sc.scrollTop = 0; return;
   }
-  if (act === 'txn-clear')   { BT.accTxnFilter = {}; btRender(); return; }
+  if (act === 'txn-clear')     { BT.accTxnFilter = {}; btRender(); return; }
+  if (act === 'accpick-clear') { BT.accPick = null; btRender(); return; }
   if (act === 'break-quote') { btRender(); return; }
   if (act === 'sched-cancel') { BT.schedOpen = false; btRender(); return; }
   if (act === 'sched-accept') { BT.schedOpen = false; btOpenAccount(); return; }
@@ -2235,6 +2236,10 @@ const BT_FILTERS = {
   'data-bt-lf': function (k, v) { BT.login = BT.login || { email:'', password:'', chooser:false, err:'' }; BT.login[k] = v; },
   'data-bt-pf': function (k, v) { BT.params[k] = v; },
   'data-bt-pf2':function (k, v, el) { btProdSet(k, el.getAttribute('data-k'), v); },
+  'data-bt-apf':function (k, v) {
+    BT.accPick = Object.assign({ q:'', product:'', type:'', ccy:'', status:'' }, BT.accPick);
+    BT.accPick[k] = v;
+  },
   'data-bt-txnf':function (k, v) {
     BT.accTxnFilter = BT.accTxnFilter || {}; BT.accTxnFilter[k] = v;
   },
@@ -4295,29 +4300,77 @@ function btRenewalLabel(v) {
 }
 
 /* The detail screen opened from the menu rather than from a row: no account
-   is chosen yet, so it offers the choice instead of an apology. */
+   is chosen yet, so it offers the choice instead of an apology. The filter bar
+   follows the Customers screen's, because a register is a register. */
 function btAccPicker() {
-  const accs = btAccounts().filter(x => x.status !== 'closed');
-  if (!accs.length) return '<div class="bt-card"><div class="bt-cb">' +
-    '<p style="margin:0 0 10px">The register is empty, so there is nothing to look at yet.</p>' +
-    '<button class="bt-btn pri" data-bt-act="acc-back">Go to accounts</button></div></div>';
-  return '<div class="bt-card"><div class="bt-cb">' +
+  const f = BT.accPick = Object.assign({ q:'', product:'', type:'', ccy:'', status:'' }, BT.accPick);
+  const all = btAccounts();
+
+  const typeOf = x => { const pr = btProduct(x.productId); return pr ? pr.accountType : ''; };
+  const q = String(f.q || '').trim().toLowerCase();
+  const rows = all.filter(x => {
+    if (f.status ? x.status !== f.status : x.status === 'closed') return false;
+    if (f.product && String(x.productId) !== String(f.product)) return false;
+    if (f.type    && typeOf(x) !== f.type) return false;
+    if (f.ccy     && x.currency !== f.ccy) return false;
+    if (!q) return true;
+    const pr = btProduct(x.productId);
+    return [x.accountNumber, x.iban, x.customerName, pr ? pr.name : '', pr ? pr.code : '']
+      .some(v => String(v || '').toLowerCase().includes(q));
+  });
+
+  const sel = (label, key, val, opts) =>
+    '<div class="bt-f"><label>' + btEsc(label) + '</label><select data-bt-apf="' + key + '">' +
+    '<option value="">All</option>' +
+    opts.map(o => '<option value="' + btEsc(o[0]) + '"' + (String(val) === String(o[0]) ? ' selected' : '') +
+      '>' + btEsc(o[1]) + '</option>').join('') + '</select></div>';
+
+  const prods = btProducts().filter(pr => all.some(x => String(x.productId) === String(pr.id)))
+    .map(pr => [pr.id, pr.code + ' — ' + pr.name]);
+  const ccys  = Array.from(new Set(all.map(x => x.currency))).sort().map(c => [c, c]);
+
+  let h = '<div class="bt-card" style="margin-bottom:14px"><div class="bt-cb">' +
     '<div class="bt-sched-t">Pick an account</div>' +
-    '<div class="bt-sched-s">This screen shows one account at a time \u2014 its details, its ' +
-      'schedule, its movements and what breaking it would pay. Choose one, or open it from the ' +
-      'register with the Open button on its row.</div></div>' +
-    '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
-      '<th>Account</th><th>Customer</th><th>Product</th><th>Ccy</th>' +
-      '<th class="bt-a">Booked</th><th>Opened</th><th></th>' +
+    '<div class="bt-sched-s">This screen shows one account at a time — its details, its schedule, ' +
+      'its movements and what breaking it would pay.</div></div></div>' +
+
+    '<div class="bt-card"><div class="bt-ch"><h2>Filters</h2></div><div class="bt-cb"><div class="bt-g">' +
+      '<div class="bt-f"><label>Search</label><input type="text" data-bt-apf="q" value="' + btEsc(f.q) +
+        '" placeholder="Account number, IBAN, customer, product…"></div>' +
+      sel('Product', 'product', f.product, prods) +
+      sel('Account type', 'type', f.type, AP_ENUM.accountType) +
+      sel('Currency', 'ccy', f.ccy, ccys) +
+      sel('Status', 'status', f.status, [['active','Active'],['pending','Pending'],['closed','Closed']]) +
+    '</div></div></div>';
+
+  h += '<div class="bt-card"><div class="bt-ch"><h2>Accounts</h2>' +
+    '<div class="bt-sp"><span style="font-size:11.5px;color:var(--bt-subtle)">' + rows.length +
+    ' of ' + all.length + '</span></div></div>';
+
+  if (!all.length)
+    return h + '<div class="bt-empty"><b>The register is empty</b>' +
+      '<p>Open the first account from the register.</p>' +
+      '<button class="bt-btn pri" data-bt-act="acc-back">Go to accounts</button></div></div>';
+
+  if (!rows.length)
+    return h + '<div class="bt-empty"><b>No account matches</b>' +
+      '<p>Clear or widen the filters above. Closed accounts are hidden unless you ask for them.</p>' +
+      '<button class="bt-btn" data-bt-act="accpick-clear">Clear filters</button></div></div>';
+
+  return h + '<div class="bt-tscroll"><table class="bt-t"><thead><tr>' +
+      '<th>Account</th><th>IBAN</th><th>Customer</th><th>Product</th><th>Ccy</th>' +
+      '<th class="bt-a">Booked</th><th>Opened</th><th>Status</th><th></th>' +
     '</tr></thead><tbody>' +
-    accs.map(x => {
+    rows.map(x => {
       const pr = btProduct(x.productId);
       return '<tr><td class="bt-m">' + btEsc(x.accountNumber) + '</td>' +
+        '<td class="bt-m" style="color:var(--bt-subtle)">' + btEsc(x.iban || '—') + '</td>' +
         '<td style="font-weight:500">' + btEsc(x.customerName) + '</td>' +
-        '<td>' + btEsc(pr ? pr.name : '\u2014') + '</td>' +
+        '<td>' + btEsc(pr ? pr.name : '—') + '</td>' +
         '<td class="bt-m">' + btEsc(x.currency) + '</td>' +
         '<td class="bt-a">' + btAmt(x.bookedBalance, x.currency) + '</td>' +
         '<td class="bt-m" style="color:var(--bt-subtle)">' + btDate(x.openedDate) + '</td>' +
+        '<td><span class="bt-tag ' + btEsc(x.status) + '">' + btEsc(btHuman(x.status)) + '</span></td>' +
         '<td class="bt-a"><button class="bt-btn sm" data-bt-accrow="' + x.id + '">Open</button></td>' +
         '</tr>';
     }).join('') +
